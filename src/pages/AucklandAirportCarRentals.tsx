@@ -1,5 +1,6 @@
 import React from 'react';
-import { Helmet } from 'react-helmet-async';
+import PageSEO from '@/components/PageSEO';
+import { aucklandAirportCarSEO, aucklandAirportCarSearchDefaults } from '@/seo/auckland';
 import { Link } from 'react-router-dom';
 import { Car, MapPin, Phone, Mail, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,32 +15,16 @@ import carFleetImage from '@/assets/auckland-airport-car-fleet.jpg';
 const AucklandAirportCarRentals = () => {
   return (
     <>
-      <Helmet>
-        <title>Auckland Airport Car Rental — Cheap Rates &amp; Free Shuttle</title>
-        <meta name="description" content="Auckland Airport car rental with free shuttle from both terminals. Cheap daily rates on economy cars, sedans, wagons & SUVs, unlimited km options and no hidden fees. Book online." />
-        <meta name="keywords" content="cheap car rentals Auckland Airport, Auckland Airport car hire, budget car rental Auckland, airport car rental deals, affordable cars Auckland" />
-        <link rel="canonical" href="https://www.jamesblond.co.nz/auckland-airport-car-rentals" />
-      </Helmet>
+      <PageSEO title={aucklandAirportCarSEO.title} description={aucklandAirportCarSEO.description} canonical={aucklandAirportCarSEO.path} />
     <div className="container mx-auto px-4 py-8">
-      {/* Hero Section */}
-      <section className="bg-primary/5 rounded-lg p-6 mb-12">
-        <div className="flex flex-col items-center">
-          <h1 className="text-3xl md:text-4xl font-bold mb-4 text-center">Auckland Airport Car Rental — Cheap Rates, Free Terminal Shuttle</h1>
-          <p className="text-lg text-gray-700 mb-6 max-w-3xl text-center">
-            Find affordable car hire at Auckland Airport with James Blond Rentals. From economy cars to SUVs, we offer competitive daily rates with flexible rental terms and unlimited kilometer options.
-          </p>
-          <div className="w-full max-w-4xl">
-            <Card className="border-0 shadow-lg">
-              <CardContent className="p-0">
-                <div className="bg-primary p-4 text-white text-center rounded-t-lg">
-                  <h3 className="text-xl font-bold">Book Your Auckland Airport Car Rental Now</h3>
-                </div>
-                <div className="p-4">
-                  <SearchForm />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+      <section id="quote" className="mb-12 scroll-mt-24">
+        <h1 className="text-3xl md:text-4xl font-bold mb-4 text-center">{aucklandAirportCarSEO.heading}</h1>
+        <p className="text-lg text-muted-foreground mb-6 max-w-3xl mx-auto text-center">
+          Economy cars, sedans and SUVs from our Māngere branch, with a free terminal shuttle.
+          Compare current availability and prices for your dates, times and return location.
+        </p>
+        <div className="w-full max-w-4xl mx-auto">
+          <SearchForm {...aucklandAirportCarSearchDefaults} />
         </div>
       </section>
 
@@ -184,7 +169,7 @@ const AucklandAirportCarRentals = () => {
                   <ul className="space-y-2 text-sm text-gray-600">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-primary" />
-                      From $29/day
+                      <a href="#quote" className="text-primary underline">Get a live quote</a>
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-primary" />
@@ -208,7 +193,7 @@ const AucklandAirportCarRentals = () => {
                   <ul className="space-y-2 text-sm text-gray-600">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-primary" />
-                      From $45/day
+                      <a href="#quote" className="text-primary underline">Get a live quote</a>
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-primary" />
@@ -232,7 +217,7 @@ const AucklandAirportCarRentals = () => {
                   <ul className="space-y-2 text-sm text-gray-600">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-primary" />
-                      From $55/day
+                      <a href="#quote" className="text-primary underline">Get a live quote</a>
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-primary" />
@@ -256,7 +241,7 @@ const AucklandAirportCarRentals = () => {
                   <ul className="space-y-2 text-sm text-gray-600">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-primary" />
-                      From $65/day
+                      <a href="#quote" className="text-primary underline">Get a live quote</a>
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-primary" />
@@ -295,8 +280,8 @@ const AucklandAirportCarRentals = () => {
                   <div className="bg-primary/10 p-3 rounded-full w-fit mb-4">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary h-6 w-6"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                   </div>
-                  <h3 className="font-semibold mb-2">Cheapest Rates Guaranteed</h3>
-                  <p className="text-gray-600">We offer the most competitive car rental rates at Auckland Airport with no hidden fees. Get cheap daily rates and long-term discounts.</p>
+                  <h3 className="font-semibold mb-2">Prices for your dates</h3>
+                  <p className="text-gray-600">Compare live rental prices for your vehicle, dates and return branch. Review the rental total, optional cover and any pickup charges before confirming.</p>
                 </div>
                 
                 <div className="flex flex-col">
@@ -518,15 +503,13 @@ const AucklandAirportCarRentals = () => {
       <section className="bg-primary text-primary-foreground rounded-lg p-8 text-center">
         <h2 className="text-3xl font-bold mb-4">Ready to Book Your Auckland Airport Car Rental?</h2>
         <p className="text-lg mb-6 max-w-2xl mx-auto">
-          Get cheap car rental rates at Auckland Airport with James Blond Rentals. Book online now or call us for the best deals!
+          Choose your pickup and return dates for current car availability and a live rental quote.
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Button asChild size="lg" variant="secondary">
-            <Link to="/fleet/cars">
-              View Our Car Fleet
-            </Link>
+            <a href="#quote">Get live car quotes</a>
           </Button>
-          <Button asChild size="lg" variant="outline" className="bg-white text-primary hover:bg-white/90">
+          <Button asChild size="lg" variant="outline" className="bg-background text-primary hover:bg-muted">
             <a href="tel:0800525663">
               Call 0800 525 663
             </a>

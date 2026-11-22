@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import SearchForm from '@/components/home/SearchForm';
 import PageSEO from '@/components/PageSEO';
+import { aucklandAirportCarSearchDefaults, aucklandHirePaths } from '@/seo/auckland';
 
 
 const CarRentalAucklandAirport = () => {
   return (
     <div className="container mx-auto px-4 py-8">
-      <PageSEO title="Car Rental Auckland Airport NZ | James Blond Rentals" description="Rent a car at Auckland Airport with free shuttle from both terminals. Economy to premium vehicles available." canonical="/car-rental-auckland-airport-new-zealand" />
+      <PageSEO title="Auckland Airport Pickup & Travel Guide | James Blond Rentals" description="Plan your Auckland Airport car collection, terminal shuttle and onward travel. Check current rental prices for your dates and read our Māngere pickup guide." canonical="/car-rental-auckland-airport-new-zealand" />
       {/* Hero Section */}
       <section className="bg-primary/5 rounded-lg p-6 mb-12">
         <div className="flex flex-col items-center">
@@ -19,10 +20,10 @@ const CarRentalAucklandAirport = () => {
             <Card className="border-0 shadow-lg">
               <CardContent className="p-0">
                 <div className="bg-primary p-4 text-white text-center rounded-t-lg">
-                  <h3 className="text-xl font-bold">Book Your Auckland Airport Vehicle Now</h3>
+                  <h3 className="text-xl font-bold">Get your Auckland Airport car quote</h3>
                 </div>
                 <div className="p-4">
-                  <SearchForm />
+                  <SearchForm {...aucklandAirportCarSearchDefaults} />
                 </div>
               </CardContent>
             </Card>
@@ -32,7 +33,8 @@ const CarRentalAucklandAirport = () => {
 
       {/* About Auckland Airport Section */}
       <section className="mb-12">
-        <h1 className="text-3xl font-bold mb-2">Auckland Airport Car Rental</h1>
+        <h1 className="text-3xl font-bold mb-2">Auckland Airport Pickup &amp; Travel Guide</h1>
+        <p className="mb-6"><Link to={aucklandHirePaths.airportCars} className="text-primary underline">Auckland Airport car rental — compare cars and live quotes</Link></p>
         <h2 className="text-2xl font-bold mb-6">Explore Auckland with James Blond</h2>
         <div className="grid md:grid-cols-2 gap-8">
           <div>

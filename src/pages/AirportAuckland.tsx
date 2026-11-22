@@ -5,10 +5,12 @@ import { Button } from '@/components/ui/button';
 import PageSEO from '@/components/PageSEO';
 import JsonLd from '@/components/JsonLd';
 import { bookingHowTo, pickupHowTo } from '@/seo/howToJsonLd';
+import { Link } from 'react-router-dom';
+import { aucklandHirePaths } from '@/seo/auckland';
 
 const AirportAuckland = () => (
   <div className="container mx-auto px-4 py-8 space-y-6">
-    <PageSEO title="Auckland Airport Car Rental | James Blond Rentals" description="Rent cars, vans, trucks and minibuses at Auckland Airport. Free shuttle from both domestic and international terminals." canonical="/airport/auckland" />
+    <PageSEO title="Auckland Airport Shuttle & Directions | James Blond Rentals" description="Find James Blond Rentals at Auckland Airport: terminal shuttle collection, Māngere branch directions and car return details." canonical="/airport/auckland" />
     <JsonLd
       data={{
         "@context": "https://schema.org",
@@ -104,7 +106,7 @@ const AirportAuckland = () => (
         </p>
       </div>
 
-      <h2 className="text-2xl font-bold mb-4">Auckland Airport Car Rental</h2>
+      <h1 className="text-2xl font-bold mb-4">Auckland Airport Shuttle &amp; Directions</h1>
       <div className="grid md:grid-cols-2 gap-6">
         <div>
           <p className="text-gray-600 mb-4">
@@ -221,9 +223,7 @@ const AirportAuckland = () => (
       <div className="text-center">
         <h3 className="text-xl font-semibold mb-4">Ready to Book Your Auckland Airport Rental?</h3>
         <Button className="mt-2" asChild>
-          <a href="https://www.jamesblond.co.nz/fleet/cars" target="_blank" rel="noopener noreferrer">
-            View Our Vehicle Range
-          </a>
+          <Link to={aucklandHirePaths.airportCars}>Get live Auckland Airport car quotes</Link>
         </Button>
       </div>
     </section>

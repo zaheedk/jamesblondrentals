@@ -7,6 +7,7 @@ import PageSEO from '@/components/PageSEO';
 import JsonLd from '@/components/JsonLd';
 import carHero from '@/assets/auckland-car-rental-coastal-road.jpg';
 import familySuv from '@/assets/auckland-7-seater-suv-family.jpg';
+import { aucklandCityCarSearchDefaults } from '@/seo/auckland';
 
 const whoItSuits = [
   ['New to Auckland', 'Arriving on a work contract or visa and not ready to buy — hire monthly while you settle.'],
@@ -41,7 +42,7 @@ const LongTermCarHireAuckland = () => {
         name: 'How much does long-term car hire in Auckland cost?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Monthly rates are quoted on request because they depend on the vehicle class, the length of the hire and the time of year. Weekly and monthly rates work out lower per day than daily hire — call 0800 525 663 or send us your dates for a quote.',
+          text: 'Search your full hire period for live availability and current prices. Rates depend on vehicle class, hire length and season; a longer hire is not always cheaper per day during peak periods. Call 0800 525 663 if your dates need a tailored quote.',
         },
       },
       {
@@ -191,7 +192,7 @@ const LongTermCarHireAuckland = () => {
               and we'll quote a monthly rate.
             </p>
           </div>
-          <SearchForm />
+          <SearchForm {...aucklandCityCarSearchDefaults} />
         </div>
       </section>
 

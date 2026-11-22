@@ -1,6 +1,6 @@
 import { sitemapRoutes, type SitemapRoute } from '../sitemap-routes';
 import { wellingtonCarSEO, wellingtonVanSEO, wellingtonAirportSEO } from './wellington';
-import { aucklandCarSEO, aucklandVanSEO } from './auckland';
+import { aucklandCarSEO, aucklandVanSEO, aucklandAirportCarSEO } from './auckland';
 import { wellingtonBlogSEO } from './wellington-blog';
 
 export interface StaticPageMetadata {
@@ -53,6 +53,19 @@ const overrides: Record<string, Partial<Omit<StaticPageMetadata, 'path'>>> = {
   '/blog/wellington': { ...wellingtonBlogSEO },
   '/van-hire-auckland': { ...aucklandVanSEO },
   '/car-hire-auckland': { ...aucklandCarSEO },
+  '/auckland-airport-car-rentals': { ...aucklandAirportCarSEO },
+  '/car-rental-auckland-airport-new-zealand': {
+    title: 'Auckland Airport Pickup & Travel Guide | James Blond Rentals',
+    description: 'Plan your Auckland Airport car collection, terminal shuttle and onward travel. Check current rental prices for your dates and read our Māngere pickup guide.',
+    heading: 'Auckland Airport Pickup & Travel Guide',
+    body: 'Plan collection at 5/203 Kirkbride Road, Māngere, terminal shuttle pickup and onward travel from Auckland Airport. Visit our Auckland Airport car rental page to compare cars and live quotes for your dates.',
+  },
+  '/airport/auckland': {
+    title: 'Auckland Airport Shuttle & Directions | James Blond Rentals',
+    description: 'Find James Blond Rentals at Auckland Airport: terminal shuttle collection, Māngere branch directions and car return details.',
+    heading: 'Auckland Airport Shuttle & Directions',
+    body: 'Auckland Airport terminal shuttle and directions to James Blond Rentals at 5/203 Kirkbride Road, Māngere. Read car collection and return instructions, or visit our Auckland Airport car rental page for live quotes.',
+  },
   '/car-van-hire-east-auckland': {
     title: 'Car & Van Hire East Auckland – Mt Wellington | James Blond Rentals',
     description: 'Car hire and van hire in East Auckland from our Mt Wellington branch. Handy for Panmure, Ellerslie, Howick and Botany. Live prices and availability online.',

@@ -5,6 +5,8 @@ import { Plane, CreditCard, IdCard, MapPin, CheckCircle2, DollarSign } from 'luc
 import PageSEO from '@/components/PageSEO';
 import JsonLd from '@/components/JsonLd';
 import { Helmet } from 'react-helmet-async';
+import SearchForm from '@/components/home/SearchForm';
+import { aucklandAirportCarSearchDefaults, aucklandHirePaths } from '@/seo/auckland';
 
 const PAGE_URL = 'https://www.jamesblond.co.nz/car-hire-auckland-airport-from-australia';
 
@@ -12,13 +14,13 @@ const CarHireAucklandAirportFromAustralia = () => (
   <div className="container mx-auto px-4 py-10 space-y-10">
     <PageSEO
       title="Car Hire Auckland Airport from Australia | James Blond Rentals"
-      description="Aussie travellers — book car hire at Auckland Airport with prices in AUD, Australian licences accepted, no overseas card fees. Free terminal shuttle."
+      description="Aussie travellers — book car hire at Auckland Airport with live NZD quotes, Australian licences accepted, no overseas card fees. Free terminal shuttle."
       canonical="/car-hire-auckland-airport-from-australia"
     />
     <Helmet>
       <link rel="alternate" hrefLang="en-au" href={PAGE_URL} />
-      <link rel="alternate" hrefLang="en-nz" href="https://www.jamesblond.co.nz/car-rental-auckland-airport" />
-      <link rel="alternate" hrefLang="x-default" href="https://www.jamesblond.co.nz/car-rental-auckland-airport" />
+      <link rel="alternate" hrefLang="en-nz" href={`https://www.jamesblond.co.nz${aucklandHirePaths.airportCars}`} />
+      <link rel="alternate" hrefLang="x-default" href={`https://www.jamesblond.co.nz${aucklandHirePaths.airportCars}`} />
     </Helmet>
     <JsonLd
       data={{
@@ -110,13 +112,11 @@ const CarHireAucklandAirportFromAustralia = () => (
       <p className="text-lg text-muted-foreground max-w-3xl mx-auto mb-6">
         Skip the airport queues and overseas-card surcharges. James Blond Rentals is a
         Kiwi-owned car hire company just 5 minutes from Auckland International Terminal,
-        with prices up to 40% cheaper than the big global brands.
+        with live rental prices for your travel dates.
       </p>
       <div className="flex flex-wrap gap-3 justify-center">
         <Button size="lg" asChild>
-          <a href="https://www.jamesblond.co.nz/fleet/cars" target="_blank" rel="noopener noreferrer">
-            View Cars & Book from AUD $45/day
-          </a>
+          <a href="#quote">Get live car quotes</a>
         </Button>
         <Button size="lg" variant="outline" asChild>
           <a href="tel:+64800525663">Call NZ: 0800 525 663</a>
@@ -129,7 +129,7 @@ const CarHireAucklandAirportFromAustralia = () => (
       <h2 className="text-3xl font-bold text-center mb-8">Why Australians choose James Blond</h2>
       <div className="grid md:grid-cols-3 gap-5">
         {[
-          { icon: DollarSign, title: 'AUD-friendly pricing', body: 'Rates from around AUD $45/day (NZD $49). No overseas card surcharge from us — your bank\'s conversion rate applies.' },
+          { icon: DollarSign, title: 'AUD-friendly pricing', body: 'Live quotes in NZD for your dates. No overseas card surcharge from us — your bank\'s conversion rate applies.' },
           { icon: IdCard, title: 'Aussie licence accepted', body: 'Your Australian full driver licence is valid in NZ. No International Driving Permit required.' },
           { icon: CreditCard, title: 'AU cards welcome', body: 'We accept Australian Visa, Mastercard and Amex credit and debit cards for both the rental and bond.' },
           { icon: Plane, title: 'Free terminal shuttle', body: 'Meet you at International Door 11 or Domestic Door 9 — 5 minutes to our Mangere depot.' },
@@ -147,38 +147,11 @@ const CarHireAucklandAirportFromAustralia = () => (
       </div>
     </section>
 
-    {/* Price compare */}
-    <section className="bg-muted/30 rounded-lg p-6 md:p-8">
-      <h2 className="text-2xl md:text-3xl font-bold mb-2">How our prices compare</h2>
-      <p className="text-muted-foreground mb-6">
-        Indicative daily rate for an economy car (Suzuki Swift equivalent) picked up at Auckland Airport.
-        Prices in AUD, converted from published NZD rates.
-      </p>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm border">
-          <thead className="bg-secondary">
-            <tr>
-              <th className="p-3 text-left">Company</th>
-              <th className="p-3 text-right">AUD / day (approx.)</th>
-              <th className="p-3 text-left">Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-t bg-primary/5">
-              <td className="p-3 font-bold">James Blond Rentals</td>
-              <td className="p-3 text-right font-bold">from ~$45</td>
-              <td className="p-3">Kiwi-owned, free airport shuttle, no overseas card surcharge</td>
-            </tr>
-            <tr className="border-t"><td className="p-3">Hertz</td><td className="p-3 text-right">~$75–$95</td><td className="p-3">Global brand, in-terminal desk</td></tr>
-            <tr className="border-t"><td className="p-3">Budget</td><td className="p-3 text-right">~$65–$85</td><td className="p-3">Global brand, in-terminal desk</td></tr>
-            <tr className="border-t"><td className="p-3">Europcar</td><td className="p-3 text-right">~$70–$90</td><td className="p-3">Global brand, in-terminal desk</td></tr>
-            <tr className="border-t"><td className="p-3">Sixt</td><td className="p-3 text-right">~$70–$95</td><td className="p-3">Global brand, in-terminal desk</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p className="text-xs text-muted-foreground mt-3">
-        Rates are indicative Jan 2026 mid-week bookings, 7-day rental. Actual price varies by season and vehicle. Always compare on the day of your booking.
-      </p>
+    <section id="quote" className="scroll-mt-24">
+      <h2 className="text-2xl md:text-3xl font-bold mb-4">Your Auckland Airport car quote</h2>
+      <p className="text-muted-foreground mb-6">Rental prices are in NZD for your selected dates and return branch. Your bank determines the AUD conversion.</p>
+      <SearchForm {...aucklandAirportCarSearchDefaults} />
+      <p className="mt-4"><Link to={aucklandHirePaths.airportCars} className="text-primary underline">Auckland Airport car rental — fleet and collection details</Link></p>
     </section>
 
     {/* Planning your trip */}
@@ -282,10 +255,10 @@ const CarHireAucklandAirportFromAustralia = () => (
     {/* CTA */}
     <section className="text-center bg-primary/5 rounded-lg p-8">
       <h2 className="text-2xl font-bold mb-3">Ready to book your Auckland car hire?</h2>
-      <p className="text-muted-foreground mb-5">Kiwi-owned, Aussie-friendly, priced in AUD — book online in 2 minutes.</p>
+      <p className="text-muted-foreground mb-5">Kiwi-owned, Aussie-friendly — check current NZD prices for your travel dates.</p>
       <div className="flex flex-wrap gap-3 justify-center">
         <Button size="lg" asChild>
-          <a href="https://www.jamesblond.co.nz/fleet/cars" target="_blank" rel="noopener noreferrer">Book a car</a>
+          <a href="#quote">Get live car quotes</a>
         </Button>
         <Button size="lg" variant="outline" asChild>
           <a href="tel:+64800525663">Call 0800 525 663</a>

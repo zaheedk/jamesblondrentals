@@ -197,7 +197,7 @@ const Index = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
             {[
-              { name: "Auckland Airport", desc: "24/7 terminal shuttle and easy pickup right by the arrivals hall.", img: aucklandAirportImg, href: "/car-rental-auckland-airport-new-zealand" },
+              { name: "Auckland Airport", desc: "24/7 terminal shuttle and easy pickup right by the arrivals hall.", img: aucklandAirportImg, href: "/auckland-airport-car-rentals" },
               { name: "Wellington City", desc: "Located in the heart of the CBD, perfect for business or leisure.", img: wellingtonCityImg, href: "/car-rental-wellington-new-zealand" },
               { name: "Christchurch Airport", desc: "South Island gateway with direct airport access and shuttle service.", img: christchurchAirportImg, href: "/car-rental-christchurch-airport" },
               { name: "Christchurch Central", desc: "Downtown access for easy pickup when staying in the city.", img: christchurchCentralImg, href: "/contact/christchurch-central" },

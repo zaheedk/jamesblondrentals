@@ -41,6 +41,7 @@ interface SearchFormProps {
    * so the quote search submits with the right `carCategory` (e.g. "Truck").
    */
   defaultCategoryName?: string;
+  submitLabel?: string;
 }
 
 const SearchForm = ({ 
@@ -49,7 +50,8 @@ const SearchForm = ({
   defaultDropoffLocation,
   defaultCarCategory = "0",
   defaultLocation,
-  defaultCategoryName
+  defaultCategoryName,
+  submitLabel = 'Search Available Vehicles'
 }: SearchFormProps = {}) => {
   const navigate = useNavigate();
   const searchPage = useLocation();
@@ -494,7 +496,7 @@ const SearchForm = ({
     // Build search params object with proper promo code handling
     const searchParamsObj: Record<string, string> = {
       pickupLocation,
-      dropoffLocation: dropoffLocation || pickupLocation,
+      dropoffLocation: sameLocation ? pickupLocation : (dropoffLocation || pickupLocation),
       pickupDate: formattedPickupDate,
       dropoffDate: formattedDropoffDate,
       pickupTime,
@@ -516,8 +518,8 @@ const SearchForm = ({
     trackEvent("search_submitted", {
       pickup_location_id: pickupLocation,
       pickup_location_name: getLocationName(pickupLocation),
-      dropoff_location_id: dropoffLocation || pickupLocation,
-      dropoff_location_name: getLocationName(dropoffLocation || pickupLocation),
+      dropoff_location_id: sameLocation ? pickupLocation : (dropoffLocation || pickupLocation),
+      dropoff_location_name: getLocationName(sameLocation ? pickupLocation : (dropoffLocation || pickupLocation)),
       same_location: sameLocation,
       category_id: carCategory,
       category_name: getCategoryName(carCategory),
@@ -529,8 +531,8 @@ const SearchForm = ({
     void logSearchEvent({
       pickup_location_id: pickupLocation,
       pickup_location_name: getLocationName(pickupLocation),
-      dropoff_location_id: dropoffLocation || pickupLocation,
-      dropoff_location_name: getLocationName(dropoffLocation || pickupLocation),
+      dropoff_location_id: sameLocation ? pickupLocation : (dropoffLocation || pickupLocation),
+      dropoff_location_name: getLocationName(sameLocation ? pickupLocation : (dropoffLocation || pickupLocation)),
       same_location: sameLocation,
       category_id: carCategory,
       category_name: getCategoryName(carCategory),
@@ -770,7 +772,7 @@ const SearchForm = ({
               className="w-full h-auto py-5 font-bold text-lg shadow-lg shadow-cta/30"
               disabled={isLoading || !pickupLocation || !pickupDate || !dropoffDate || !pickupTime || !dropoffTime}
             >
-              {isLoading ? "Searching..." : "Search Available Vehicles"}
+              {isLoading ? "Searching..." : submitLabel}
             </Button>
           </div>
         </form>

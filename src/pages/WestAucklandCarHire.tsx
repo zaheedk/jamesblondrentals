@@ -8,13 +8,13 @@ import JsonLd from '@/components/JsonLd';
 import carHero from '@/assets/auckland-car-rental-coastal-road.jpg';
 import familySuv from '@/assets/auckland-7-seater-suv-family.jpg';
 import ecoHybrid from '@/assets/eco-hybrid-car-nz-landscape.jpg';
+import { aucklandCityCarSearchDefaults } from '@/seo/auckland';
 
 const cars = [
   {
     no: '01',
     name: 'Premium Economy',
     slug: '/fleet/cars/premium-economy',
-    from: '$49',
     blurb:
       'A late-model hatch for commuting into the city, school runs and errands around New Lynn and Henderson. Easy to park, light on fuel.',
     spec: '4 doors · 5 seats · Auto',
@@ -23,7 +23,6 @@ const cars = [
     no: '02',
     name: 'Premium Midsize',
     slug: '/fleet/cars/premium-midsize',
-    from: '$59',
     blurb:
       'A comfortable sedan for business trips and longer drives out of West Auckland — boot space for two large cases.',
     spec: '4 doors · 5 seats · Auto',
@@ -32,7 +31,6 @@ const cars = [
     no: '03',
     name: 'Premium Compact SUV',
     slug: '/fleet/cars/premium-compact-suv',
-    from: '$79',
     blurb:
       'A higher ride for the Waitākere hills, Piha and Muriwai weekends, with room for boards, bikes and beach gear.',
     spec: '5 doors · 5 seats · Auto',
@@ -41,7 +39,6 @@ const cars = [
     no: '04',
     name: 'Premium 7-Seat SUV',
     slug: '/fleet/cars/premium-seven-seat-suv',
-    from: 'On request',
     blurb:
       'Three rows for family visits, airport pickups and weekends away with the extended whānau.',
     spec: '5 doors · 7 seats · Auto',
@@ -49,7 +46,7 @@ const cars = [
 ];
 
 const suburbs = [
-  ['Glen Eden', 'Our branch suburb — walk-in pickups and after-hours key return.'],
+  ['Glen Eden', 'Our branch suburb — collect and return during branch opening hours.'],
   ['Kelston', 'Five minutes up Great North Road from the branch.'],
   ['New Lynn', 'Ten minutes away, easy from the train and bus interchange.'],
   ['Titirangi', 'Handy for Waitākere Ranges and Piha weekends.'],
@@ -67,7 +64,7 @@ const WestAucklandCarHire = () => {
         name: 'Where is your West Auckland car hire branch?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Our West Auckland branch is in Glen Eden, minutes from Kelston, New Lynn, Titirangi, Henderson and Avondale. Call 0800 525 663 for directions or after-hours arrangements.',
+          text: 'Our West Auckland branch is in Glen Eden, minutes from Kelston, New Lynn, Titirangi, Henderson and Avondale. Call 0800 525 663 for directions. City returns are during opening hours only.',
         },
       },
       {
@@ -75,7 +72,7 @@ const WestAucklandCarHire = () => {
         name: 'How much does car hire in West Auckland cost?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Car hire starts from $49 per day for a premium economy car, around $59 for a midsize and from $79 for a compact SUV. The booking form shows live pricing for your exact dates.',
+          text: 'Search your pickup and return dates for live car availability and current rental prices from Glen Eden. Prices depend on the vehicle, season and hire period.',
         },
       },
       {
@@ -108,8 +105,8 @@ const WestAucklandCarHire = () => {
   return (
     <div className="bg-background text-foreground">
       <PageSEO
-        title="West Auckland Car Hire from $49/Day | Glen Eden | James Blond"
-        description="Car hire in West Auckland from our Glen Eden branch — economy cars, SUVs and 7-seaters for Kelston, New Lynn, Titirangi, Henderson and Avondale. From $49/day."
+        title="West Auckland Car Hire | Live Quotes from Glen Eden | James Blond"
+        description="Car hire in West Auckland from our Glen Eden branch — economy cars, SUVs and 7-seaters for Kelston, New Lynn, Titirangi, Henderson and Avondale. Check live prices for your dates."
         canonical="/west-auckland-car-hire"
       />
       <JsonLd data={faqJsonLd} />
@@ -163,8 +160,7 @@ const WestAucklandCarHire = () => {
                   loading="eager"
                 />
                 <div className="absolute -bottom-6 -left-6 bg-background border border-border px-5 py-3">
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground">From</p>
-                  <p className="font-serif text-2xl">$49 / day</p>
+                  <Button variant="link" asChild><a href="#booking">Get a live car quote</a></Button>
                 </div>
               </div>
             </div>
@@ -204,10 +200,10 @@ const WestAucklandCarHire = () => {
         <div className="grid md:grid-cols-2 gap-x-12 gap-y-14">
           {cars.map((c) => (
             <article key={c.no} className="border-t border-border pt-8">
-              <div className="flex items-baseline justify-between gap-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h3 className="font-serif text-3xl">{c.name}</h3>
                 <span className="text-sm font-medium text-primary whitespace-nowrap">
-                  {c.from === 'On request' ? 'On request' : `from ${c.from}/day`}
+                  <Button variant="link" asChild><a href="#booking">Live quote</a></Button>
                 </span>
               </div>
               <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground">{c.spec}</p>
@@ -273,9 +269,9 @@ const WestAucklandCarHire = () => {
         <ol className="md:col-span-8 space-y-8">
           {[
             ['Book a local branch, not the airport', 'Airport pickups carry premium location costs. Glen Eden is a short drive or bus ride from most of the west.'],
-            ['Pick up Monday to Thursday', 'Midweek is our quietest stretch, so rates are at their lowest — the booking form shows it instantly.'],
+            ['Pick up Monday to Thursday', 'Compare live quotes for different pickup days — rates depend on season and availability.'],
             ['Go a size down', 'A premium economy hatch handles the same city driving as a midsize for less per day.'],
-            ['Hire by the week', 'Weekly rates work out lower per day than stacking single days — ask us for a weekly or longer quote.'],
+            ['Hire by the week', 'Search your complete hire period for a live quote. Longer hires are not always cheaper per day during peak periods.'],
           ].map(([t, d], i) => (
             <li key={t} className="grid grid-cols-[auto_1fr] gap-6 border-t border-border pt-8 first:border-t-0 first:pt-0">
               <span className="font-serif text-3xl text-primary leading-none">0{i + 1}</span>
@@ -297,7 +293,7 @@ const WestAucklandCarHire = () => {
               Check live availability and lock in a price in under a minute.
             </p>
           </div>
-          <SearchForm />
+          <SearchForm {...aucklandCityCarSearchDefaults} />
         </div>
       </section>
 

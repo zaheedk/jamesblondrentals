@@ -1,9 +1,28 @@
 export const aucklandHirePaths = {
   vans: '/van-hire-auckland',
   cars: '/car-hire-auckland',
+  airportCars: '/auckland-airport-car-rentals',
   trucks: '/auckland-truck-rentals-hire',
   westTrucks: '/west-auckland-truck-rentals-hire',
   east: '/car-van-hire-east-auckland',
+};
+
+export const aucklandAirportCarSEO = {
+  path: aucklandHirePaths.airportCars,
+  title: 'Auckland Airport Car Rental | Live Quotes | James Blond Rentals',
+  description: 'Compare Auckland Airport rental cars with live prices for your dates. Economy cars, sedans and SUVs, with free terminal shuttle to our Māngere branch.',
+  heading: 'Auckland Airport Car Rental',
+  body: 'Auckland Airport car hire from James Blond Rentals at 5/203 Kirkbride Road, Māngere. Compare economy cars, sedans and SUVs with live availability and rental prices for your pickup and return dates. Free shuttle from domestic and international terminals. Choose your return branch to check a one-way route and its current charges.',
+};
+
+export const aucklandAirportCarSearchDefaults = {
+  defaultPickupLocation: '7', defaultDropoffLocation: '7', defaultCarCategory: '1', preferDefaultLocation: true,
+  submitLabel: 'Get live car quotes',
+};
+
+export const aucklandCityCarSearchDefaults = {
+  defaultPickupLocation: '1', defaultDropoffLocation: '1', defaultCarCategory: '1', preferDefaultLocation: true,
+  submitLabel: 'Get live car quotes',
 };
 
 export const aucklandVanSEO = {

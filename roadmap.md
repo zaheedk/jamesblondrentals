@@ -1,5 +1,11 @@
 # Roadmap
 
+## Auckland car forms and live quotes
+- [x] Default six Auckland car search forms to Cars and the relevant airport/West Auckland branch, preserving saved preferences until a customer changes them
+- [x] Use /auckland-airport-car-rentals as the main airport car page; other airport pages retain their URLs and self-canonicals, with distinct pickup/travel/directions content and links to the main car page, no redirects
+- [x] Replace fixed Auckland car prices and outdated AUD comparisons with date-specific live quote searches; correct same-pickup return submission
+- [x] Verify six forms, December airport quotes and selected car at insurance/extras (NZ$510 for 1–4 Dec), unchanged airport URLs and mobile layout; 31 relevant tests passed and build OK, no booking or payment made. Vehicle-result photos did not load during checking; photo retrieval was not changed.
+
 ## Wellington blog
 - [x] Add a local hire tips and moving guides page with verified branch information
 - [x] Link from Wellington van/truck pages and register search metadata/sitemap

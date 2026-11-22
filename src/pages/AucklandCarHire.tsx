@@ -9,7 +9,7 @@ import PageSEO from '@/components/PageSEO';
 import JsonLd from '@/components/JsonLd';
 import BreadcrumbsJsonLd from '@/components/BreadcrumbsJsonLd';
 import RelatedLocations from '@/components/RelatedLocations';
-import { aucklandCarSEO } from '@/seo/auckland';
+import { aucklandCarSEO, aucklandCityCarSearchDefaults, aucklandHirePaths } from '@/seo/auckland';
 
 const SITE_URL = 'https://www.jamesblond.co.nz';
 const PAGE_URL = `${SITE_URL}/car-hire-auckland`;
@@ -17,7 +17,6 @@ const PAGE_URL = `${SITE_URL}/car-hire-auckland`;
 const fleet = [
   {
     name: 'Premium economy cars',
-    from: '$49',
     seats: '5 seats',
     blurb:
       'Modern automatic hatchbacks — the cheapest way to get around Auckland. Easy to park in the CBD, Ponsonby and Newmarket, and light on fuel on the motorway.',
@@ -25,7 +24,6 @@ const fleet = [
   },
   {
     name: 'Premium midsize cars',
-    from: '$59',
     seats: '5 seats',
     blurb:
       'A bigger boot and a quieter highway ride for Coromandel, Rotorua and Bay of Islands road trips, or a full week of work driving.',
@@ -33,7 +31,6 @@ const fleet = [
   },
   {
     name: 'Compact SUVs',
-    from: '$79',
     seats: '5 seats',
     blurb:
       'Higher ride height and more luggage room for families, gravel driveways and winter trips south. Popular with visitors touring the North Island.',
@@ -41,7 +38,6 @@ const fleet = [
   },
   {
     name: '7-seaters & minibuses',
-    from: 'On request',
     seats: '7–12 seats',
     blurb:
       'Seven-seat people movers and 12-seat minibuses for families, sports teams, weddings and airport runs across Auckland.',
@@ -76,7 +72,7 @@ const faqs = [
   {
     question: 'How much is car hire in Auckland?',
     answer:
-      'Car rental in Auckland starts from $49 per day for a premium economy car, around $59 for a midsize car and from $79 for a compact SUV. Weekly and midweek pickups bring the daily rate down further — the booking form shows live pricing for your exact dates.',
+      'Car rental prices depend on your branch, vehicle, dates and hire length. Search your pickup and return details for live availability and a current rental quote; optional cover and extras are shown before you confirm.',
   },
   {
     question: 'Where are your Auckland car rental branches?',
@@ -91,7 +87,7 @@ const faqs = [
   {
     question: 'Can I hire a cheap car in Auckland for a week?',
     answer:
-      'Weekly hires are our best-value car rates in Auckland. Collecting Monday to Wednesday is cheaper than a Friday pickup, and every hire includes 8 cents per litre off fuel at participating Mobil stations.',
+      'Compare live quotes for your full hire period and different pickup dates. Prices vary with season and availability, so a longer hire or midweek pickup is not guaranteed to have a lower daily rate. Every hire includes 8 cents per litre off fuel at participating Mobil stations.',
   },
   {
     question: 'What do I need to hire a car in Auckland?',
@@ -188,7 +184,7 @@ const AucklandCarHire = () => {
       <JsonLd data={businessLd} />
 
       {/* Hero */}
-      <section className="bg-primary/5 rounded-lg p-6 md:p-10 mb-12">
+      <section id="quote" className="bg-primary/5 rounded-lg p-6 md:p-10 mb-12 scroll-mt-24">
         <div className="max-w-3xl mb-8">
           <h1 className="text-3xl md:text-4xl font-bold mb-4">{aucklandCarSEO.heading}</h1>
           <p className="text-lg text-muted-foreground mb-6">
@@ -199,7 +195,7 @@ const AucklandCarHire = () => {
           <p className="text-sm text-muted-foreground mb-6">In East Auckland? See <Link className="text-primary underline" to="/car-van-hire-east-auckland">car &amp; van hire in Mt Wellington</Link>.</p>
           <ul className="grid sm:grid-cols-2 gap-2 text-sm">
             {[
-              'Cars from $49/day, no hidden fees',
+              'Live car prices for your dates',
               'Daily, weekly and midweek rates',
               'Free 8c/litre Mobil fuel discount',
               'One-way hire to Hamilton, Wellington & Christchurch',
@@ -219,7 +215,7 @@ const AucklandCarHire = () => {
                   <h2 className="text-xl font-bold">Check Auckland car availability</h2>
                 </div>
                 <div className="p-4">
-                  <SearchForm />
+                  <SearchForm {...aucklandCityCarSearchDefaults} />
                 </div>
               </CardContent>
             </Card>
@@ -231,8 +227,7 @@ const AucklandCarHire = () => {
       <section className="mb-12">
         <h2 className="text-2xl font-bold mb-2">Auckland car rental rates &amp; fleet</h2>
         <p className="text-muted-foreground mb-6 max-w-3xl">
-          Indicative daily rates for hires collected from an Auckland branch. Longer hires and midweek pickups
-          are cheaper per day — the booking form above shows live pricing for your dates.
+          Choose your Auckland branch, dates and return location for current rental prices. Rates vary by vehicle, season and hire length.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {fleet.map((v) => (
@@ -247,12 +242,9 @@ const AucklandCarHire = () => {
                   <span className="text-sm text-muted-foreground">{v.seats}</span>
                 </div>
                 <h3 className="text-lg font-semibold mb-1">{v.name}</h3>
-                <p className="text-2xl font-bold text-primary mb-3">
-                  {v.from}
-                  {v.from.startsWith('$') && (
-                    <span className="text-sm font-normal text-muted-foreground"> /day</span>
-                  )}
-                </p>
+                <Button variant="link" className="justify-start px-0 mb-3" asChild>
+                  <a href={v.seats.includes('12') ? '/minibus-hire-auckland' : '#quote'}>{v.seats.includes('12') ? 'Request a quote' : 'Get a live quote'}</a>
+                </Button>
                 <p className="text-sm text-muted-foreground flex-1">{v.blurb}</p>
                 <Button variant="link" className="justify-start px-0 mt-3" asChild>
                   <Link to={v.to}>
@@ -283,8 +275,7 @@ const AucklandCarHire = () => {
               <Clock className="h-6 w-6 text-primary mb-3" />
               <h3 className="font-semibold mb-2">Collect midweek</h3>
               <p className="text-sm text-muted-foreground">
-                Monday to Wednesday pickups are the quietest days in Auckland, so that is where our best rates
-                and early-week discounts land. Shifting a Friday pickup to a Thursday often saves real money.
+                Compare quotes for alternative pickup dates if your plans are flexible. Current prices depend on season, vehicle availability and your full hire period.
               </p>
             </CardContent>
           </Card>
@@ -345,7 +336,7 @@ const AucklandCarHire = () => {
                 with a free shuttle on request — no in-terminal premium and no long counter queue.
               </p>
               <Button variant="outline" asChild>
-                <Link to="/car-rental-auckland-airport-new-zealand">Auckland Airport pickup details</Link>
+                <Link to={aucklandHirePaths.airportCars}>Auckland Airport pickup details</Link>
               </Button>
             </CardContent>
           </Card>
