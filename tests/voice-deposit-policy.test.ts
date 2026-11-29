@@ -1,7 +1,7 @@
 import { test, expect, mock } from "bun:test";
 import { z } from "zod";
 import { BOOKING_DEPOSIT_NZD, pickupRentalBalance } from "../supabase/functions/_shared/voice-payment-policy.ts";
-mock.module("npm:zod@3.23.8", () => ({ z }));
+mock.module("npm:zod@3.25.76", () => ({ z }));
 const { verifiedBooking } = await import("../supabase/functions/voice-agent-tools/booking-policy.ts");
 
 test("a verified $50 deposit confirms a $510 non-quote reservation", () => {
