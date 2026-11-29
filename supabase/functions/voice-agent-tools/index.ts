@@ -291,7 +291,7 @@ async function toolCheckAvailability(p: Record<string, unknown>) {
 
 async function toolRequestCallback(p: Record<string, unknown>) {
   const parsed = callbackSchema.safeParse(p);
-  if (!parsed.success) return { error: "Please confirm the name, phone number and a valid email if supplied." };
+  if (!parsed.success) return { error: "Please confirm the name and a valid email if supplied. Ask the caller to say their callback number digit by digit and read it back; never use a placeholder number." };
   const { name, phone, email, topic, preferred_time: preferredTime } = parsed.data;
 
   const resendKey = Deno.env.get("RESEND_API_KEY");

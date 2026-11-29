@@ -15,7 +15,8 @@ export function resolveLocation(locations: Location[], branch: string): Location
     "wellington airport": 13, hamilton: 17, "mt wellington": 19,
     "mount wellington": 19, "east auckland": 19,
     christchurch: 16, "christchurch central": 16, "christchurch airport": 9,
-    "west auckland": 1, henderson: 1, "auckland airport": 7,
+    "west auckland": 1, henderson: 1, kelston: 1, "glen eden": 1, "new lynn": 1,
+    "great north road": 1, "auckland airport": 7,
     "new plymouth": 18, "new plymouth airport": 18,
   };
   const id = aliases[query];

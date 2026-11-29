@@ -1,8 +1,11 @@
-import { z } from "npm:zod@3.23.8";
+import { z } from "npm:zod@3.25.76";
+
+/** Rejects model-invented numbers like 0210000000 (prefix then all zeros or one repeated digit). */
+export const isPlaceholderPhone = (phone: string) => /^0?2\d?(\d)\1{6,}$|^(\d)\2{6,}$/.test(phone.replace(/\D/g, "").replace(/^64/, "0"));
 
 export const callbackSchema = z.object({
   name: z.string().trim().min(1).max(120),
-  phone: z.string().trim().regex(/^\+?[\d ()-]{7,25}$/),
+  phone: z.string().trim().regex(/^\+?[\d ()-]{7,25}$/).refine((v) => !isPlaceholderPhone(v)),
   email: z.string().trim().email().max(320).optional(),
   topic: z.string().trim().max(2000).default("General enquiry"),
   preferred_time: z.string().trim().max(120).default("any time"),
