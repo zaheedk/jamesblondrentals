@@ -172,3 +172,11 @@ export function normaliseHireDates(pickup: string, dropoff: string, today: strin
   if (d < p) d = rollForwardDate(dropoff, p);
   return d ? { pickup: p, dropoff: d } : null;
 }
+
+/** Mandatory fees that only apply because the return branch differs (e.g. "One Way Fee Auckland <-> Wellington"). */
+export function oneWayFees(mandatoryFees: any[] | undefined | null): { name: string; amount_nzd: number }[] {
+  return (mandatoryFees || [])
+    .filter((f: any) => /one\s*-?\s*way/i.test(String(f?.name || "")))
+    .map((f: any) => ({ name: String(f.name), amount_nzd: Number(f.totalfeeamount ?? f.fees) || 0 }))
+    .filter((f) => f.amount_nzd > 0);
+}

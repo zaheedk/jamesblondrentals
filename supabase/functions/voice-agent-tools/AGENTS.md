@@ -1,3 +1,4 @@
 - Callbacks reject placeholder phone numbers and West Auckland suburbs alias to branch 1, because the model once invented 0210000000 and missed "Kelston".
 - Human requests for routine enquiries get at most two short offers of live help (initial + one specific retry) before the callback; skip both for "callback only", frustration or sensitive topics, so staff access is never obstructed.
 - find_booking recovers a booking number from surname + phone via website bookings mirrored in public.bookings, re-checked against live RCM bookinginfo; callers then still pass check_booking, because lost confirmation emails were the commonest handoff.
+- Voice one-way availability reads each offered vehicle's mandatory one-way fee from RCM step3 and returns the total including it, because step2 totals exclude route fees and one-way quotes were understated by $300–$1,600.

@@ -4,7 +4,7 @@
 // (configured on the agent by voice-agent-admin), or x-admin-key must
 // match ELEVENLABS_API_KEY (admin/testing only).
 import { corsHeaders } from "./cors.ts";
-import { matchingVehicles, normaliseHireDates, nzDate, perKmCharge, resolveLocation, sundayClosureError } from "./availability.ts";
+import { matchingVehicles, normaliseHireDates, oneWayFees, nzDate, perKmCharge, resolveLocation, sundayClosureError } from "./availability.ts";
 import { callbackSchema } from "./booking-policy.ts";
 import { createPhoneQuote, checkPhoneBooking } from "./phone-booking.ts";
 import { checkBookingByNumber, findBooking } from "./booking-lookup.ts";
@@ -256,7 +256,27 @@ async function toolCheckAvailability(p: Record<string, unknown>) {
     };
   };
 
-  const vehicles = cars.slice(0, 6).map(summarise);
+  const vehicles: any[] = cars.slice(0, 6).map(summarise);
+  // step2 totals exclude route fees; for one-way hires read each offered
+  // vehicle's mandatory one-way fee from step3 so quotes aren't understated.
+  if (oneWay) {
+    await Promise.all(vehicles.map(async (v) => {
+      try {
+        const d = await rcmCall("step3", {
+          pickuplocationid: loc.id, dropofflocationid: dropLoc.id,
+          pickupdate: toRcmDate(pickupDate), dropoffdate: toRcmDate(dropoffDate),
+          pickuptime: adjPickupTime, dropofftime: adjDropoffTime,
+          ...(ageid ? { ageid } : {}),
+          vehiclecategorytypeid: v.vehicle_category_type_id, vehiclecategoryid: v.vehicle_category_id,
+        });
+        if (d?.status !== "OK") { v.one_way_fee_nzd = null; v.one_way_fee_note = "One-way fee could not be read; say a one-way fee may apply and the quote email confirms it."; return; }
+        const fees = oneWayFees(d?.results?.mandatoryfees);
+        const fee = fees.reduce((a, f) => a + f.amount_nzd, 0);
+        v.one_way_fee_nzd = fee;
+        if (v.total_rate_nzd !== null) v.total_with_one_way_fee_nzd = Math.round((v.total_rate_nzd + fee) * 100) / 100;
+      } catch { v.one_way_fee_nzd = null; v.one_way_fee_note = "One-way fee could not be read; say a one-way fee may apply and the quote email confirms it."; }
+    }));
+  }
   // When the requested wording matches nothing, show what IS free so the
   // assistant never tells a caller "nothing available" when similar stock exists.
   const otherAvailable = cars.length === 0 && vehicleType
@@ -267,7 +287,7 @@ async function toolCheckAvailability(p: Record<string, unknown>) {
     branch: loc.location,
     dropoff_branch: dropLoc.location,
     one_way: oneWay,
-    ...(oneWay ? { one_way_note: `Results are for the actual one-way route ${loc.location} → ${dropLoc.location}. Pass dropoff_branch "${dropLoc.location}" to create_phone_quote. If the requested type is missing, it is not offered one-way on this route; offer listed alternatives or a same-branch return.` } : {}),
+    ...(oneWay ? { one_way_note: `Results are for the actual one-way route ${loc.location} → ${dropLoc.location}. Pass dropoff_branch "${dropLoc.location}" to create_phone_quote. If the requested type is missing, it is not offered one-way on this route; offer listed alternatives or a same-branch return. Each vehicle lists one_way_fee_nzd (a fixed fee on top of the hire, 0 = none on this route) — always tell the caller this fee and the total_with_one_way_fee_nzd when quoting a one-way hire.` } : {}),
     driver_age_id_used: Number(ageid),
     driver_age_options: driverAgeOptions(ages),
     driver_age_confirmed: driverAge !== undefined || driverAgeId !== undefined,

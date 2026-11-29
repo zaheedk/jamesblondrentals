@@ -73,3 +73,14 @@ Deno.test("past year from the model is rolled to the upcoming date", () => {
   assertEquals(normaliseHireDates("2026-12-30", "2026-01-02", "2026-10-22"), { pickup: "2026-12-30", dropoff: "2027-01-02" });
   assertEquals(rollForwardDate("25 Oct", "2026-10-22"), null);
 });
+
+Deno.test("oneWayFees picks only one-way mandatory fees", async () => {
+  const { oneWayFees } = await import("./availability.ts");
+  const fees = oneWayFees([
+    { name: "Security Bond", totalfeeamount: 300 },
+    { name: "One Way Fee Auckland <-> Wellington", totalfeeamount: 800 },
+    { name: "After hours Pickup / Dropoff", totalfeeamount: 30 },
+  ]);
+  if (fees.length !== 1 || fees[0].amount_nzd !== 800) throw new Error(JSON.stringify(fees));
+  if (oneWayFees(undefined).length !== 0) throw new Error("empty");
+});
