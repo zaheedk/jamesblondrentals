@@ -1,0 +1,1 @@
+- Callbacks reject placeholder phone numbers and West Auckland suburbs alias to branch 1, because the model once invented 0210000000 and missed "Kelston".
