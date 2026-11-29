@@ -8,7 +8,8 @@ type Vehicle = {
 };
 
 export function resolveLocation(locations: Location[], branch: string): Location | null {
-  const query = branch.trim().toLowerCase();
+  const query = branch.toLowerCase().replace(/[()]/g, " ").replace(/\b(branch|depot|office)\b/g, " ")
+    .replace(/\bmt\./g, "mt ").replace(/\s+/g, " ").trim();
   if (!query) return null;
   const aliases: Record<string, number> = {
     wellington: 11, "wellington cbd": 11, "wellington city": 11,
@@ -18,6 +19,13 @@ export function resolveLocation(locations: Location[], branch: string): Location
     "west auckland": 1, henderson: 1, kelston: 1, "glen eden": 1, "new lynn": 1,
     "great north road": 1, "auckland airport": 7,
     "new plymouth": 18, "new plymouth airport": 18,
+    // Suburbs callers name instead of our branch (nearest branch).
+    "west auckland henderson": 1, "west auckland kelston": 1, "west auckland glen eden": 1,
+    "kelston glen eden": 1, "te atatu": 1, avondale: 1, titirangi: 1,
+    "south auckland": 7, manukau: 7, mangere: 7, papatoetoe: 7, otahuhu: 7, "auckland airport mangere": 7,
+    penrose: 19, ellerslie: 19, panmure: 19, "mt wellington east auckland": 19, "east auckland mt wellington": 19,
+    "lower hutt": 11, "upper hutt": 11, petone: 11, porirua: 11, "hutt valley": 11,
+    riccarton: 16, addington: 16, hornby: 16, "christchurch city": 16,
   };
   const id = aliases[query];
   if (id !== undefined) return locations.find((l) => Number(l.id) === id) || null;

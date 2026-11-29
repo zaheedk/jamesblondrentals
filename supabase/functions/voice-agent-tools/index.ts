@@ -7,7 +7,7 @@ import { corsHeaders } from "./cors.ts";
 import { matchingVehicles, normaliseHireDates, nzDate, perKmCharge, resolveLocation, sundayClosureError } from "./availability.ts";
 import { callbackSchema } from "./booking-policy.ts";
 import { createPhoneQuote, checkPhoneBooking } from "./phone-booking.ts";
-import { checkBookingByNumber } from "./booking-lookup.ts";
+import { checkBookingByNumber, findBooking } from "./booking-lookup.ts";
 import { getQuoteOptions, reportBreakdown, requestBookingChange, resendBookingLinks } from "./front-desk.ts";
 import { sendEmail } from "./phone-booking.ts";
 import { RETURN_POLICY, RETURN_POLICY_PROMPT } from "../_shared/voice-return-policy.ts";
@@ -357,6 +357,8 @@ Deno.serve(async (req) => {
         return json(await checkPhoneBooking(params, rcmCall));
       case "check_booking":
         return json(await checkBookingByNumber(params, rcmCall));
+      case "find_booking":
+        return json(await findBooking(params, rcmCall));
       case "get_quote_options":
         return json(await getQuoteOptions(params, rcmCall, getStep1));
       case "resend_booking_links":
