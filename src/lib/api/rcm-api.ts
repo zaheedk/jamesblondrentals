@@ -95,11 +95,12 @@ class RCMApiClient {
             body: requestBody,
           }),
         });
-        if (response.status === 502 || response.status === 503 || response.status === 504) {
+        if (response.status === 429 || response.status === 502 || response.status === 503 || response.status === 504) {
           lastError = new Error(`Edge function returned ${response.status}`);
           console.warn(`Proxy returned ${response.status} (attempt ${attempt}/${maxAttempts})`);
           if (attempt < maxAttempts) {
-            await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1)));
+            // Jitter spreads parallel page requests so they don't re-collide on RCM's rate limit.
+            await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1) + Math.random() * 1000));
             continue;
           }
         }

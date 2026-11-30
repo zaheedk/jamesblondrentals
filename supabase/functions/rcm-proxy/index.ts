@@ -39,7 +39,10 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify(body),
       });
       if (rcmResponse.status !== 429) break;
-      const wait = Math.min(2000 * Math.pow(2, attempt), 8000);
+      // RCM says "Try again in N seconds"; honour it, plus jitter for concurrent callers.
+      const hinted = Number((await rcmResponse.clone().text()).match(/in (\d+) second/)?.[1]);
+      const base = Number.isFinite(hinted) && hinted > 0 ? hinted * 1000 : 2000 * Math.pow(2, attempt);
+      const wait = Math.min(base, 8000) + Math.random() * 500;
       console.log(`RCM 429 rate limit, retrying in ${wait}ms (attempt ${attempt + 1})`);
       await sleep(wait);
     }
