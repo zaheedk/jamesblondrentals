@@ -69,6 +69,10 @@ const Vehicles = () => {
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [filteredVehicles, setFilteredVehicles] = useState<Vehicle[]>([]);
+  // RCM explains minimum-hire rejections in availablemessage; surface it instead of a generic "no vehicles".
+  const minimumHireMessage = vehicles
+    .map((v) => v.availableMessage?.trim())
+    .find((m) => !!m && /minimum hire/i.test(m));
   const [isLoading, setIsLoading] = useState(true);
   const [hasAttemptedRefresh, setHasAttemptedRefresh] = useState(false);
   const { useDriverAges, useStep2Vehicles, useVehicleCategories, useLocations } = useRcmApi();
@@ -765,12 +769,27 @@ const Vehicles = () => {
             </div>
           ) : filteredVehicles.length === 0 ? (
             <div className="text-center py-12">
-              <h2 className="text-xl font-semibold mb-2">No vehicles match your criteria</h2>
-              <p className="text-gray-600">Try adjusting your filters to find more options</p>
+              {minimumHireMessage ? (
+                <>
+                  <h2 className="text-xl font-semibold mb-2">Minimum hire period applies</h2>
+                  <p className="text-gray-600">{minimumHireMessage}. Please extend your return date and search again.</p>
+                </>
+              ) : (
+                <>
+                  <h2 className="text-xl font-semibold mb-2">No vehicles match your criteria</h2>
+                  <p className="text-gray-600">Try adjusting your filters to find more options</p>
+                </>
+              )}
             </div>
           ) : (
             <>
               <MidweekDateNudge vehicles={filteredVehicles} />
+              {minimumHireMessage && !filteredVehicles.some((v) => Number(v.available) > 0) && (
+                <div role="alert" className="mb-6 rounded-lg border border-primary/30 bg-primary/5 p-4 text-center">
+                  <p className="font-semibold">Minimum hire period applies</p>
+                  <p className="text-sm text-muted-foreground">{minimumHireMessage}. Please extend your return date and search again.</p>
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                {filteredVehicles.map((vehicle) => (
                  <VehicleCard 

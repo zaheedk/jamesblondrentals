@@ -262,7 +262,11 @@ const VehicleCard = ({
           />
         ) : (
           <div className="w-full p-3 bg-muted text-muted-foreground text-center rounded space-y-1">
-            <p className="font-medium text-sm">Not Available for Selected Dates</p>
+            {vehicle.availableMessage && /minimum hire/i.test(vehicle.availableMessage) ? (
+              <p className="font-medium text-sm">{vehicle.availableMessage}</p>
+            ) : (
+              <p className="font-medium text-sm">Not Available for Selected Dates</p>
+            )}
             {vehicle.isCheckingAvailability ? (
               <p className="text-xs italic">Checking next available date...</p>
             ) : vehicle.nextAvailableDate ? (
