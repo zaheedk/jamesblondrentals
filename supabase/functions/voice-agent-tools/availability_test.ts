@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { matchingVehicles, perKmCharge } from "./availability.ts";
+import { minimumHireRestriction, matchingVehicles, perKmCharge } from "./availability.ts";
 
 // Shapes taken from the live Hamilton result for 25–26 Oct 2026.
 const fleet = [
@@ -83,4 +83,14 @@ Deno.test("oneWayFees picks only one-way mandatory fees", async () => {
   ]);
   if (fees.length !== 1 || fees[0].amount_nzd !== 800) throw new Error(JSON.stringify(fees));
   if (oneWayFees(undefined).length !== 0) throw new Error("empty");
+});
+
+Deno.test("minimum hire message from RCM is surfaced with its day count", () => {
+  const r = minimumHireRestriction([
+    { vehiclecategory: "Premium Compact", availablemessage: "This vehicle category has a 3 day minimum hire period for your selected dates" },
+    { vehiclecategory: "Premium SUV", availablemessage: "" },
+  ]);
+  assertEquals(r?.minimum_days, 3);
+  assertEquals(r?.categories, ["Premium Compact"]);
+  assertEquals(minimumHireRestriction([{ availablemessage: "Not available for hire to drivers under 21 years of age" }]), null);
 });

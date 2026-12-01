@@ -4,7 +4,7 @@
 // (configured on the agent by voice-agent-admin), or x-admin-key must
 // match ELEVENLABS_API_KEY (admin/testing only).
 import { corsHeaders } from "./cors.ts";
-import { matchingVehicles, normaliseHireDates, oneWayFees, nzDate, perKmCharge, resolveLocation, sundayClosureError } from "./availability.ts";
+import { matchingVehicles, normaliseHireDates, oneWayFees, nzDate, perKmCharge, minimumHireRestriction, resolveLocation, sundayClosureError } from "./availability.ts";
 import { callbackSchema } from "./booking-policy.ts";
 import { createPhoneQuote, checkPhoneBooking } from "./phone-booking.ts";
 import { checkBookingByNumber, findBooking } from "./booking-lookup.ts";
@@ -279,6 +279,10 @@ async function toolCheckAvailability(p: Record<string, unknown>) {
   }
   // When the requested wording matches nothing, show what IS free so the
   // assistant never tells a caller "nothing available" when similar stock exists.
+  // Minimum-hire rules (e.g. 3 days over Christmas) arrive as unavailable rows
+  // with an explanatory message; surface them so Sarah doesn't say "sold out".
+  const requestedRows = vehicleType ? allCars.filter((c) => matchingVehicles([{ ...c, available: 1, avgrate: 1 }], vehicleType).length > 0) : allCars;
+  const minimumHire = cars.length === 0 ? minimumHireRestriction(requestedRows.length ? requestedRows : allCars) : null;
   const otherAvailable = cars.length === 0 && vehicleType
     ? matchingVehicles(allCars, "").slice(0, 8).map(summarise)
     : undefined;
@@ -305,6 +309,7 @@ async function toolCheckAvailability(p: Record<string, unknown>) {
     vehicles_found: cars.length,
     vehicles,
     ...(otherAvailable ? { other_available_vehicles: otherAvailable } : {}),
+    ...(minimumHire ? { minimum_hire_restriction: { ...minimumHire, note: `These vehicles are NOT sold out: the booking system requires a minimum hire of ${minimumHire.minimum_days} days for these dates. Tell the caller this minimum and offer to re-check with a return date at least ${minimumHire.minimum_days} days after pickup. Never say no vehicles are available.` } } : {}),
     note: "Rates are in NZD including GST, before optional extras such as insurance upgrades. Final total is confirmed at booking. Mention the returned per-km charge for commercial vehicles, or unlimited kilometres for cars/minibuses. A $50 booking deposit secures a confirmed booking after live verification; unpaid rental balance is due at pickup. This is not a security bond. Discuss security bonds only if asked about them or further charges, never quote a bond amount. Trucks are listed by size, e.g. '2 Ton Box'. If vehicles_found is 0 but other_available_vehicles lists something close, offer it. Otherwise ask whether dates or another suitable branch are flexible before offering a callback. Never claim availability without a successful live check.",
   };
 }

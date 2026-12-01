@@ -2,3 +2,4 @@
 - Human requests for routine enquiries get at most two short offers of live help (initial + one specific retry) before the callback; skip both for "callback only", frustration or sensitive topics, so staff access is never obstructed.
 - find_booking recovers a booking number from surname + phone via website bookings mirrored in public.bookings, re-checked against live RCM bookinginfo; callers then still pass check_booking, because lost confirmation emails were the commonest handoff.
 - Voice one-way availability reads each offered vehicle's mandatory one-way fee from RCM step3 and returns the total including it, because step2 totals exclude route fees and one-way quotes were understated by $300–$1,600.
+- Voice availability surfaces RCM minimum-hire messages (e.g. holiday 3-day minimums) as minimum_hire_restriction, because those rows otherwise read as sold out.

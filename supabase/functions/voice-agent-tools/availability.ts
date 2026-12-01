@@ -180,3 +180,22 @@ export function oneWayFees(mandatoryFees: any[] | undefined | null): { name: str
     .map((f: any) => ({ name: String(f.name), amount_nzd: Number(f.totalfeeamount ?? f.fees) || 0 }))
     .filter((f) => f.amount_nzd > 0);
 }
+
+/**
+ * RCM rejects short hires inside minimum-hire periods (e.g. holiday peaks)
+ * with available=0 and an availablemessage such as "This vehicle category has
+ * a 3 day minimum hire period for your selected dates". Returns the longest
+ * such minimum among the given vehicles, or null when none apply.
+ */
+export function minimumHireRestriction(vehicles: Array<{ availablemessage?: string; minimumbookingday?: number | string; vehiclecategory?: string }>):
+  { minimum_days: number; message: string; categories: string[] } | null {
+  let best: { minimum_days: number; message: string; categories: string[] } | null = null;
+  for (const v of vehicles) {
+    const msg = (v.availablemessage || "").trim();
+    if (!/minimum hire/i.test(msg)) continue;
+    const days = Number(/(\d+)\s*day/i.exec(msg)?.[1] ?? v.minimumbookingday) || 0;
+    if (!best || days > best.minimum_days) best = { minimum_days: days, message: msg, categories: [] };
+    if (days === best.minimum_days && v.vehiclecategory) best.categories.push(v.vehiclecategory);
+  }
+  return best;
+}
