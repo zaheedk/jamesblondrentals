@@ -36,6 +36,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city?: string | null
@@ -91,6 +92,7 @@ export type Database = {
           method: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           api_key_prefix?: string | null
           broker_id?: string | null
@@ -133,6 +135,7 @@ export type Database = {
           shared_secret: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           api_key: string
@@ -175,6 +178,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author?: string
           category?: string
@@ -219,6 +223,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           created_at?: string
@@ -262,6 +267,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_reference?: string | null
           created_at?: string
@@ -405,6 +411,7 @@ export type Database = {
           vehicle_type: string | null
           youngest_driver: number | null
         }
+        ComputedFields: never
         Insert: {
           additional_driver_signature?: string | null
           agency?: string | null
@@ -651,6 +658,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -682,6 +690,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           doc_type: Database["public"]["Enums"]["document_type"]
@@ -739,6 +748,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city?: string | null
@@ -810,6 +820,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author?: string
           category?: string
@@ -860,6 +871,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           booking_reference?: string | null
@@ -906,6 +918,7 @@ export type Database = {
           sort_key: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           batch_label: string
@@ -913,9 +926,9 @@ export type Database = {
           id?: string
           photo_count?: number
           rego?: string
-          rego_search?: string | null
+          rego_search?: never
           reservation_no: string
-          reservation_search?: string | null
+          reservation_search?: never
           sort_key: number
           updated_at?: string
         }
@@ -926,9 +939,9 @@ export type Database = {
           id?: string
           photo_count?: number
           rego?: string
-          rego_search?: string | null
+          rego_search?: never
           reservation_no?: string
-          reservation_search?: string | null
+          reservation_search?: never
           sort_key?: number
           updated_at?: string
         }
@@ -943,6 +956,7 @@ export type Database = {
           provider_id: string | null
           sent_at: string
         }
+        ComputedFields: never
         Insert: {
           booking_reference: string
           channel: string
@@ -971,6 +985,7 @@ export type Database = {
           provider: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -1004,6 +1019,7 @@ export type Database = {
           opened_at: string | null
           sent_at: string
         }
+        ComputedFields: never
         Insert: {
           booking_reference: string
           click_count?: number
@@ -1044,6 +1060,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           card_brand?: string | null
           card_expiry?: string | null
@@ -1096,6 +1113,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           category_name?: string | null
@@ -1151,6 +1169,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1173,6 +1192,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1197,13 +1217,14 @@ export type Database = {
           created_at: string
           id: string
           issues_found: boolean
-          items: Json
+          items: NonNullable<Json>
           notes: string | null
           odometer: number | null
           updated_at: string
           vehicle_id: string
           vehicle_rego: string
         }
+        ComputedFields: never
         Insert: {
           checked_at?: string
           checked_by_name: string
@@ -1211,7 +1232,7 @@ export type Database = {
           created_at?: string
           id?: string
           issues_found?: boolean
-          items?: Json
+          items?: NonNullable<Json>
           notes?: string | null
           odometer?: number | null
           updated_at?: string
@@ -1225,7 +1246,7 @@ export type Database = {
           created_at?: string
           id?: string
           issues_found?: boolean
-          items?: Json
+          items?: NonNullable<Json>
           notes?: string | null
           odometer?: number | null
           updated_at?: string
@@ -1253,6 +1274,7 @@ export type Database = {
           vehicle_category: string
           website_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           daily_rate?: number | null
@@ -1289,6 +1311,7 @@ export type Database = {
           updated_at: string
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           branch?: string | null
@@ -1324,20 +1347,21 @@ export type Database = {
           expected_amount: number | null
           id: string
           quote_email_id: string | null
-          request_data: Json
+          request_data: NonNullable<Json>
           request_id: string
           reservation_number: string | null
           reservation_reference: string | null
           state: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           confirmation_email_id?: string | null
           created_at?: string
           expected_amount?: number | null
           id?: string
           quote_email_id?: string | null
-          request_data: Json
+          request_data: NonNullable<Json>
           request_id: string
           reservation_number?: string | null
           reservation_reference?: string | null
@@ -1350,7 +1374,7 @@ export type Database = {
           expected_amount?: number | null
           id?: string
           quote_email_id?: string | null
-          request_data?: Json
+          request_data?: NonNullable<Json>
           request_id?: string
           reservation_number?: string | null
           reservation_reference?: string | null
@@ -1373,7 +1397,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_admin_user: { Args: never; Returns: boolean }
+      is_admin_user: { Args: Record<PropertyKey, never>; Returns: boolean }
       track_quote_reminder: {
         Args: { _event: string; _id: string }
         Returns: undefined
