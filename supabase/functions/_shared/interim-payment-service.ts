@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { airwallexRequest } from './airwallex.ts';
-import { matchingIntent, type PaymentIntent } from './interim-payment-policy.ts';
+import { enabledCheckoutMethods, matchingIntent, type PaymentIntent } from './interim-payment-policy.ts';
 export type PaymentDb=ReturnType<typeof createClient>;
 export interface Attempt {id:string;reservation_id:string;payment_type:"deposit"|"full";payment_method:"card"|"klarna";amount:number;total:number;currency:string;status:string;intent_id:string|null;client_secret:string|null;merchant_order_id:string;notification_status:string;notification_id:string|null;notification_first_at:string|null;notification_attempted_at:string|null;error:string|null}
 export function check(error:{message:string}|null) {if(error)throw new Error(error.message);}
@@ -8,7 +8,8 @@ let methodCache:{expires:number;methods:string[]}|undefined;
 export async function activeMethods() {
   if(methodCache&&methodCache.expires>Date.now())return methodCache.methods;
   const methods=await airwallexRequest<{items:{name:string;active:boolean;transaction_currencies:string[];transaction_mode:string}[]}>("GET","/api/v1/pa/config/payment_method_types?page_size=1000&transaction_mode=oneoff&transaction_currency=NZD");
-  const enabled=methods.items.filter(m=>m.active&&["card","klarna"].includes(m.name)&&m.transaction_currencies.includes("NZD")).map(m=>m.name);
+  console.info("Airwallex method availability", JSON.stringify(methods.items.map(m=>({name:m.name,active:m.active,currencies:m.transaction_currencies,mode:m.transaction_mode}))));
+  const enabled=enabledCheckoutMethods(methods.items);
   methodCache={expires:Date.now()+300000,methods:enabled};return enabled;
 }
 export async function notifyPaidStaff(db:PaymentDb,attempt:Attempt) {

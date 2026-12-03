@@ -1,5 +1,7 @@
 import { test, expect } from "bun:test";
-import { paymentAmount, matchingIntent, successfulIntent, verifyWebhook } from "../supabase/functions/_shared/interim-payment-policy";
+import { enabledCheckoutMethods, paymentAmount, matchingIntent, successfulIntent, verifyWebhook } from "../supabase/functions/_shared/interim-payment-policy";
+test("active cards supporting all currencies are available for NZD checkout",()=>{expect(enabledCheckoutMethods([{name:"card",active:true,transaction_currencies:["*"]},{name:"klarna",active:true,transaction_currencies:["NZD"]}])).toEqual(["card","klarna"]);});
+test("inactive or unsupported-currency methods are not available",()=>{expect(enabledCheckoutMethods([{name:"card",active:false,transaction_currencies:["*"]},{name:"klarna",active:true,transaction_currencies:["AUD"]},{name:"applepay",active:true,transaction_currencies:["*"]}])).toEqual([]);});
 test("owner-approved deposit is NZ$50, not the pickup bond",()=>{expect(paymentAmount(300,60,"deposit",true)).toEqual({total:360,amount:50});});
 test("full payment includes rental and selected insurance without adding GST again",()=>{expect(paymentAmount(300,60,"full",true)).toEqual({total:360,amount:360});});
 test("deposit never exceeds the rental and insurance total",()=>{expect(paymentAmount(30,0,"deposit",true).amount).toBe(30);});

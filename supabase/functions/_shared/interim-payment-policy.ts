@@ -1,5 +1,9 @@
 export type PaymentType = "deposit" | "full";
 export type PaymentMethod = "card" | "klarna";
+export interface AvailablePaymentMethod {name:string;active:boolean;transaction_currencies:string[]}
+export function enabledCheckoutMethods(items:AvailablePaymentMethod[],currency="NZD"):PaymentMethod[] {
+  return [...new Set(items.filter(m=>m.active&&(m.name==="card"||m.name==="klarna")&&(m.transaction_currencies.includes(currency)||m.transaction_currencies.includes("*"))).map(m=>m.name as PaymentMethod))];
+}
 export interface SavedPayment { intent_id:string|null; merchant_order_id:string; amount:number; currency:string }
 export interface PaymentIntent { id:string; status?:string; amount?:number; currency?:string; merchant_order_id?:string; client_secret?:string }
 export function paymentAmount(rental:number,insurance:number,type:PaymentType,includesGst:boolean) {

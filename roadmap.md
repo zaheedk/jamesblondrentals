@@ -5,12 +5,13 @@
 - [x] Reuse original mileage and pending-status controls, insurance-information accordion, fixed mobile continue button and centered receipt layout; desktop/mobile checks and 28 tests passed, no real reservation or payment created
 - [x] Inspect existing Klarna integration: Airwallex account credentials are already stored; this is a direct integration, not a linked Lovable connector
 - [x] Offer both owner-approved $50 deposit and full rental-plus-insurance payment, excluding pickup bonds and usage charges
-- [x] Reuse existing production Airwallex credentials for JB checkout; active-method API lists Klarna only, charges bind to serialized saved attempts, and only matching SUCCEEDED payments confirm retained allocations
+- [x] Reuse existing production Airwallex credentials for JB checkout; charges bind to serialized saved attempts, and only matching SUCCEEDED payments confirm retained allocations
 - [x] Keep shared CheckoutChoices with Windcave disabled; deposit/full selection verified on desktop/mobile with a real saved synthetic unpaid booking, cancelled afterwards; 40 tests pass and build OK
 - [x] Owner confirmed supplied rental and insurance rates include GST; never add GST again
 - [x] Explain where to find the webhook signing secret: Developer → Webhooks → selected webhook → Details → Secret key (eye icon)
 - [x] Securely save AIRWALLEX_WEBHOOK_SECRET and redeploy both payment handlers; GST-inclusive deposit/full Klarna checkout can now open
-- [ ] Verify real paid checkout, return/webhook reconciliation and staff paid-booking notices — blocked: no authorised real payment test; owner must replace old webhook URL with deployed /functions/v1/airwallex-webhook and select payment_intent.succeeded, payment_intent.cancelled, payment_intent.requires_capture. Direct cards need Airwallex account activation (not listed active). No real money charged.
+- [ ] Verify real paid checkout, return/webhook reconciliation and staff paid-booking notices — blocked: no authorised real payment test; owner must replace old webhook URL with deployed /functions/v1/airwallex-webhook and select payment_intent.succeeded, payment_intent.cancelled, payment_intent.requires_capture. No real money charged.
+- [x] Recognise active Visa/debit cards using Airwallex's all-currencies wildcard; deployed read returns card + Klarna, 10 tests pass, browser card selection verified against saved cancelled test booking without charging; layout unchanged. Real paid checkout remains unverified.
 
 ## Restore original RCM booking screens
 - [x] Reuse original four-step navigation, full-width vehicle grid/cards and insurance cards; remove the new persistent search sidebar
