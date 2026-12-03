@@ -1,0 +1,86 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.0";
+import source from "./source-data.json" with { type: "json" };
+import { BRANCHES, available, quote, timestamp, validateSearch, type Search, type Vehicle, type Occupancy } from "./engine.ts";
+
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const respond=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
+const fail=(e: {message:string}|null)=>{if(e)throw new Error(e.message);};
+Deno.serve(async req=>{
+  if(req.method==="OPTIONS")return new Response(null,{headers:cors});
+  if(req.method!=="POST")return respond({error:"Method not allowed"},405);
+  try {
+    if(Number(req.headers.get("content-length") || 0)>20000) return respond({error:"Request too large"},413);
+    const raw=await req.text();if(raw.length>20000)return respond({error:"Request too large"},413);
+    const body=JSON.parse(raw);
+    const url=Deno.env.get("SUPABASE_URL"), key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if(!url||!key)throw new Error("Temporary booking service is not configured.");
+    const db=createClient(url,key,{auth:{persistSession:false}});
+    async function admin(){
+      const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"");
+      if(!token)throw new Error("Staff sign-in required.");
+      const {data,error}=await db.auth.getUser(token);fail(error);
+      if(!data.user || data.user.email?.toLowerCase()!=="zaheedk@gmail.com")throw new Error("Staff access denied.");
+      const role=await db.rpc("has_role",{_user_id:data.user.id,_role:"admin"});fail(role.error);
+      if(!role.data)throw new Error("Staff access denied.");
+    }
+    if(body.action==="initialize"){
+      await admin();
+      const existing=await db.from("interim_settings").select("id").eq("id","main").maybeSingle();fail(existing.error);
+      if(existing.data)return respond({ready:true,already_initialized:true});
+      fail((await db.from("interim_vehicles").upsert(source.vehicles,{onConflict:"id",ignoreDuplicates:true})).error);
+      for(let i=0;i<source.occupancies.length;i+=100)fail((await db.from("interim_occupancies").upsert(source.occupancies.slice(i,i+100),{onConflict:"source_key",ignoreDuplicates:true})).error);
+      fail((await db.from("interim_settings").insert({id:"main",enabled:true,source_reviewed_at:source.reviewed_at})).error);
+      return respond({ready:true,vehicles:source.vehicles.length,imported_periods:source.occupancies.length});
+    }
+    if(body.action==="admin"){
+      await admin();
+      const [v,r,s,o]=await Promise.all([db.from("interim_vehicles").select("*").order("category"),db.from("interim_reservations").select("*").order("created_at",{ascending:false}).limit(200),db.from("interim_settings").select("*").eq("id","main").maybeSingle(),db.from("interim_occupancies").select("*").eq("active",true).order("starts_at").limit(1000)]);
+      for(const result of [v,r,s,o])fail(result.error);
+      return respond({vehicles:v.data,reservations:r.data,settings:s.data,occupancies:o.data});
+    }
+    if(body.action==="staff_update"){
+      await admin();
+      fail((await db.rpc("interim_staff_update",{_id:body.id,_status:body.status,_note:String(body.note||"").slice(0,2000)})).error);
+      return respond({success:true});
+    }
+    if(body.action==="vehicle_update"){
+      await admin();
+      fail((await db.rpc("interim_vehicle_update",{_vehicle:body.id,_blocked:body.blocked===true,_reason:String(body.reason||"").slice(0,500),_release_occupancy:body.occupancy_id||null})).error);
+      return respond({success:true});
+    }
+    if(body.action==="pause"){
+      await admin();fail((await db.from("interim_settings").update({enabled:body.enabled===true}).eq("id","main")).error);return respond({success:true});
+    }
+    const settings=await db.from("interim_settings").select("*").eq("id","main").maybeSingle();fail(settings.error);
+    if(body.action==="config")return respond({branches:BRANCHES,enabled:settings.data?.enabled===true,reviewed_at:settings.data?.source_reviewed_at,temporary:true});
+    if(!settings.data?.enabled) return respond({error:"Temporary bookings are paused. Please call 0800 525 663."},503);
+    const s=body.search as Search;validateSearch(s);
+    const vs=await db.from("interim_vehicles").select("*");fail(vs.error);
+    const occupancies:Occupancy[]=[];
+    for(let offset=0;;offset+=1000){const o=await db.from("interim_occupancies").select("vehicle_id,starts_at,ends_at,pickup_branch,dropoff_branch,active").eq("active",true).order("id").range(offset,offset+999);fail(o.error);occupancies.push(...(o.data||[]));if((o.data?.length||0)<1000)break;}
+    const vehicles=vs.data as Vehicle[];
+    const groups=new Map<string,{quote:ReturnType<typeof quote>;ids:string[]}>();const messages=new Set<string>();
+    for(const v of vehicles){
+      if(s.group && s.group!=="All" && v.vehicle_type!==s.group)continue;
+      if(!available(v,s,occupancies))continue;
+      try {const q=quote(v,s,source);const current=groups.get(v.category);if(current)current.ids.push(v.id);else groups.set(v.category,{quote:q,ids:[v.id]});}catch(e){messages.add(e instanceof Error?e.message:"Staff verification required.");}
+    }
+    if(body.action==="search")return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:[...groups.values()].map(g=>({...g.quote,count:g.ids.length})),messages:[...messages],blocked_vehicle_count:vehicles.filter(v=>v.status!=="clear").length});
+    if(body.action!=="reserve")return respond({error:"Unknown action"},400);
+    const selected=groups.get(String(body.category));if(!selected)throw new Error("That category is no longer available; please search again.");
+    const name=String(body.name||"").trim(),email=String(body.email||"").trim().toLowerCase(),phone=String(body.phone||"").trim();
+    if(name.length<2||name.length>120||email.length>254||!/^\S+@\S+\.\S+$/.test(email)||!/^\+?[\d ()-]{8,25}$/.test(phone))throw new Error("Please enter your name, valid email and phone number.");
+    if(body.consent!==true || (selected.quote.class2 && body.class2!==true))throw new Error("Please confirm the booking conditions and required licence.");
+    if(!/^[0-9a-f-]{36}$/i.test(String(body.request_id)))throw new Error("Invalid request identifier.");
+    const insurance=selected.quote.insurance.find(i=>i.id===String(body.insurance_id));if(!insurance)throw new Error("Choose an available insurance option.");
+    // Stable request IDs are retried explicitly, never auto-replayed after an ambiguous write.
+    const previous=await db.from("interim_reservations").select("reference,status,quote,customer_email,branch,starts_at,ends_at").eq("request_id",body.request_id).maybeSingle();fail(previous.error);
+    if(previous.data){if(previous.data.customer_email!==email||previous.data.branch!==s.branch||Date.parse(previous.data.starts_at)!==timestamp(s.pickup)||Date.parse(previous.data.ends_at)!==timestamp(s.dropoff))throw new Error("Request identifier does not match.");return respond({reference:previous.data.reference,status:previous.data.status,quote:previous.data.quote,payment_status:"unpaid"});}
+    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(`${email}|${req.headers.get("x-forwarded-for")?.split(",")[0]||"unknown"}`));
+    const hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    const allowed=await db.rpc("interim_allow_submission",{_key:hash});fail(allowed.error);if(!allowed.data)return respond({error:"Too many submissions. Please call us."},429);
+    const q={...selected.quote,selected_insurance:insurance,estimated_total:Math.round((selected.quote.rental+insurance.total)*100)/100,branch:s.branch,pickup:s.pickup,dropoff:s.dropoff};
+    const result=await db.rpc("interim_submit",{_request_id:body.request_id,_candidates:selected.ids,_branch:s.branch,_start:new Date(timestamp(s.pickup)).toISOString(),_end:new Date(timestamp(s.dropoff)).toISOString(),_name:name,_email:email,_phone:phone,_age:s.age,_quote:q});fail(result.error);
+    return respond({...result.data,payment_status:"unpaid",temporary:true});
+  }catch(e){return respond({error:e instanceof Error?e.message:"Temporary booking failed. Please call us."},400);}
+});

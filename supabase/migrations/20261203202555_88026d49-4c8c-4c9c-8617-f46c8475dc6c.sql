@@ -1,0 +1,1 @@
+CREATE POLICY interim_limits_service ON public.interim_submission_limits FOR ALL TO service_role USING (true) WITH CHECK (true);

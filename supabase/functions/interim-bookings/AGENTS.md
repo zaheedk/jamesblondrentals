@@ -1,0 +1,4 @@
+- Keep uploaded fleet and occupancy source data server-only and omit historical customer identifiers, because public search must never expose the booking export.
+- Treat explicit staff releases as overrides of screenshot holds, but retain existing booking conflicts and excluded branch rules.
+- Temporary reservations are unpaid, pending staff review, and never RCM confirmations; uncertain rates, insurance, locations or occupancy prevent online reservation.
+- Serialize allocation and staff occupancy changes using the same database advisory lock, because browser-only conflict checks cannot prevent double booking.

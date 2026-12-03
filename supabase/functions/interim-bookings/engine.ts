@@ -1,0 +1,93 @@
+export const BRANCHES = [
+  { code: "AKL", name: "West Auckland - Kelston", rateLocation: "West Auckland - Kelston" },
+  { code: "AAP", name: "Auckland Airport", rateLocation: "Auckland Airport" },
+  { code: "CAP", name: "Christchurch Airport", rateLocation: "Christchurch Airport" },
+  { code: "CHC", name: "Christchurch Central", rateLocation: "Christchurch Central" },
+  { code: "WLG", name: "Wellington CBD", rateLocation: "Wellington CBD" },
+  { code: "WLGAP", name: "Wellington Airport", rateLocation: "Wellington CBD" },
+  { code: "HML", name: "Hamilton", rateLocation: "Hamilton" },
+];
+export interface Vehicle { id: string; registration: string; category: string; model: string; vehicle_type: string; branch: string; status: string; reason: string | null }
+export interface Occupancy { vehicle_id: string; starts_at: string; ends_at: string; pickup_branch: string; dropoff_branch: string; active: boolean }
+export interface Rate { category: string; location: string; season: string; start: string; end: string; bands: number[] }
+export interface Source { rates: Rate[]; insurance: Record<string,string>[]; extras: Record<string,string>[]; mileage: Record<string,string>[] }
+export interface Search { branch: string; pickup: string; dropoff: string; age: number; group?: string }
+export const money = (v: string) => Number(String(v).replace(/[^\d.-]/g,""));
+export const round = (v: number) => Math.round(v * 100) / 100;
+export function timestamp(local: string) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) throw new Error("Choose valid pickup and return dates and times.");
+  const n = Date.parse(`${local}:00+13:00`);
+  if (!Number.isFinite(n) || new Date(n + 13*3600000).toISOString().slice(0,16) !== local) throw new Error("Invalid date or time.");
+  return n;
+}
+export function validateSearch(s: Search, now = Date.now()) {
+  if (!BRANCHES.some(b => b.code === s.branch)) throw new Error("This branch is not included in temporary bookings.");
+  const a = timestamp(s.pickup), b = timestamp(s.dropoff);
+  if (a <= now || b <= a) throw new Error("Return must be after pickup, and pickup must be in the future.");
+  if (s.pickup.slice(0,10) < "2026-12-04" || s.dropoff.slice(0,10) > "2027-01-31") throw new Error("Temporary bookings cover 4 December 2026 to 31 January 2027 only.");
+  if (!Number.isInteger(s.age) || s.age < 21 || s.age > 99) throw new Error("Drivers must be aged 21–99.");
+  if (s.branch === "WLG" && [s.pickup,s.dropoff].some(d => new Date(`${d.slice(0,10)}T12:00:00Z`).getUTCDay() === 0)) throw new Error("Wellington CBD is closed on Sundays for pickup and return.");
+  if ([s.pickup,s.dropoff].some(d => d.slice(11) < "09:00" || d.slice(11) > "16:00")) throw new Error("Temporary bookings accept 9am–4pm collection and return only; other times need staff approval.");
+  return { start: a, end: b, days: Math.ceil((b-a)/86400000) };
+}
+export function available(v: Vehicle, s: Search, rows: Occupancy[], now = Date.now()) {
+  const {start,end}=validateSearch(s,now);
+  if (v.status !== "clear") return false;
+  const own = rows.filter(o => o.vehicle_id===v.id && o.active);
+  if (own.some(o => Date.parse(o.starts_at)<end+7200000 && Date.parse(o.ends_at)>start-7200000)) return false;
+  const previous = own.filter(o => Date.parse(o.ends_at)<=start-7200000).sort((a,b)=>Date.parse(b.ends_at)-Date.parse(a.ends_at))[0];
+  const next = own.filter(o=>Date.parse(o.starts_at)>=end).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0];
+  if ((previous?.dropoff_branch || v.branch)!==s.branch || (next && next.pickup_branch!==s.branch)) return false;
+  if (["AAP","CAP","WLGAP"].includes(s.branch) && ["Truck","Standard Van","Jumbo Van","UTE"].includes(v.vehicle_type)) return false;
+  return true;
+}
+const decode = (s: string) => s.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">");
+function ageMatches(range: string, age: number) {
+  if (!range) return true;
+  const bounds=range.match(/^(\d+)(?:-(\d+)|\+)?$/);
+  if (!bounds) return false;
+  return age>=Number(bounds[1]) && age<=Number(bounds[2] || (range.endsWith("+") ? 99 : bounds[1]));
+}
+export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
+  const {days}=validateSearch(s,now);
+  const branch=BRANCHES.find(b=>b.code===s.branch);
+  if (!branch) throw new Error("Unknown branch.");
+  const passenger = ["Car","People Mover"].includes(v.vehicle_type);
+  if (passenger && days<3 && s.pickup.slice(0,10)<= "2027-01-04" && s.dropoff.slice(0,10)>="2026-12-22") throw new Error("Passenger vehicles have a 3-day minimum hire from 22 December to 4 January.");
+  if (passenger && days>=21 && s.pickup.slice(0,10)<= "2027-01-05") throw new Error("Long holiday hires need staff pricing approval; this category is not bookable online for these dates.");
+  const band=days===1?0:days===2?1:days<=6?2:days<=14?3:days<=21?4:5;
+  const relevant=source.rates.filter(r=>r.category===v.category && r.location===branch.rateLocation);
+  const selected:number[]=[];
+  for (let t=timestamp(s.pickup); t<timestamp(s.dropoff); t+=86400000) {
+    const d=new Date(t+13*3600000).toISOString().slice(0,10);
+    const rates=relevant.filter(r=>r.start<=d && d<r.end);
+    if (rates.length!==1 || !(rates[0].bands[band]>0)) throw new Error("Rate coverage needs staff verification for these dates.");
+    selected.push(rates[0].bands[band]);
+  }
+  // Every calendar date touched must be covered, including the final partial day.
+  const lastDay=s.dropoff.slice(0,10);
+  if (s.dropoff.slice(11)>s.pickup.slice(11)) {
+    const last=relevant.filter(r=>r.start<=lastDay && lastDay<r.end);
+    if (last.length!==1) throw new Error("Rate coverage needs staff verification.");
+    selected.push(last[0].bands[band]);
+  }
+  if (new Set(selected).size!==1) throw new Error("This hire crosses seasonal rates and needs a staff quote.");
+  const rental=round(selected[0]*days);
+  const exact=source.insurance.filter(r=>r.Category===v.category && ageMatches(r["Age of Drive"],s.age));
+  const insuranceRows=(exact.length?exact:source.insurance.filter(r=>!r.Category && r["Category Type"]===v.vehicle_type && ageMatches(r["Age of Drive"],s.age)))
+    .filter(r=>r.Type==="Daily" && !r["Rental days"] && !r["Max Price"])
+    .filter(r=>{const named=r["Insurance Description"].match(/\$([\d,]+)\s*excess/i);return !named || money(named[1])===money(r["Excess Fee"]);});
+  if (!insuranceRows.length) throw new Error("Insurance details need staff verification for this category and age.");
+  let bond:number|undefined;
+  if (v.vehicle_type==="Car" || v.vehicle_type==="TRAILER" || v.category==="Standard Cargo Van") bond=200;
+  else if (/10 Seat|12 Seat|High Roof|Jumbo/.test(v.category) || v.vehicle_type==="Truck") bond=300;
+  else {
+    const row=source.extras.find(r=>r["Extra Fee"]==="Security Bond" && r["Category Type"]===v.vehicle_type && !r.Category);
+    if(row) bond=money(row.Fees);
+  }
+  if (!bond) throw new Error("Pickup bond needs staff verification for this category.");
+  const mileageRow=source.mileage.find(r=>r.Category===v.category) || source.mileage.find(r=>r.Category==="-");
+  if(!mileageRow) throw new Error("Kilometre charges need staff verification.");
+  const mileage={allowance:mileageRow["Kms/ Mile Allowance"],per_km:money(mileageRow["Additional charge per Kms / Miles"])};
+  return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:selected[0],rental,bond,mileage,class2:/19m³-20m³/.test(v.category),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Temporary estimate from the supplied rate export. Staff will verify the final amount, tax treatment and any additional fees before payment. Bond and usage charges are separate."};
+}
