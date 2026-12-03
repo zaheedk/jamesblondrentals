@@ -5,7 +5,9 @@
 - [x] Reuse original mileage and pending-status controls, insurance-information accordion, fixed mobile continue button and centered receipt layout; desktop/mobile checks and 28 tests passed, no real reservation or payment created
 - [x] Inspect existing Klarna integration: Airwallex account credentials are already stored; this is a direct integration, not a linked Lovable connector
 - [ ] Offer both owner-approved $50 deposit and full rental-plus-insurance payment, excluding pickup bonds and usage charges
-- [ ] Enable paid interim reservation confirmation — blocked: Airwallex connector link not completed; final tax treatment needs approval, and reservation-scoped payment verification and no-return reconciliation must be implemented and tested
+- [ ] Reuse existing production Airwallex credentials for JB checkout; verify active card/Klarna methods, bind charges to saved reservations, and confirm only matching successful payments
+- [ ] Keep original checkout controls with Windcave disabled; offer $50 deposit/full payment and direct card/Klarna choices
+- [ ] Verify return/webhook reconciliation and staff paid-booking notices; GST approval and securely saved webhook signing secret are required before fully enabling checkout
 
 ## Restore original RCM booking screens
 - [x] Reuse original four-step navigation, full-width vehicle grid/cards and insurance cards; remove the new persistent search sidebar
