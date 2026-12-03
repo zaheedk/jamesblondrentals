@@ -5,7 +5,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.0/cors';
 import { notifyStaff, type StaffReservation } from "./staff-email.ts";
 import { paymentAction } from "./payments.ts";
 import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
-// Booking-sheet-only staff (need the moderator role); full desk actions stay admin-only.
+// Temporary booking desk staff (need the moderator role) get the whole desk.
 const SHEET_STAFF_EMAILS=["frontdesk@jamesblond.co.nz"];
 
 const cors={...corsHeaders,"Access-Control-Allow-Methods":"POST, OPTIONS"};
@@ -64,7 +64,7 @@ Deno.serve(async req=>{
       if(!mod.data)throw new Error("Staff access denied.");
     }
     if(body.action==="initialize"){
-      await admin();
+      await sheetStaff();
       await seed();
       return respond({ready:true,vehicles:source.vehicles.length,imported_periods:source.occupancies.length});
     }
@@ -78,24 +78,24 @@ Deno.serve(async req=>{
       return respond({vehicles:v.data,reservations:r.data,settings:s.data,occupancies:o.data,total:r.count||0,payments:payments.data});
     }
     if(body.action==="staff_verify_payment"){
-      await admin();if(!/^[0-9a-f-]{36}$/i.test(String(body.id)))throw new Error("Invalid payment identifier.");
+      await sheetStaff();if(!/^[0-9a-f-]{36}$/i.test(String(body.id)))throw new Error("Invalid payment identifier.");
       const attempt=await db.from("interim_payment_attempts").select("*").eq("id",body.id).single();fail(attempt.error);
       return respond(await reconcile(db,attempt.data as Attempt));
     }
     if(body.action==="staff_update"){
-      await admin();
+      await sheetStaff();
       fail((await db.rpc("interim_staff_update",{_id:body.id,_status:body.status,_note:String(body.note||"").slice(0,2000)})).error);
       return respond({success:true});
     }
     if(body.action==="retry_notification"){
-      await admin();
+      await sheetStaff();
       if(!/^[0-9a-f-]{36}$/i.test(String(body.id)))throw new Error("Invalid booking identifier.");
       const record=await db.from("interim_reservations").select("request_id").eq("id",body.id).single();fail(record.error);
       if(!record.data)throw new Error("Booking request not found.");
       return respond({notification_status:await emailStaff(record.data.request_id)});
     }
     if(body.action==="vehicle_update"){
-      await admin();
+      await sheetStaff();
       fail((await db.rpc("interim_vehicle_update",{_vehicle:body.id,_blocked:body.blocked===true,_reason:String(body.reason||"").slice(0,500),_release_occupancy:body.occupancy_id||null})).error);
       return respond({success:true});
     }
@@ -114,7 +114,7 @@ Deno.serve(async req=>{
       return respond({success:true});
     }
     if(body.action==="pause"){
-      await admin();fail((await db.from("interim_settings").update({enabled:body.enabled===true}).eq("id","main")).error);return respond({success:true});
+      await sheetStaff();fail((await db.from("interim_settings").update({enabled:body.enabled===true}).eq("id","main")).error);return respond({success:true});
     }
     if(["config","search","reserve"].includes(body.action))await seed();
     const settings=await db.from("interim_settings").select("*").eq("id","main").maybeSingle();fail(settings.error);
