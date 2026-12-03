@@ -70,6 +70,12 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [vehicles, filter]);
 
+  function newAt(vehicle: PlannerVehicle, day: string) {
+    const branch = BRANCHES.some(([code]) => code === vehicle.branch) ? vehicle.branch : "AKL";
+    setForm({ ...emptyForm(day), vehicle_id: vehicle.id, pickup_branch: branch, dropoff_branch: branch });
+    setOpen(true);
+  }
+
   function edit(o: PlannerOccupancy) {
     setForm({
       id: o.id, request_id: crypto.randomUUID(), reference: o.booking_reference || "", vehicle_id: o.vehicle_id,
@@ -142,13 +148,13 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
             }).filter((bar) => bar.end > 0 && bar.start < DAY_COUNT && bar.end > bar.start);
             return <div key={vehicle.id} className="relative grid h-11 border-b" style={{ gridTemplateColumns: gridColumns }}>
               <div className="sticky left-0 z-10 flex items-center justify-between gap-2 border-r bg-card px-3 text-xs"><span className="truncate"><strong>{vehicle.registration}</strong> · {vehicle.model || vehicle.category}</span><span className="text-muted-foreground">{vehicle.branch}</span></div>
-              {days.map((day, index) => <div key={day} className={`border-r ${day === today ? "bg-accent/30" : ""}`} style={{ gridColumn: index + 2, gridRow: 1 }} />)}
+              {days.map((day, index) => <button key={day} type="button" aria-label={`Add booking for ${vehicle.registration} on ${day}`} title="Click to add an RCM booking" onClick={() => newAt(vehicle, day)} className={`border-r hover:bg-primary/10 cursor-pointer ${day === today ? "bg-accent/30" : ""}`} style={{ gridColumn: index + 2, gridRow: 1 }} />)}
               {bars.map(({ o, start, end }) => {
                 const label = occupancyLabel(o);
                 const title = `${label} · ${vehicle.registration}\n${isoToNzDateTimeLocal(o.starts_at).replace("T", " ")} → ${isoToNzDateTimeLocal(o.ends_at).replace("T", " ")} NZ\n${o.pickup_branch} → ${o.dropoff_branch}${o.staff_note ? `\n${o.staff_note}` : ""}`;
                 const style = { gridColumn: `${start + 2} / ${end + 2}`, gridRow: 1 };
                 const className = `z-[5] m-1 flex h-7 min-w-0 items-center justify-between gap-1 overflow-hidden rounded px-2 text-left text-xs ${o.kind === "rcm_manual" ? "bg-primary text-primary-foreground" : o.kind === "temporary" ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"}`;
-                return o.kind === "rcm_manual" ? <button key={o.id} type="button" style={style} className={className} title={title} onClick={() => edit(o)}><span className="truncate">{label}</span><Pencil className="h-3 w-3 shrink-0" /></button> : <div key={o.id} style={style} className={className} title={title}><span className="truncate">{label}</span></div>;
+                return o.kind === "rcm_manual" ? <button key={o.id} type="button" style={style} className={className} title={`${title}\nDouble-click to edit`} onDoubleClick={() => edit(o)}><span className="truncate">{label}</span><Pencil className="h-3 w-3 shrink-0" /></button> : <div key={o.id} style={style} className={className} title={title}><span className="truncate">{label}</span></div>;
               })}
             </div>;
           })}
