@@ -22,19 +22,29 @@ interface CheckoutChoicesProps {
   isSavingQuote: boolean;
   onSaveQuote: () => void;
   onSubmit: (event: React.FormEvent) => void;
+  airwallexMethod?: "card" | "klarna";
+  onAirwallexMethodChange?: (value: "card" | "klarna") => void;
+  availableMethods?: string[];
+  allowInstalmentDeposit?: boolean;
+  hideSaveQuote?: boolean;
+  paymentDisabled?: boolean;
 }
 
 export default function CheckoutChoices(props: CheckoutChoicesProps) {
   const { total, bond, depositAmount, provider, paymentType, acceptedTerms } = props;
-  const instalments = provider === "airwallex";
-  const amount = instalments || paymentType === "full" ? total : Math.min(depositAmount, total);
-  const payToday = instalments ? total / 4 : amount;
+  const directAirwallex = Boolean(props.onAirwallexMethodChange);
+  const instalments = directAirwallex ? props.airwallexMethod === "klarna" : provider === "airwallex";
+  const amount = (instalments && !props.allowInstalmentDeposit) || paymentType === "full" ? total : Math.min(depositAmount, total);
+  const payToday = instalments ? amount / 4 : amount;
   const bondText = bond > 0 ? `${formatCurrency(bond)} refundable bond at pickup` : "Refundable bond at pickup";
 
   return (
     <form onSubmit={props.onSubmit} className="space-y-5">
       {/* Payment method toggle */}
-      <ToggleGroup
+      {directAirwallex ? <ToggleGroup type="single" value={props.airwallexMethod} onValueChange={value=>{if((value==="card"||value==="klarna")&&props.availableMethods?.includes(value))props.onAirwallexMethodChange?.(value);}} aria-label="Payment method" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+        <ToggleGroupItem value="card" disabled={!props.availableMethods?.includes("card")} aria-label="Card (Airwallex)" title="Visa or Mastercard credit/debit card" className="h-12 gap-2 rounded-md text-sm data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-sm"><CreditCard className="h-4 w-4 shrink-0"/>Card</ToggleGroupItem>
+        <ToggleGroupItem value="klarna" disabled={!props.availableMethods?.includes("klarna")} className="h-12 gap-2 rounded-md text-sm data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-sm"><Wallet className="h-4 w-4 shrink-0"/>4 instalments</ToggleGroupItem>
+      </ToggleGroup> : <ToggleGroup
         type="single"
         value={provider}
         onValueChange={(value) => {
@@ -49,10 +59,10 @@ export default function CheckoutChoices(props: CheckoutChoicesProps) {
         <ToggleGroupItem value="airwallex" className="h-12 gap-2 rounded-md text-sm data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-sm">
           <Wallet className="h-4 w-4 shrink-0" /> 4 instalments
         </ToggleGroupItem>
-      </ToggleGroup>
+      </ToggleGroup>}
 
       {/* Amount choice (card only) */}
-      {!instalments && (
+      {(!instalments || props.allowInstalmentDeposit) && (
         <ToggleGroup
           type="single"
           value={paymentType}
@@ -81,7 +91,7 @@ export default function CheckoutChoices(props: CheckoutChoicesProps) {
         </div>
         <p className="text-xs text-muted-foreground">
           {instalments
-            ? `Then 3 more payments of ${formatCurrency(total / 4)} with Klarna. Subject to approval.`
+            ? `Then 3 more payments of ${formatCurrency(amount / 4)} with Klarna. Subject to approval.${paymentType === "deposit" && props.allowInstalmentDeposit ? ` Rental balance of ${formatCurrency(Math.max(total - amount, 0))} due at pickup.` : ""}`
             : paymentType === "deposit"
               ? `Balance of ${formatCurrency(Math.max(total - amount, 0))} due at pickup. Deposit is non-refundable.`
               : "Nothing more to pay for the rental at pickup."}
@@ -118,7 +128,7 @@ export default function CheckoutChoices(props: CheckoutChoicesProps) {
             <li>The rental Terms &amp; Conditions, including cancellation and refund terms.</li>
             <li>Authorised checks of your licence and rental eligibility.</li>
             <li>The refundable bond is held on your card at pickup and released after return, subject to the rental terms.</li>
-            {paymentType === "deposit" && !instalments && (
+            {paymentType === "deposit" && (!instalments || props.allowInstalmentDeposit) && (
               <li>Your {formatCurrency(amount)} deposit is non-refundable; the balance is due at pickup.</li>
             )}
           </ul>
@@ -127,16 +137,16 @@ export default function CheckoutChoices(props: CheckoutChoicesProps) {
 
       {/* Actions */}
       <div className="space-y-2">
-        <Button type="submit" disabled={props.isLoading} size="lg" className="w-full whitespace-normal h-auto min-h-14 py-3">
+        <Button type="submit" disabled={props.isLoading || props.paymentDisabled} size="lg" className="w-full whitespace-normal h-auto min-h-14 py-3">
           {props.isLoading ? (
             <><Loader2 className="animate-spin" /> Opening secure payment…</>
           ) : (
             <><LockKeyhole /> {instalments ? "Continue with Klarna" : `Pay ${formatCurrency(payToday)}`}</>
           )}
         </Button>
-        <Button type="button" variant="link" onClick={props.onSaveQuote} disabled={props.isSavingQuote} className="w-full whitespace-normal h-auto text-sm font-normal text-muted-foreground">
+        {!props.hideSaveQuote && <Button type="button" variant="link" onClick={props.onSaveQuote} disabled={props.isSavingQuote} className="w-full whitespace-normal h-auto text-sm font-normal text-muted-foreground">
           {props.isSavingQuote ? <><Loader2 className="animate-spin" /> Saving your quote…</> : <><Save /> Not ready? Email me this quote</>}
-        </Button>
+        </Button>}
       </div>
     </form>
   );

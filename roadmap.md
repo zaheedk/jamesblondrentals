@@ -7,6 +7,7 @@
 - [ ] Offer both owner-approved $50 deposit and full rental-plus-insurance payment, excluding pickup bonds and usage charges
 - [ ] Reuse existing production Airwallex credentials for JB checkout; verify active card/Klarna methods, bind charges to saved reservations, and confirm only matching successful payments
 - [ ] Keep original checkout controls with Windcave disabled; offer $50 deposit/full payment and direct card/Klarna choices
+- [x] Owner confirmed supplied rental and insurance rates include GST; never add GST again
 - [ ] Verify return/webhook reconciliation and staff paid-booking notices; GST approval and securely saved webhook signing secret are required before fully enabling checkout
 
 ## Restore original RCM booking screens

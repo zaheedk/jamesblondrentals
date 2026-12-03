@@ -1,0 +1,2 @@
+CREATE POLICY interim_payment_events_service ON public.interim_payment_events FOR ALL TO service_role USING (true) WITH CHECK (true);
+UPDATE public.interim_settings SET rates_include_gst=true WHERE id='main';

@@ -1,0 +1,51 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { airwallexRequest } from './airwallex.ts';
+import { matchingIntent, type PaymentIntent } from './interim-payment-policy.ts';
+export type PaymentDb=ReturnType<typeof createClient>;
+export interface Attempt {id:string;reservation_id:string;payment_type:"deposit"|"full";payment_method:"card"|"klarna";amount:number;total:number;currency:string;status:string;intent_id:string|null;client_secret:string|null;merchant_order_id:string;notification_status:string;notification_id:string|null;notification_first_at:string|null;notification_attempted_at:string|null;error:string|null}
+export function check(error:{message:string}|null) {if(error)throw new Error(error.message);}
+let methodCache:{expires:number;methods:string[]}|undefined;
+export async function activeMethods() {
+  if(methodCache&&methodCache.expires>Date.now())return methodCache.methods;
+  const methods=await airwallexRequest<{items:{name:string;active:boolean;transaction_currencies:string[];transaction_mode:string}[]}>("GET","/api/v1/pa/config/payment_method_types?page_size=1000&transaction_mode=oneoff&transaction_currency=NZD");
+  const enabled=methods.items.filter(m=>m.active&&["card","klarna"].includes(m.name)&&m.transaction_currencies.includes("NZD")).map(m=>m.name);
+  methodCache={expires:Date.now()+300000,methods:enabled};return enabled;
+}
+export async function notifyPaidStaff(db:PaymentDb,attempt:Attempt) {
+  if(attempt.status!=="succeeded"||attempt.notification_status==="sent"||attempt.notification_id)return;
+  const now=Date.now(),at=new Date(now).toISOString();
+  if(attempt.notification_first_at&&now-Date.parse(attempt.notification_first_at)>23*3600000){check((await db.from("interim_payment_attempts").update({notification_status:"manual_review"}).eq("id",attempt.id)).error);return;}
+  if(attempt.notification_status==="sending"&&attempt.notification_attempted_at&&now-Date.parse(attempt.notification_attempted_at)<60000)return;
+  let claim=db.from("interim_payment_attempts").update({notification_status:"sending",notification_first_at:attempt.notification_first_at||at,notification_attempted_at:at}).eq("id",attempt.id).eq("notification_status",attempt.notification_status).is("notification_id",null);
+  claim=attempt.notification_attempted_at?claim.eq("notification_attempted_at",attempt.notification_attempted_at):claim.is("notification_attempted_at",null);
+  const claimed=await claim.select("id");check(claimed.error);if(!claimed.data?.length)return;
+  try {
+    const key=Deno.env.get("RESEND_API_KEY");if(!key)throw new Error("Staff email service unavailable.");
+    const record=await db.from("interim_reservations").select("*").eq("id",attempt.reservation_id).single();check(record.error);
+    const r=record.data;const v=await db.from("interim_vehicles").select("registration,model").eq("id",r.vehicle_id).single();check(v.error);
+    const q=r.quote;const paid=Number(r.amount_paid);const money=(n:number)=>`NZ$${n.toFixed(2)}`;
+    const text=["WEBSITE PAYMENT VERIFIED — MANUAL RCM ENTRY REQUIRED",`Website reference: ${r.reference}`,`Website booking: ${r.status==="accepted"?"Confirmed":"STAFF REVIEW REQUIRED — do not reopen or reallocate automatically"}`,`Payment: ${money(paid)} received via Airwallex (${attempt.payment_method})`, `Payment intent: ${attempt.intent_id}`,`Payment option: ${attempt.payment_type}`,`Rental + selected insurance (GST included): ${money(Number(attempt.total))}`,`Rental balance at pickup: ${money(Math.max(Number(attempt.total)-paid,0))}`,`Pickup bond (separate, not collected online): ${money(q.bond)}`,"",`Customer: ${r.customer_name}`,`Email: ${r.customer_email}`,`Phone: ${r.customer_phone}`,`Driver age: ${r.driver_age}`,`Category: ${q.category}`,`Allocated registration: ${v.data.registration}`,`Model: ${v.data.model}`,`Branch: ${r.branch}`,`Pickup: ${q.pickup} (NZ time)`,`Return: ${q.dropoff} (NZ time)`,`Insurance: ${q.selected_insurance.name}; excess ${money(q.selected_insurance.excess)}`,`Kilometres: ${q.mileage.allowance}; ${money(q.mileage.per_km)} per extra km`,`Promo code: ${q.promo_code||"None"} — no discount applied online`,"Retain the website hold and enter this booking and payment in RCM manually. This email does not prove an RCM reservation was created.","https://www.jamesblond.co.nz/admin/temporary-bookings"].join("\n");
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json","Idempotency-Key":`jb-paid-staff-${attempt.id}`},body:JSON.stringify({from:"James Blond Rentals <info@jamesblond.co.nz>",to:["info@jamesblond.co.nz"],reply_to:r.customer_email,subject:`Payment received ${r.reference} — manual RCM entry`,text}),signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw new Error(`Email provider [${response.status}]: ${(await response.text()).slice(0,500)}`);
+    const result=await response.json();if(!result.id)throw new Error("No email reference returned.");
+    check((await db.from("interim_payment_attempts").update({notification_status:"sent",notification_id:result.id}).eq("id",attempt.id)).error);
+  }catch(e){console.error("Paid booking staff email failed",attempt.id,e instanceof Error?e.message:"Unknown error");check((await db.from("interim_payment_attempts").update({notification_status:"failed"}).eq("id",attempt.id)).error);}
+}
+export async function reconcile(db:PaymentDb,attempt:Attempt) {
+  if(!attempt.intent_id)throw new Error("Payment creation needs staff review; no second charge will be started.");
+  let intent=await airwallexRequest<PaymentIntent>("GET",`/api/v1/pa/payment_intents/${attempt.intent_id}`);
+  if(!matchingIntent(attempt,intent))throw new Error("Payment does not match the saved reservation.");
+  if(intent.status==="REQUIRES_CAPTURE") {
+    const held=await db.from("interim_reservations").select("status,starts_at,occupancy_id,vehicle_id").eq("id",attempt.reservation_id).single();check(held.error);
+    const occupancy=await db.from("interim_occupancies").select("active").eq("id",held.data.occupancy_id).single();check(occupancy.error);
+    const vehicle=await db.from("interim_vehicles").select("status").eq("id",held.data.vehicle_id).single();check(vehicle.error);
+    if(["cancelled","completed"].includes(held.data.status)||Date.parse(held.data.starts_at)<=Date.now()||!occupancy.data.active||vehicle.data.status!=="clear")throw new Error("Payment authorised but allocation changed; staff review required before capture.");
+    try {await airwallexRequest("POST",`/api/v1/pa/payment_intents/${attempt.intent_id}/capture`,{request_id:`jb-capture-${attempt.id}`,amount:Number(attempt.amount)});}catch(e){console.error("JB capture requires verification",attempt.id,e instanceof Error?e.message:"Unknown error");}
+    intent=await airwallexRequest<PaymentIntent>("GET",`/api/v1/pa/payment_intents/${attempt.intent_id}`);
+    if(!matchingIntent(attempt,intent))throw new Error("Captured payment does not match the saved reservation.");
+  }
+  const result=await db.rpc("interim_apply_payment",{_attempt:attempt.id,_intent:intent.id,_order:intent.merchant_order_id,_amount:intent.amount,_currency:intent.currency,_status:intent.status||"UNKNOWN"});check(result.error);
+  const fresh=await db.from("interim_payment_attempts").select("*").eq("id",attempt.id).single();check(fresh.error);
+  await notifyPaidStaff(db,fresh.data as Attempt);
+  return {...result.data,provider_status:intent.status,total:Number(attempt.total),amount:Number(attempt.amount),payment_type:attempt.payment_type,intent_id:intent.id};
+}

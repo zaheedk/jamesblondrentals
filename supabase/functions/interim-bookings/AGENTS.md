@@ -1,6 +1,7 @@
 - Keep uploaded fleet and occupancy source data server-only and omit historical customer identifiers, because public search must never expose the booking export.
 - Treat explicit staff releases as overrides of screenshot holds, but retain existing booking conflicts and excluded branch rules.
-- Temporary reservations are unpaid, pending staff review, and never RCM confirmations; uncertain rates, insurance, locations or occupancy prevent online reservation.
+- JB reservations start unpaid; only matching Airwallex SUCCEEDED reads confirm a retained allocation, never an RCM reservation. Uncertain rates, insurance, locations or occupancy prevent online reservation.
 - Serialize allocation and staff occupancy changes using the same database advisory lock, because browser-only conflict checks cannot prevent double booking.
 - Customer search reuses the original calendar/time controls and /vehicles URL while retaining conservative server checks; customer copy describes pending confirmation, not an outage.
 - Notify staff only from persisted reservations using the existing Resend service and a fixed recipient; atomic delivery claims and reservation-scoped idempotency prevent duplicate notifications, while failures remain visible in the staff desk.
+- Reuse existing Airwallex credentials through shared helpers; payment amounts and method availability are server-derived, attempts are serialized, and return/webhook reconciliation shares persisted intent matching so redirects cannot fabricate payment or duplicate charges.

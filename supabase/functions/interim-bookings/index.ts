@@ -3,6 +3,8 @@ import rawSource from "./source-data.json" with { type: "json" };
 import { BRANCHES, available, quote, timestamp, validateSearch, type Search, type Vehicle, type Occupancy } from "./engine.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.0/cors';
 import { notifyStaff, type StaffReservation } from "./staff-email.ts";
+import { paymentAction } from "./payments.ts";
+import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
 
 const cors={...corsHeaders,"Access-Control-Allow-Methods":"POST, OPTIONS"};
 const cleanRows=(rows:Record<string,unknown>[])=>rows.map(row=>Object.fromEntries(Object.entries(row).map(([key,value])=>[key,value==null?"":String(value)])));
@@ -19,6 +21,7 @@ Deno.serve(async req=>{
     const url=Deno.env.get("SUPABASE_URL"), key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if(!url||!key)throw new Error("Online booking is not configured. Please call us.");
     const db=createClient(url,key,{auth:{persistSession:false}});
+    if(["payment_info","payment_create","payment_verify"].includes(body.action))return respond(await paymentAction(db,body));
     async function emailStaff(requestId:string){
       let recordId="";
       return await notifyStaff({
@@ -38,7 +41,7 @@ Deno.serve(async req=>{
       // Only this deployed, reviewed source can initialize data; callers cannot provide a fleet or pricing payload.
       fail((await db.from("interim_vehicles").upsert(source.vehicles,{onConflict:"id",ignoreDuplicates:true})).error);
       for(let i=0;i<source.occupancies.length;i+=100)fail((await db.from("interim_occupancies").upsert(source.occupancies.slice(i,i+100),{onConflict:"source_key",ignoreDuplicates:true})).error);
-      fail((await db.from("interim_settings").upsert({id:"main",enabled:true,source_reviewed_at:source.reviewed_at},{onConflict:"id",ignoreDuplicates:true})).error);
+      fail((await db.from("interim_settings").upsert({id:"main",enabled:true,rates_include_gst:true,source_reviewed_at:source.reviewed_at},{onConflict:"id",ignoreDuplicates:true})).error);
     }
     async function admin(){
       const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"");
@@ -59,7 +62,13 @@ Deno.serve(async req=>{
       const page=Math.max(1,Math.min(10000,Math.floor(Number(body.page)||1)));
       const [v,r,s,o]=await Promise.all([db.from("interim_vehicles").select("*").order("category"),db.from("interim_reservations").select("*",{count:"exact"}).order("created_at",{ascending:false}).range((page-1)*size,page*size-1),db.from("interim_settings").select("*").eq("id","main").maybeSingle(),db.from("interim_occupancies").select("*").eq("active",true).order("starts_at").limit(1000)]);
       for(const result of [v,r,s,o])fail(result.error);
-      return respond({vehicles:v.data,reservations:r.data,settings:s.data,occupancies:o.data,total:r.count||0});
+      const payments=await db.from("interim_payment_attempts").select("id,reservation_id,payment_type,payment_method,amount,total,status,intent_id,error,notification_status").in("reservation_id",(r.data||[]).map(row=>row.id)).order("created_at",{ascending:false});fail(payments.error);
+      return respond({vehicles:v.data,reservations:r.data,settings:s.data,occupancies:o.data,total:r.count||0,payments:payments.data});
+    }
+    if(body.action==="staff_verify_payment"){
+      await admin();if(!/^[0-9a-f-]{36}$/i.test(String(body.id)))throw new Error("Invalid payment identifier.");
+      const attempt=await db.from("interim_payment_attempts").select("*").eq("id",body.id).single();fail(attempt.error);
+      return respond(await reconcile(db,attempt.data as Attempt));
     }
     if(body.action==="staff_update"){
       await admin();
@@ -87,8 +96,8 @@ Deno.serve(async req=>{
     if(!settings.data?.enabled) return respond({error:"Please call 0800 525 663 to make your booking."},503);
     const s=body.search as Search;validateSearch(s);
     if(body.action==="reserve" && /^[0-9a-f-]{36}$/i.test(String(body.request_id))){
-      const previous=await db.from("interim_reservations").select("reference,status,quote,customer_email,branch,starts_at,ends_at").eq("request_id",body.request_id).maybeSingle();fail(previous.error);
-      if(previous.data){if(previous.data.customer_email!==String(body.email||"").trim().toLowerCase()||previous.data.branch!==s.branch||Date.parse(previous.data.starts_at)!==timestamp(s.pickup)||Date.parse(previous.data.ends_at)!==timestamp(s.dropoff))throw new Error("Request identifier does not match.");const notification_status=await emailStaff(body.request_id);return respond({reference:previous.data.reference,status:previous.data.status,quote:previous.data.quote,payment_status:"unpaid",notification_status});}
+      const previous=await db.from("interim_reservations").select("reference,status,quote,payment_status,customer_email,branch,starts_at,ends_at").eq("request_id",body.request_id).maybeSingle();fail(previous.error);
+      if(previous.data){if(previous.data.customer_email!==String(body.email||"").trim().toLowerCase()||previous.data.branch!==s.branch||Date.parse(previous.data.starts_at)!==timestamp(s.pickup)||Date.parse(previous.data.ends_at)!==timestamp(s.dropoff))throw new Error("Request identifier does not match.");const notification_status=await emailStaff(body.request_id);return respond({reference:previous.data.reference,status:previous.data.status,quote:previous.data.quote,payment_status:previous.data.payment_status,notification_status});}
     }
     const vs=await db.from("interim_vehicles").select("*");fail(vs.error);
     const occupancies:Occupancy[]=[];
