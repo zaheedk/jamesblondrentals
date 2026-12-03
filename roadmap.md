@@ -1,5 +1,10 @@
 # Roadmap
 
+## Familiar booking experience and staff handoff — 4 December 2026
+- [ ] Remove customer-facing temporary-service/outage wording and restore the existing booking form controls and layout without relaxing availability or pricing safeguards
+- [ ] Email each saved reservation to info@jamesblond.co.nz for manual RCM entry, with duplicate protection and visible staff delivery status
+- [ ] Verify customer search/reservation, persisted staff email and desktop/mobile layout; explain why payment remains subject to verified final charges
+
 ## Interim website bookings from fleet exports — 4 December 2026
 - [x] Build and activate clearly labelled temporary website reservations: deployed interim-bookings service, seven approved branches, private source data, 187 fleet records/196 imported occupied periods, 80 conservatively blocked vehicles, atomic allocation and unpaid TEMP references; website forms and /vehicles use /temporary-booking; staff desk at /admin/temporary-bookings
 - [x] Inspect uploaded fleet and booking exports: 187 fleet entries (including one do-not-rent test entry), 255 bookings, all booking registrations match the fleet
