@@ -803,6 +803,226 @@ export type Database = {
         }
         Relationships: []
       }
+      interim_occupancies: {
+        Row: {
+          active: boolean
+          created_at: string
+          dropoff_branch: string
+          ends_at: string
+          id: string
+          kind: string
+          pickup_branch: string
+          source_key: string | null
+          starts_at: string
+          updated_at: string
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          dropoff_branch: string
+          ends_at: string
+          id?: string
+          kind: string
+          pickup_branch: string
+          source_key?: string | null
+          starts_at: string
+          updated_at?: string
+          vehicle_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          dropoff_branch?: string
+          ends_at?: string
+          id?: string
+          kind?: string
+          pickup_branch?: string
+          source_key?: string | null
+          starts_at?: string
+          updated_at?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interim_occupancies_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "interim_vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interim_reservations: {
+        Row: {
+          branch: string
+          created_at: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          driver_age: number
+          ends_at: string
+          id: string
+          occupancy_id: string
+          payment_status: string
+          quote: NonNullable<Json>
+          reference: string
+          request_id: string
+          staff_note: string
+          starts_at: string
+          status: string
+          updated_at: string
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch: string
+          created_at?: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          driver_age: number
+          ends_at: string
+          id?: string
+          occupancy_id: string
+          payment_status?: string
+          quote: NonNullable<Json>
+          reference?: string
+          request_id: string
+          staff_note?: string
+          starts_at: string
+          status?: string
+          updated_at?: string
+          vehicle_id: string
+        }
+        Update: {
+          branch?: string
+          created_at?: string
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string
+          driver_age?: number
+          ends_at?: string
+          id?: string
+          occupancy_id?: string
+          payment_status?: string
+          quote?: NonNullable<Json>
+          reference?: string
+          request_id?: string
+          staff_note?: string
+          starts_at?: string
+          status?: string
+          updated_at?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interim_reservations_occupancy_id_fkey"
+            columns: ["occupancy_id"]
+            isOneToOne: true
+            referencedRelation: "interim_occupancies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interim_reservations_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "interim_vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interim_settings: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          id: string
+          source_reviewed_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          id: string
+          source_reviewed_at: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          source_reviewed_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      interim_submission_limits: {
+        Row: {
+          attempts: number
+          created_at: string
+          key_hash: string
+          updated_at: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          key_hash: string
+          updated_at?: string
+          window_start?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          key_hash?: string
+          updated_at?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
+      interim_vehicles: {
+        Row: {
+          branch: string
+          category: string
+          created_at: string
+          id: string
+          model: string
+          reason: string | null
+          registration: string
+          status: string
+          updated_at: string
+          vehicle_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch: string
+          category: string
+          created_at?: string
+          id: string
+          model: string
+          reason?: string | null
+          registration: string
+          status?: string
+          updated_at?: string
+          vehicle_type: string
+        }
+        Update: {
+          branch?: string
+          category?: string
+          created_at?: string
+          id?: string
+          model?: string
+          reason?: string | null
+          registration?: string
+          status?: string
+          updated_at?: string
+          vehicle_type?: string
+        }
+        Relationships: []
+      }
       low_cost_rental_blogs: {
         Row: {
           author: string
@@ -1396,6 +1616,26 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      interim_allow_submission: { Args: { _key: string }; Returns: boolean }
+      interim_staff_update: {
+        Args: { _id: string; _note: string; _status: string }
+        Returns: undefined
+      }
+      interim_submit: {
+        Args: {
+          _age: number
+          _branch: string
+          _candidates: string[]
+          _email: string
+          _end: string
+          _name: string
+          _phone: string
+          _quote: Json
+          _request_id: string
+          _start: string
+        }
+        Returns: Json
       }
       is_admin_user: { Args: Record<PropertyKey, never>; Returns: boolean }
       track_quote_reminder: {
