@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Interim website bookings from fleet exports — 4 December 2026
+- [ ] Build and activate clearly labelled temporary website reservations now: private verified source data, conservative uncertainty holds, atomic conflict prevention, staff review/update page and unpaid temporary references; no fabricated RCM confirmation or payment
 - [x] Inspect uploaded fleet and booking exports: 187 fleet entries (including one do-not-rent test entry), 255 bookings, all booking registrations match the fleet
 - [x] Audit pricing and coverage: export contains existing-booking daily rates, not a complete current rate matrix; pickup-date filter starts 27 November and may omit earlier ongoing hires; preserve occupied periods extending into February
 - [x] Audit supplied Rate Export (1).xlsx: 808 seasonal rate rows, 38 categories, eight named locations; six non-weekend hire-length bands (daily, 2, 3–6, 7–14, 15–21, 22+ days), all populated with positive values; every rentable fleet category appears somewhere in the export
