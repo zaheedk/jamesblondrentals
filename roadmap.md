@@ -1,5 +1,15 @@
 # Roadmap
 
+## Interim website bookings from fleet exports — 4 December 2026
+- [x] Inspect uploaded fleet and booking exports: 187 fleet entries (including one do-not-rent test entry), 255 bookings, all booking registrations match the fleet
+- [x] Audit pricing and coverage: export contains existing-booking daily rates, not a complete current rate matrix; pickup-date filter starts 27 November and may omit earlier ongoing hires; preserve occupied periods extending into February
+- [ ] Obtain approved branch/category/date/duration rates, insurance and extra fees — blocked: current RCM rate schedules requested from owner; previous quote samples and historical booking rates cannot set new prices
+- [ ] Obtain full occupied-date coverage — blocked: ongoing hires starting before 27 November and maintenance/unavailable blocks requested from owner
+- [ ] Implement private fleet/calendar import and interim website search/booking flow with server-side conflict prevention, owner-approved turnaround allowances, location tracking after one-way hires, and no public customer export data
+- [ ] Establish staff entry/update process for new telephone/RCM bookings during interim operation; prevent stale exports causing double bookings
+- [ ] Enable confirmations/payment only after rate and availability coverage are verified and an independent payment/reconciliation path is tested; do not claim RCM reservations or reuse failing RCM-dependent payment handlers
+- [ ] Verify concurrent booking conflicts, holiday minimums, branch restrictions, January coverage, checkout and staff readback before switching live traffic
+
 ## RCM booking-service restriction — 4 December 2026
 - [x] Add a read-only agent-service fallback for availability, quotes and booking lookup; never replay booking/payment writes onto another API
 - [x] Test a production Auckland Airport search: normal service and agent service both reject the existing website key with HTTP 403; no third-party broker credentials used
