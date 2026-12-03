@@ -11,7 +11,7 @@ export interface Vehicle { id: string; registration: string; category: string; m
 export interface Occupancy { vehicle_id: string; starts_at: string; ends_at: string; pickup_branch: string; dropoff_branch: string; active: boolean }
 export interface Rate { category: string; location: string; season: string; start: string; end: string; bands: number[] }
 export interface Source { rates: Rate[]; insurance: Record<string,string>[]; extras: Record<string,string>[]; mileage: Record<string,string>[] }
-export interface Search { branch: string; pickup: string; dropoff: string; age: number; group?: string }
+export interface Search { branch: string; pickup: string; dropoff: string; age: number; group?: string; promo_code?: string }
 export const money = (v: string) => Number(String(v).replace(/[^\d.-]/g,""));
 export const round = (v: number) => Math.round(v * 100) / 100;
 export function timestamp(local: string) {
@@ -21,13 +21,14 @@ export function timestamp(local: string) {
   return n;
 }
 export function validateSearch(s: Search, now = Date.now()) {
-  if (!BRANCHES.some(b => b.code === s.branch)) throw new Error("This branch is not included in temporary bookings.");
+  if (!s || !BRANCHES.some(b => b.code === s.branch)) throw new Error("This branch is not included in online bookings.");
+  if (s.promo_code!==undefined && (typeof s.promo_code!=="string" || s.promo_code.length>50)) throw new Error("Promo codes must be 50 characters or less.");
   const a = timestamp(s.pickup), b = timestamp(s.dropoff);
   if (a <= now || b <= a) throw new Error("Return must be after pickup, and pickup must be in the future.");
-  if (s.pickup.slice(0,10) < "2026-12-04" || s.dropoff.slice(0,10) > "2027-01-31") throw new Error("Temporary bookings cover 4 December 2026 to 31 January 2027 only.");
+  if (s.pickup.slice(0,10) < "2026-12-04" || s.dropoff.slice(0,10) > "2027-01-31") throw new Error("Online bookings are available from 4 December 2026 to 31 January 2027. Please contact us for other dates.");
   if (!Number.isInteger(s.age) || s.age < 21 || s.age > 99) throw new Error("Drivers must be aged 21–99.");
   if (s.branch === "WLG" && [s.pickup,s.dropoff].some(d => new Date(`${d.slice(0,10)}T12:00:00Z`).getUTCDay() === 0)) throw new Error("Wellington CBD is closed on Sundays for pickup and return.");
-  if ([s.pickup,s.dropoff].some(d => d.slice(11) < "09:00" || d.slice(11) > "16:00")) throw new Error("Temporary bookings accept 9am–4pm collection and return only; other times need staff approval.");
+  if ([s.pickup,s.dropoff].some(d => d.slice(11) < "09:00" || d.slice(11) > "16:00")) throw new Error("Online bookings accept 9am–4pm collection and return; please contact us for other times.");
   return { start: a, end: b, days: Math.ceil((b-a)/86400000) };
 }
 export function available(v: Vehicle, s: Search, rows: Occupancy[], now = Date.now()) {
@@ -89,5 +90,5 @@ export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
   const mileageRow=source.mileage.find(r=>r.Category===v.category) || source.mileage.find(r=>r.Category==="-");
   if(!mileageRow) throw new Error("Kilometre charges need staff verification.");
   const mileage={allowance:mileageRow["Kms/ Mile Allowance"],per_km:money(mileageRow["Additional charge per Kms / Miles"])};
-  return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:selected[0],rental,bond,mileage,class2:/19m³-20m³/.test(v.category),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Temporary estimate from the supplied rate export. Staff will verify the final amount, tax treatment and any additional fees before payment. Bond and usage charges are separate."};
+  return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:selected[0],rental,bond,mileage,class2:/19m³-20m³/.test(v.category),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Our team will confirm the final amount, tax treatment and any additional fees before payment. Bond and usage charges are separate."};
 }

@@ -55,3 +55,8 @@ test("private source contains no historic customer contact fields",()=>{
   expect(Object.keys(raw.occupancies[0]).sort()).toEqual(["source_key","vehicle_id","starts_at","ends_at","pickup_branch","dropoff_branch","kind","active"].sort());
   expect(raw.vehicles).toHaveLength(187);
 });
+test("promo codes are retained for staff review without inventing a discount",()=>{
+  const plain=quote(v,s,source,now);const promo=quote(v,{...s,promo_code:"STAFFREVIEW"},source,now);
+  expect(promo.rental).toBe(plain.rental);
+  expect(()=>validateSearch({...s,promo_code:"x".repeat(51)},now)).toThrow("50 characters");
+});

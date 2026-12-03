@@ -869,6 +869,12 @@ export type Database = {
           quote: NonNullable<Json>
           reference: string
           request_id: string
+          staff_email_attempted_at: string | null
+          staff_email_error: string | null
+          staff_email_first_attempt_at: string | null
+          staff_email_id: string | null
+          staff_email_sent_at: string | null
+          staff_email_status: string
           staff_note: string
           starts_at: string
           status: string
@@ -890,6 +896,12 @@ export type Database = {
           quote: NonNullable<Json>
           reference?: string
           request_id: string
+          staff_email_attempted_at?: string | null
+          staff_email_error?: string | null
+          staff_email_first_attempt_at?: string | null
+          staff_email_id?: string | null
+          staff_email_sent_at?: string | null
+          staff_email_status?: string
           staff_note?: string
           starts_at: string
           status?: string
@@ -910,6 +922,12 @@ export type Database = {
           quote?: NonNullable<Json>
           reference?: string
           request_id?: string
+          staff_email_attempted_at?: string | null
+          staff_email_error?: string | null
+          staff_email_first_attempt_at?: string | null
+          staff_email_id?: string | null
+          staff_email_sent_at?: string | null
+          staff_email_status?: string
           staff_note?: string
           starts_at?: string
           status?: string

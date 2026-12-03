@@ -1,8 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.0";
 import rawSource from "./source-data.json" with { type: "json" };
 import { BRANCHES, available, quote, timestamp, validateSearch, type Search, type Vehicle, type Occupancy } from "./engine.ts";
+import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.0/cors';
+import { notifyStaff, type StaffReservation } from "./staff-email.ts";
 
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const cors={...corsHeaders,"Access-Control-Allow-Methods":"POST, OPTIONS"};
 const cleanRows=(rows:Record<string,unknown>[])=>rows.map(row=>Object.fromEntries(Object.entries(row).map(([key,value])=>[key,value==null?"":String(value)])));
 const source={...rawSource,insurance:cleanRows(rawSource.insurance),extras:cleanRows(rawSource.extras),mileage:cleanRows(rawSource.mileage)};
 const respond=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
@@ -15,8 +17,21 @@ Deno.serve(async req=>{
     const raw=await req.text();if(raw.length>20000)return respond({error:"Request too large"},413);
     const body=JSON.parse(raw);
     const url=Deno.env.get("SUPABASE_URL"), key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if(!url||!key)throw new Error("Temporary booking service is not configured.");
+    if(!url||!key)throw new Error("Online booking is not configured. Please call us.");
     const db=createClient(url,key,{auth:{persistSession:false}});
+    async function emailStaff(requestId:string){
+      let recordId="";
+      return await notifyStaff({
+        load:async()=>{const result=await db.from("interim_reservations").select("*").eq("request_id",requestId).single();fail(result.error);recordId=result.data.id;return result.data as StaffReservation;},
+        claim:async(record,at)=>{
+          let claim=db.from("interim_reservations").update({staff_email_status:"sending",staff_email_attempted_at:at,staff_email_first_attempt_at:record.staff_email_first_attempt_at||at,staff_email_error:null}).eq("id",record.id).eq("staff_email_status",record.staff_email_status).is("staff_email_id",null);
+          claim=record.staff_email_attempted_at?claim.eq("staff_email_attempted_at",record.staff_email_attempted_at):claim.is("staff_email_attempted_at",null);
+          const result=await claim.select("id");fail(result.error);return (result.data?.length||0)===1;
+        },
+        mark:async update=>{fail((await db.from("interim_reservations").update(update).eq("id",recordId)).error);},
+        vehicle:async id=>{const result=await db.from("interim_vehicles").select("registration,model").eq("id",id).single();fail(result.error);if(!result.data)throw new Error("Allocated vehicle not found.");return result.data;},
+      },Deno.env.get("RESEND_API_KEY"));
+    }
     async function seed(){
       const existing=await db.from("interim_settings").select("id").eq("id","main").maybeSingle();fail(existing.error);
       if(existing.data)return;
@@ -51,6 +66,13 @@ Deno.serve(async req=>{
       fail((await db.rpc("interim_staff_update",{_id:body.id,_status:body.status,_note:String(body.note||"").slice(0,2000)})).error);
       return respond({success:true});
     }
+    if(body.action==="retry_notification"){
+      await admin();
+      if(!/^[0-9a-f-]{36}$/i.test(String(body.id)))throw new Error("Invalid booking identifier.");
+      const record=await db.from("interim_reservations").select("request_id").eq("id",body.id).single();fail(record.error);
+      if(!record.data)throw new Error("Booking request not found.");
+      return respond({notification_status:await emailStaff(record.data.request_id)});
+    }
     if(body.action==="vehicle_update"){
       await admin();
       fail((await db.rpc("interim_vehicle_update",{_vehicle:body.id,_blocked:body.blocked===true,_reason:String(body.reason||"").slice(0,500),_release_occupancy:body.occupancy_id||null})).error);
@@ -62,11 +84,11 @@ Deno.serve(async req=>{
     if(["config","search","reserve"].includes(body.action))await seed();
     const settings=await db.from("interim_settings").select("*").eq("id","main").maybeSingle();fail(settings.error);
     if(body.action==="config")return respond({branches:BRANCHES,enabled:settings.data?.enabled===true,reviewed_at:settings.data?.source_reviewed_at,temporary:true});
-    if(!settings.data?.enabled) return respond({error:"Temporary bookings are paused. Please call 0800 525 663."},503);
+    if(!settings.data?.enabled) return respond({error:"Please call 0800 525 663 to make your booking."},503);
     const s=body.search as Search;validateSearch(s);
     if(body.action==="reserve" && /^[0-9a-f-]{36}$/i.test(String(body.request_id))){
       const previous=await db.from("interim_reservations").select("reference,status,quote,customer_email,branch,starts_at,ends_at").eq("request_id",body.request_id).maybeSingle();fail(previous.error);
-      if(previous.data){if(previous.data.customer_email!==String(body.email||"").trim().toLowerCase()||previous.data.branch!==s.branch||Date.parse(previous.data.starts_at)!==timestamp(s.pickup)||Date.parse(previous.data.ends_at)!==timestamp(s.dropoff))throw new Error("Request identifier does not match.");return respond({reference:previous.data.reference,status:previous.data.status,quote:previous.data.quote,payment_status:"unpaid"});}
+      if(previous.data){if(previous.data.customer_email!==String(body.email||"").trim().toLowerCase()||previous.data.branch!==s.branch||Date.parse(previous.data.starts_at)!==timestamp(s.pickup)||Date.parse(previous.data.ends_at)!==timestamp(s.dropoff))throw new Error("Request identifier does not match.");const notification_status=await emailStaff(body.request_id);return respond({reference:previous.data.reference,status:previous.data.status,quote:previous.data.quote,payment_status:"unpaid",notification_status});}
     }
     const vs=await db.from("interim_vehicles").select("*");fail(vs.error);
     const occupancies:Occupancy[]=[];
@@ -90,8 +112,9 @@ Deno.serve(async req=>{
     const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(`${email}|${req.headers.get("x-forwarded-for")?.split(",")[0]||"unknown"}`));
     const hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
     const allowed=await db.rpc("interim_allow_submission",{_key:hash});fail(allowed.error);if(!allowed.data)return respond({error:"Too many submissions. Please call us."},429);
-    const q={...selected.quote,selected_insurance:insurance,estimated_total:Math.round((selected.quote.rental+insurance.total)*100)/100,branch:s.branch,pickup:s.pickup,dropoff:s.dropoff};
+    const q={...selected.quote,selected_insurance:insurance,estimated_total:Math.round((selected.quote.rental+insurance.total)*100)/100,branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,promo_code:s.promo_code?.trim()||""};
     const result=await db.rpc("interim_submit",{_request_id:body.request_id,_candidates:selected.ids,_branch:s.branch,_start:new Date(timestamp(s.pickup)).toISOString(),_end:new Date(timestamp(s.dropoff)).toISOString(),_name:name,_email:email,_phone:phone,_age:s.age,_quote:q});fail(result.error);
-    return respond({...result.data,payment_status:"unpaid",temporary:true});
-  }catch(e){return respond({error:e instanceof Error?e.message:"Temporary booking failed. Please call us."},400);}
+    const notification_status=await emailStaff(body.request_id);
+    return respond({...result.data,payment_status:"unpaid",notification_status});
+  }catch(e){return respond({error:e instanceof Error?e.message:"Booking request failed. Please call us."},400);}
 });
