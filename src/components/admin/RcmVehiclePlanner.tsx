@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Textarea } from "@/components/ui/textarea";
 import { interimApi } from "@/lib/interim-booking";
 import { dayDifference, isoToNzDateTimeLocal, nzDateKey, nzDateTimeToIso, nzTodayKey, shiftDateKey } from "@/lib/nz-date-time";
@@ -151,10 +152,17 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
               {days.map((day, index) => <button key={day} type="button" aria-label={`Add booking for ${vehicle.registration} on ${day}`} title="Click to add an RCM booking" onClick={() => newAt(vehicle, day)} className={`border-r hover:bg-primary/10 cursor-pointer ${day === today ? "bg-accent/30" : ""}`} style={{ gridColumn: index + 2, gridRow: 1 }} />)}
               {bars.map(({ o, start, end }) => {
                 const label = occupancyLabel(o);
-                const title = `${label} · ${vehicle.registration}\n${isoToNzDateTimeLocal(o.starts_at).replace("T", " ")} → ${isoToNzDateTimeLocal(o.ends_at).replace("T", " ")} NZ\n${o.pickup_branch} → ${o.dropoff_branch}${o.staff_note ? `\n${o.staff_note}` : ""}`;
                 const style = { gridColumn: `${start + 2} / ${end + 2}`, gridRow: 1 };
                 const className = `z-[5] m-1 flex h-7 min-w-0 items-center justify-between gap-1 overflow-hidden rounded px-2 text-left text-xs ${o.kind === "rcm_manual" ? "bg-primary text-primary-foreground" : o.kind === "temporary" ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"}`;
-                return o.kind === "rcm_manual" ? <button key={o.id} type="button" style={style} className={className} title={`${title}\nDouble-click to edit`} onDoubleClick={() => edit(o)}><span className="truncate">{label}</span><Pencil className="h-3 w-3 shrink-0" /></button> : <div key={o.id} style={style} className={className} title={title}><span className="truncate">{label}</span></div>;
+                const fmt = (iso: string) => isoToNzDateTimeLocal(iso).replace("T", " ");
+                const bar = o.kind === "rcm_manual" ? <button type="button" style={style} className={className} onDoubleClick={() => edit(o)}><span className="truncate">{label}</span><Pencil className="h-3 w-3 shrink-0" /></button> : <div style={style} className={className}><span className="truncate">{label}</span></div>;
+                return <Tooltip key={o.id} delayDuration={100}><TooltipTrigger asChild>{bar}</TooltipTrigger><TooltipContent className="text-xs space-y-0.5">
+                  <p><strong>Booking ref:</strong> {o.booking_reference || (o.kind === "temporary" ? "Website booking" : o.source_key || "—")}</p>
+                  {o.customer_name && <p><strong>Customer:</strong> {o.customer_name}</p>}
+                  <p><strong>Start:</strong> {fmt(o.starts_at)} NZ</p>
+                  <p><strong>End:</strong> {fmt(o.ends_at)} NZ</p>
+                  <p className="text-muted-foreground">{o.pickup_branch} → {o.dropoff_branch}{o.kind === "rcm_manual" ? " · Double-click to edit" : ""}</p>
+                </TooltipContent></Tooltip>;
               })}
             </div>;
           })}
