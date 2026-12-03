@@ -1,5 +1,10 @@
 # Roadmap
 
+## Restore original RCM booking screens
+- [x] Reuse original four-step navigation, full-width vehicle grid/cards and insurance cards; remove the new persistent search sidebar
+- [x] Separate insurance selection from review/customer details, preserving verified estimates, consent and staff handoff; do not add unsupported extras, fake vehicle specifications or payment controls
+- [x] Verify selection, insurance estimate change ($408 to $360), progress/back navigation, retained customer details and consent on desktop/mobile with no overflow or runtime errors; 40 tests pass and build OK; no reservation, payment or staff email created
+
 ## 6 December pickup restriction
 - [x] Reject 6 December 2026 pickups at all included branches except Hamilton in shared server-side search and reservation validation; preserve returns, spanning hires and other dates, subject to existing restrictions
 - [x] Verify 32 tests, deployed rejection of a non-Hamilton reservation request, successful Hamilton search and website message; Hamilton shows five selectable categories, no reservation or email created

@@ -1,0 +1,1 @@
+- Interim booking screens reuse BookingSteps, VehicleCard and InsuranceOptions with server-supplied estimates; the presentation adapter must not call RCM or fabricate discounts, vehicle specifications, payments or optional extras.

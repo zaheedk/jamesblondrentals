@@ -8,19 +8,24 @@ import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Users, Luggage, Gauge, Info, Cog, AlertTriangle } from "lucide-react";
 import { isMidweekEligibleVehicle, datesQualifyForMidweek } from "@/lib/midweek-discount";
 import { isVehicleAvailable, vehicleCardTransmissionLabel, requiresClass2Licence } from "@/lib/vehicle-search-display";
+import { Button } from "@/components/ui/button";
 
 interface VehicleCardProps {
   vehicle: Vehicle;
   totalRateAfterDiscount?: number;
   totalDiscountAmount?: number;
   hasLocationDiscount?: boolean;
+  onSelect?: () => void;
+  availabilityCount?: number;
 }
 
 const VehicleCard = ({ 
   vehicle, 
   totalRateAfterDiscount,
   totalDiscountAmount,
-  hasLocationDiscount = false
+  hasLocationDiscount = false,
+  onSelect,
+  availabilityCount
 }: VehicleCardProps) => {
   const [searchParams] = useSearchParams();
   const [imageError, setImageError] = React.useState(false);
@@ -133,19 +138,20 @@ const VehicleCard = ({
     return null;
   };
 
-  const lowStockCount = getLowStockCount();
+  const lowStockCount = onSelect ? null : getLowStockCount();
   const isLimitedAvailability = isAvailable && lowStockCount !== null;
   const limitedMessage = `Only ${lowStockCount} left at ${pickupLocationName || "this location"}`;
 
   // 50% early-week (Mon–Thu) discount applies to trucks & jumbo vans only
   const hasMidweekDiscount =
+    !onSelect &&
     isMidweekEligibleVehicle(`${vehicle.make || ""} ${vehicle.model || ""}`, vehicle.type as string) &&
     datesQualifyForMidweek(pickupDate, dropoffDate);
 
   return (
     <Card id={`vehicle-${vehicle.id}`} className="overflow-hidden shadow-md h-full flex flex-col scroll-mt-24">
-      <AspectRatio ratio={4/3} className="overflow-hidden bg-white">
-        <img 
+      <AspectRatio ratio={4/3} className="overflow-hidden bg-background">
+        {(!onSelect || (vehicle.images[0] && !imageError)) && <img 
           src={imageUrl} 
           alt={`${vehicle.make} ${vehicle.model}`}
           className="w-full h-full object-contain"
@@ -153,9 +159,10 @@ const VehicleCard = ({
           loading="lazy"
           width="400"
           height="300"
-        />
+        />}
       </AspectRatio>
       <CardHeader className="pb-3">
+        {availabilityCount !== undefined && <Badge className="w-fit mb-2 bg-primary/10 text-primary border-primary/20">{availabilityCount} available</Badge>}
         {vehicle.fuelType === "electric" && (
           <Badge className="w-fit mb-2 bg-primary/10 text-primary border-primary/20">
             Electric Vehicle
@@ -201,7 +208,7 @@ const VehicleCard = ({
           </div>
           
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4 text-sm">
+            {!onSelect && <div className="flex items-center gap-4 text-sm">
               <div className="flex items-center gap-1">
                 <Users className="w-4 h-4" />
                 <span>{vehicle.seats}</span>
@@ -225,7 +232,7 @@ const VehicleCard = ({
                 />
                 <span>{transmissionLabel}</span>
               </div>
-            </div>
+            </div>}
             
             {isAvailable && <div className="text-right">
               <div className="text-2xl font-bold">
@@ -243,7 +250,9 @@ const VehicleCard = ({
       <CardContent className="py-0 flex-grow">
       </CardContent>
       <CardFooter className="pt-2">
-        {isAvailable ? (
+        {isAvailable && onSelect ? (
+          <div className="w-full px-3 pb-3"><Button variant="cta" className="w-full" onClick={onSelect} aria-label={`Select ${vehicle.type}`}>Select</Button></div>
+        ) : isAvailable ? (
           <BookingForm
             vehicle={vehicle}
             pickupLocationId={searchParams.get("pickupLocation") || ""}

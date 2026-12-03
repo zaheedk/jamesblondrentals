@@ -18,9 +18,10 @@ const steps: Step[] = [
 interface BookingStepsProps {
   currentStep?: number;
   className?: string;
+  onStepChange?: (step: number) => void;
 }
 
-const BookingSteps = ({ currentStep, className }: BookingStepsProps) => {
+const BookingSteps = ({ currentStep, className, onStepChange }: BookingStepsProps) => {
   const location = useLocation();
   
   // Auto-detect current step based on route if not provided
@@ -73,7 +74,8 @@ const BookingSteps = ({ currentStep, className }: BookingStepsProps) => {
                         : "bg-muted"
                     )}
                     onClick={() => {
-                      if (isPrevious && step.path) {
+                      if (isPrevious && onStepChange) onStepChange(step.number);
+                      else if (isPrevious && step.path) {
                         window.location.href = step.path;
                       }
                     }}
@@ -132,7 +134,9 @@ const BookingSteps = ({ currentStep, className }: BookingStepsProps) => {
 
               return (
                 <div key={step.number} className="flex-1">
-                  {isPrevious && step.path ? (
+                  {isPrevious && onStepChange ? (
+                    <div role="button" tabIndex={0} onClick={() => onStepChange(step.number)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onStepChange(step.number); } }}>{StepContent}</div>
+                  ) : isPrevious && step.path ? (
                     <Link to={step.path}>
                       {StepContent}
                     </Link>
@@ -163,7 +167,8 @@ const BookingSteps = ({ currentStep, className }: BookingStepsProps) => {
                       : "bg-muted"
                   )}
                   onClick={() => {
-                    if (isPrevious && step.path) {
+                    if (isPrevious && onStepChange) onStepChange(step.number);
+                    else if (isPrevious && step.path) {
                       window.location.href = step.path;
                     }
                   }}
