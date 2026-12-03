@@ -7,12 +7,14 @@ interface KmChargesProps {
   kmCharges: RCMKmCharge[];
   numberOfDays: number;
   currencySymbol: string;
+  description?: string;
 }
 
 const KmCharges = ({
   kmCharges,
   numberOfDays,
-  currencySymbol
+  currencySymbol,
+  description
 }: KmChargesProps) => {
   // Find the default KM charge
   const defaultKmCharge = kmCharges.find(km => km.isdefault) || kmCharges[0];
@@ -42,7 +44,7 @@ const KmCharges = ({
     <div className="space-y-4">
       <h3 className="text-lg font-semibold">Mileage Options</h3>
       <Card className="p-4">
-        {defaultKmCharge && (
+        {description ? <p className="text-sm py-2">{description}</p> : defaultKmCharge && (
           <div className="flex items-center justify-between border-b border-gray-100 py-2 last:border-0">
             <span className="text-sm">{renderKmChargeDescription(defaultKmCharge)}</span>
             {calculateTotal(defaultKmCharge) > 0 && (

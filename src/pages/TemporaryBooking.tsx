@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Loader2, ChevronDown, Mail, Phone, User } from "lucide-react";
+import { ArrowLeft, Loader2, ChevronDown, Mail, Phone, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,10 @@ import TemporarySearchForm from "@/components/booking/TemporarySearchForm";
 import BookingSteps from "@/components/booking/BookingSteps";
 import TrustGuaranteeBanner from "@/components/booking/TrustGuaranteeBanner";
 import InsuranceOptions from "@/components/booking/InsuranceOptions";
+import KmCharges from "@/components/booking/KmCharges";
+import PaymentStatusHeader from "@/components/payment/PaymentStatusHeader";
+import FleetBookingPhoto from "@/components/booking/FleetBookingPhoto";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import InterimRentalSummary, { hireDate } from "@/components/booking/InterimRentalSummary";
 import VehicleCard from "@/components/vehicles/VehicleCard";
 import { fleetBookingPhoto } from "@/lib/fleet-booking-photos";
@@ -39,7 +43,11 @@ export default function TemporaryBooking(){
     <PageSEO title="Book your vehicle | James Blond Rentals" description="Choose your hire dates, vehicle and insurance with James Blond Rentals." noindex/>
     <BookingSteps currentStep={step} onStepChange={receipt?undefined:navigateStep}/>
     <TrustGuaranteeBanner/>
-    {receipt ? <section className="container mx-auto px-4 py-8 space-y-4" aria-live="polite"><CheckCircle2 className="text-primary" size={40}/><h1 className="text-3xl font-bold">Booking request received</h1><p className="text-xl font-bold break-all">{receipt.reference}</p><p>Awaiting confirmation · No payment taken</p><p>Rental and selected insurance estimate: <strong>{dollars(receipt.quote.estimated_total)}</strong></p><p className="text-muted-foreground">Thank you. Our team will contact you to confirm your booking, final price and collection details. Please keep your booking request reference.</p><Button onClick={()=>{setReceipt(undefined);requestId.current=crypto.randomUUID();setSelected(undefined);setStep(1);}}><ArrowLeft className="mr-2 h-4 w-4"/>Start another search</Button></section> : <>
+    {receipt ? <section className="container mx-auto px-4 py-8" aria-live="polite"><div className="max-w-3xl mx-auto bg-card rounded-lg shadow-md p-6 sm:p-8">
+      <PaymentStatusHeader status="pending" transactionId="" reservationRef={receipt.reference} pendingTitle="Booking request received" pendingDescription="Awaiting confirmation · No payment taken"/>
+      {selected&&search&&<><div className="w-full max-w-md mx-auto mb-6 max-h-[180px] overflow-hidden"><FleetBookingPhoto category={selected.category}/></div><h2 className="text-2xl font-semibold mb-6">{selected.category}</h2><InterimRentalSummary search={search} quote={selected} insuranceTotal={chosen?.total||0}/></>}
+      <p className="mb-4">Rental and selected insurance estimate: <strong>{dollars(receipt.quote.estimated_total)}</strong></p><p className="text-muted-foreground mb-6">Thank you. Our team will contact you to confirm your booking, final price and collection details. Please keep your booking request reference.</p><Button className="w-full" onClick={()=>{setReceipt(undefined);requestId.current=crypto.randomUUID();setSelected(undefined);setStep(1);}}><ArrowLeft className="mr-2 h-4 w-4"/>Start another search</Button>
+    </div></section> : <>
       {step===1&&<div className="container mx-auto px-4 py-8"><div className="max-w-2xl mx-auto"><TemporarySearchForm key={search?JSON.stringify(search):"new"} initial={search} onSearch={run} busy={loading}/></div></div>}
       {step===2&&<>
         <div className="bg-muted/50"><div className="container mx-auto px-4 py-8"><div className="flex flex-col sm:flex-row justify-between items-start gap-4"><div><h1 className="text-3xl font-bold mb-2">Available Vehicles</h1>{search&&<p className="text-muted-foreground">Location: {temporaryBranches.find(b=>b.code===search.branch)?.name} | {hireDate(search.pickup)} - {hireDate(search.dropoff)}</p>}</div><Button variant="outline" onClick={()=>navigateStep(1)}>Edit Itinerary</Button></div></div></div>
@@ -55,8 +63,10 @@ export default function TemporaryBooking(){
       {(step===3||step===4)&&selected&&search&&<div className="container mx-auto px-4 py-8 pb-24 md:pb-8">
         <div className={step===3?"sticky top-0 z-30 -mx-4 px-4 py-2 bg-background/95 backdrop-blur border-b":""}><InterimRentalSummary search={search} quote={selected} insuranceTotal={chosen?.total||0}/></div>
         {step===3&&<div className="space-y-8 pt-6"><h1 className="text-2xl font-bold">Insurance Options</h1><InsuranceOptions insuranceOptions={selected.insurance.map(i=>({id:i.id,name:i.name,description:i.name,feedescription:i.name,feedescription1:`Excess: $${i.excess.toFixed(2)}`,totalinsuranceamount:i.total,isdefault:i.default,excessamount:i.excess}))} selectedInsuranceId={insurance} onSelectInsurance={id=>setInsurance(String(id))} currencySymbol="$" numberOfDays={selected.days}/>
-          <section className="bg-muted/50 rounded-lg p-6"><h2 className="font-semibold mb-2">Kilometre Charges</h2><p>{selected.mileage.allowance}{selected.mileage.per_km>0?` · ${dollars(selected.mileage.per_km)} per additional km`:""}</p><p className="mt-2 text-sm text-muted-foreground">Pickup bond: {dollars(selected.bond)} — separate from your rental estimate.</p></section>
-          <div className="flex justify-between gap-4 pt-4"><Button variant="outline" onClick={()=>navigateStep(2)}>Back</Button><Button disabled={!chosen} onClick={()=>navigateStep(4)}>Continue to Details</Button></div>
+          <div className="bg-muted/50 rounded-lg p-6"><Collapsible><CollapsibleTrigger asChild><Button variant="ghost" className="w-full justify-start h-auto p-0 text-left whitespace-normal"><ChevronDown className="mr-2 h-4 w-4 shrink-0"/>Important Insurance Information</Button></CollapsibleTrigger><CollapsibleContent className="pt-4 space-y-4 text-muted-foreground"><div><h3 className="font-semibold mb-2 text-foreground">Excess</h3><p>{chosen?.name}</p></div><div><h3 className="font-semibold mb-2 text-foreground">Bond</h3><p>Pickup bond: {dollars(selected.bond)} — separate from your rental estimate.</p></div></CollapsibleContent></Collapsible></div>
+          <KmCharges kmCharges={[]} numberOfDays={selected.days} currencySymbol="$" description={`${selected.mileage.allowance}${selected.mileage.per_km>0?` · ${dollars(selected.mileage.per_km)} per additional km`:""}`}/>
+          <div className="hidden md:flex justify-between gap-4 pt-4"><Button variant="outline" onClick={()=>navigateStep(2)}>Back</Button><Button disabled={!chosen} onClick={()=>navigateStep(4)}>Continue to Details</Button></div>
+          <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background border-t p-2"><Button className="w-full" disabled={!chosen} onClick={()=>navigateStep(4)}>Continue to Details</Button></div>
         </div>}
         {step===4&&<div className="max-w-3xl mx-auto"><h1 className="text-3xl font-bold mb-6">Customer Details</h1><form onSubmit={reserve} className="bg-card rounded-lg shadow-md p-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">{([{key:"firstName",label:"First Name*",type:"text",icon:User,auto:"given-name"},{key:"lastName",label:"Last Name*",type:"text",icon:User,auto:"family-name"},{key:"email",label:"Email*",type:"email",icon:Mail,auto:"email"},{key:"phone",label:"Phone Number*",type:"tel",icon:Phone,auto:"tel"}] as const).map(field=><div key={field.key}><Label htmlFor={`booking-${field.key}`}>{field.label}</Label><div className="relative mt-2"><field.icon className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground"/><Input id={`booking-${field.key}`} className="pl-10" type={field.type} required maxLength={field.type==="text"?60:254} autoComplete={field.auto} value={customer[field.key]} onChange={e=>setCustomer(c=>({...c,[field.key]:e.target.value}))}/></div></div>)}</div>

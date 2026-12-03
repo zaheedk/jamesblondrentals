@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { CheckCircle2, FrownIcon } from 'lucide-react';
+import { CheckCircle2, FrownIcon, Clock } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 interface PaymentStatusHeaderProps {
@@ -8,9 +8,17 @@ interface PaymentStatusHeaderProps {
   errorMessage?: string;
   transactionId: string;
   reservationRef?: string;
+  pendingTitle?: string;
+  pendingDescription?: string;
 }
 
-const PaymentStatusHeader = ({ status, errorMessage, transactionId, reservationRef }: PaymentStatusHeaderProps) => {
+const PaymentStatusHeader = ({ status, errorMessage, transactionId, reservationRef, pendingTitle, pendingDescription }: PaymentStatusHeaderProps) => {
+  if (status === 'pending') return <div className="text-center mb-8">
+    <Clock className="h-16 w-16 text-primary mx-auto mb-4" />
+    <h1 className="text-3xl font-bold mb-2">{pendingTitle || 'Payment Pending'}</h1>
+    <p className="text-muted-foreground">{pendingDescription || 'Your payment has not yet been confirmed.'}</p>
+    {reservationRef && <p className="mt-2 text-primary font-medium break-all">Reservation Reference: {reservationRef}</p>}
+  </div>;
   if (status === 'success') {
     return (
       <div className="text-center mb-8">
