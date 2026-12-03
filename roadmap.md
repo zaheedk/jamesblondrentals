@@ -9,7 +9,8 @@
 - [x] Keep shared CheckoutChoices with Windcave disabled; deposit/full selection verified on desktop/mobile with a real saved synthetic unpaid booking, cancelled afterwards; 40 tests pass and build OK
 - [x] Owner confirmed supplied rental and insurance rates include GST; never add GST again
 - [x] Explain where to find the webhook signing secret: Developer → Webhooks → selected webhook → Details → Secret key (eye icon)
-- [ ] Enable and verify real paid checkout, return/webhook reconciliation and staff paid-booking notices — blocked: AIRWALLEX_WEBHOOK_SECRET secure form not completed; replace old webhook URL with deployed /functions/v1/airwallex-webhook and select payment_intent.succeeded, payment_intent.cancelled, payment_intent.requires_capture. Checkout is safely disabled until the secret exists; no real money charged. Direct cards need Airwallex account activation (not listed active).
+- [x] Securely save AIRWALLEX_WEBHOOK_SECRET and redeploy both payment handlers; GST-inclusive deposit/full Klarna checkout can now open
+- [ ] Verify real paid checkout, return/webhook reconciliation and staff paid-booking notices — blocked: no authorised real payment test; owner must replace old webhook URL with deployed /functions/v1/airwallex-webhook and select payment_intent.succeeded, payment_intent.cancelled, payment_intent.requires_capture. Direct cards need Airwallex account activation (not listed active). No real money charged.
 
 ## Restore original RCM booking screens
 - [x] Reuse original four-step navigation, full-width vehicle grid/cards and insurance cards; remove the new persistent search sidebar
