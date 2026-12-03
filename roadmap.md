@@ -1,5 +1,11 @@
 # Roadmap
 
+## Admin RCM vehicle planner — 4 December 2026
+- [ ] Build an admin-only vehicle-by-date sheet resembling the supplied RCM planner, grouped by category with vehicle rows, scrollable dates and existing occupancy bars
+- [ ] Let authorised staff add, edit and cancel RCM booking holds against a specific vehicle, branch and date range; prevent overlaps and duplicate submissions server-side without creating or changing an RCM reservation
+- [ ] Customer name/email/phone fields are pending the owner's blocking-only versus customer-details answer; build the privacy-minimal booking reference and vehicle blocking workflow first
+- [ ] Test RCM hold validation, overlap prevention, repeat submission and access control; deploy and browser-check the real signed-in staff flow if the existing session permits, otherwise record that limitation
+
 ## Christchurch and Wellington booking emails — 4 December 2026
 - [x] Copy info@, christchurch@ and wellington@ on every initial website booking request and verified-payment confirmation; owner confirmed both regional addresses receive all bookings, not only their own city
 - [x] Verify exact all-booking recipients, reply-to behaviour and send idempotency with 14 passing tests; deployed interim-bookings and airwallex-webhook, build OK; no live customer or staff test email sent, so inbox delivery remains unverified
