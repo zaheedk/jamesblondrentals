@@ -808,6 +808,9 @@ export type Database = {
           active: boolean
           booking_reference: string | null
           created_at: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
           dropoff_branch: string
           ends_at: string
           id: string
@@ -824,6 +827,9 @@ export type Database = {
           active?: boolean
           booking_reference?: string | null
           created_at?: string
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string
           dropoff_branch: string
           ends_at: string
           id?: string
@@ -839,6 +845,9 @@ export type Database = {
           active?: boolean
           booking_reference?: string | null
           created_at?: string
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string
           dropoff_branch?: string
           ends_at?: string
           id?: string
@@ -1771,6 +1780,9 @@ export type Database = {
       interim_rcm_booking_cancel: { Args: { _id: string }; Returns: undefined }
       interim_rcm_booking_save: {
         Args: {
+          _customer_email: string
+          _customer_name: string
+          _customer_phone: string
           _dropoff_branch: string
           _end: string
           _id?: string

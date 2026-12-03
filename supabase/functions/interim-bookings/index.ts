@@ -92,7 +92,7 @@ Deno.serve(async req=>{
       if(!/^[0-9a-f-]{36}$/i.test(String(body.request_id)))throw new Error("Invalid request identifier.");
       if(body.id!=null&&!/^[0-9a-f-]{36}$/i.test(String(body.id)))throw new Error("Invalid RCM booking identifier.");
       const iso=(value:unknown)=>{const time=Date.parse(String(value||""));if(!Number.isFinite(time))throw new Error("Enter valid pickup and return times.");return new Date(time).toISOString();};
-      const result=await db.rpc("interim_rcm_booking_save",{_request_id:body.request_id,_vehicle:String(body.vehicle_id||""),_reference:String(body.reference||""),_pickup_branch:String(body.pickup_branch||""),_dropoff_branch:String(body.dropoff_branch||""),_start:iso(body.starts_at),_end:iso(body.ends_at),_note:String(body.note||"").slice(0,2000),_id:body.id||null});fail(result.error);
+      const result=await db.rpc("interim_rcm_booking_save",{_request_id:body.request_id,_vehicle:String(body.vehicle_id||""),_reference:String(body.reference||""),_pickup_branch:String(body.pickup_branch||""),_dropoff_branch:String(body.dropoff_branch||""),_start:iso(body.starts_at),_end:iso(body.ends_at),_note:String(body.note||"").slice(0,2000),_customer_name:String(body.customer_name||""),_customer_email:String(body.customer_email||""),_customer_phone:String(body.customer_phone||""),_id:body.id||null});fail(result.error);
       return respond({success:true,booking:result.data});
     }
     if(body.action==="rcm_booking_cancel"){

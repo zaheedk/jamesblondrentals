@@ -25,20 +25,23 @@ export interface PlannerOccupancy {
   id: string; vehicle_id: string; source_key: string | null; booking_reference: string | null;
   starts_at: string; ends_at: string; pickup_branch: string; dropoff_branch: string;
   kind: string; active: boolean; staff_note: string;
+  customer_name?: string; customer_email?: string; customer_phone?: string;
 }
 interface PlannerForm {
   id: string | null; request_id: string; reference: string; vehicle_id: string;
   pickup_branch: string; dropoff_branch: string; starts_at: string; ends_at: string; note: string;
+  customer_name: string; customer_email: string; customer_phone: string;
 }
 
 const emptyForm = (start: string): PlannerForm => ({
   id: null, request_id: crypto.randomUUID(), reference: "", vehicle_id: "",
   pickup_branch: "AKL", dropoff_branch: "AKL",
   starts_at: `${start}T10:00`, ends_at: `${shiftDateKey(start, 1)}T10:00`, note: "",
+  customer_name: "", customer_email: "", customer_phone: "",
 });
 
 function occupancyLabel(o: PlannerOccupancy): string {
-  if (o.booking_reference) return o.booking_reference;
+  if (o.booking_reference) return o.customer_name ? `${o.booking_reference}: ${o.customer_name}` : o.booking_reference;
   if (o.kind === "temporary") return "Website booking";
   return o.source_key || o.kind;
 }
@@ -72,6 +75,7 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
       id: o.id, request_id: crypto.randomUUID(), reference: o.booking_reference || "", vehicle_id: o.vehicle_id,
       pickup_branch: o.pickup_branch, dropoff_branch: o.dropoff_branch,
       starts_at: isoToNzDateTimeLocal(o.starts_at), ends_at: isoToNzDateTimeLocal(o.ends_at), note: o.staff_note || "",
+      customer_name: o.customer_name || "", customer_email: o.customer_email || "", customer_phone: o.customer_phone || "",
     });
     setOpen(true);
   }
@@ -85,6 +89,7 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
         reference: form.reference.trim(), vehicle_id: form.vehicle_id,
         pickup_branch: form.pickup_branch, dropoff_branch: form.dropoff_branch,
         starts_at: nzDateTimeToIso(form.starts_at), ends_at: nzDateTimeToIso(form.ends_at), note: form.note,
+        customer_name: form.customer_name.trim(), customer_email: form.customer_email.trim(), customer_phone: form.customer_phone.trim(),
       });
       toast.success(form.id ? "RCM booking hold updated" : "Vehicle blocked for the RCM booking");
       setOpen(false);
@@ -157,6 +162,9 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
         <DialogHeader><DialogTitle>{form.id ? "Edit RCM booking hold" : "Add RCM booking"}</DialogTitle><DialogDescription>Record a booking already made in RCM and block this vehicle on the website. No RCM reservation is created or changed.</DialogDescription></DialogHeader>
         <form id="rcm-booking-form" onSubmit={save} className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><Label htmlFor="rcm-reference">RCM reservation number</Label><Input id="rcm-reference" required maxLength={60} pattern="[A-Za-z0-9][A-Za-z0-9/_-]{0,59}" value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} placeholder="e.g. 34579" /></div>
+          <div className="sm:col-span-2"><Label htmlFor="rcm-customer-name">Customer name</Label><Input id="rcm-customer-name" required minLength={2} maxLength={120} value={form.customer_name} onChange={(e) => setForm({ ...form, customer_name: e.target.value })} /></div>
+          <div><Label htmlFor="rcm-customer-email">Customer email</Label><Input id="rcm-customer-email" type="email" required maxLength={254} value={form.customer_email} onChange={(e) => setForm({ ...form, customer_email: e.target.value })} /></div>
+          <div><Label htmlFor="rcm-customer-phone">Customer phone</Label><Input id="rcm-customer-phone" type="tel" required pattern="\+?[0-9 ()\-]{8,25}" value={form.customer_phone} onChange={(e) => setForm({ ...form, customer_phone: e.target.value })} /></div>
           <div className="sm:col-span-2"><Label>Vehicle</Label><Select required value={form.vehicle_id} onValueChange={(vehicle_id) => setForm({ ...form, vehicle_id })}><SelectTrigger aria-label="RCM booking vehicle"><SelectValue placeholder="Choose a registration" /></SelectTrigger><SelectContent className="max-h-72">{vehicles.map((v) => <SelectItem key={v.id} value={v.id}>{v.registration} — {v.model || v.category} · {v.branch}</SelectItem>)}</SelectContent></Select></div>
           <div><Label>Pickup branch</Label><Select value={form.pickup_branch} onValueChange={(pickup_branch) => setForm({ ...form, pickup_branch })}><SelectTrigger aria-label="RCM pickup branch"><SelectValue /></SelectTrigger><SelectContent>{BRANCHES.map(([code, name]) => <SelectItem key={code} value={code}>{name}</SelectItem>)}</SelectContent></Select></div>
           <div><Label>Return branch</Label><Select value={form.dropoff_branch} onValueChange={(dropoff_branch) => setForm({ ...form, dropoff_branch })}><SelectTrigger aria-label="RCM return branch"><SelectValue /></SelectTrigger><SelectContent>{BRANCHES.map(([code, name]) => <SelectItem key={code} value={code}>{name}</SelectItem>)}</SelectContent></Select></div>
