@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Familiar booking experience and staff handoff — 4 December 2026
-- [ ] Remove customer-facing temporary-service/outage wording and restore the existing booking form controls and layout without relaxing availability or pricing safeguards
-- [ ] Email each saved reservation to info@jamesblond.co.nz for manual RCM entry, with duplicate protection and visible staff delivery status
-- [ ] Verify customer search/reservation, persisted staff email and desktop/mobile layout; explain why payment remains subject to verified final charges
+- [x] Remove customer-facing temporary-service/outage wording and restore the original location/calendar/time/age/category layout on /vehicles, preserving availability and pricing safeguards; new request references use JB rather than TEMP
+- [x] Email each saved reservation to info@jamesblond.co.nz for manual RCM entry using the existing verified Resend sender; persist provider acceptance/errors, atomically claim delivery and reuse one idempotency key; staff desk shows delivery status and safe retry
+- [x] Verify real website search/reservation and persisted email acceptance (JB-8E12528BF116, $114 unpaid estimate), desktop/mobile/calendar screenshots, no horizontal overflow or runtime errors, 29 tests and edge handler check; synthetic reservation and hold removed; inbox delivery and signed-in staff desk remain unverified
+- [x] Leave payment collection unchanged: Airwallex is technically suitable but final tax/fee approval and a separately verified reservation/payment reconciliation flow are still required; no money charged during testing
 
 ## Interim website bookings from fleet exports — 4 December 2026
 - [x] Build and activate clearly labelled temporary website reservations: deployed interim-bookings service, seven approved branches, private source data, 187 fleet records/196 imported occupied periods, 80 conservatively blocked vehicles, atomic allocation and unpaid TEMP references; website forms and /vehicles use /temporary-booking; staff desk at /admin/temporary-bookings
