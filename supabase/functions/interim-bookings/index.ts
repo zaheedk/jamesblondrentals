@@ -5,6 +5,8 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.0/cors';
 import { notifyStaff, type StaffReservation } from "./staff-email.ts";
 import { paymentAction } from "./payments.ts";
 import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
+// Booking-sheet-only staff (need the moderator role); full desk actions stay admin-only.
+const SHEET_STAFF_EMAILS=["frontdesk@jamesblond.co.nz"];
 
 const cors={...corsHeaders,"Access-Control-Allow-Methods":"POST, OPTIONS"};
 const cleanRows=(rows:Record<string,unknown>[])=>rows.map(row=>Object.fromEntries(Object.entries(row).map(([key,value])=>[key,value==null?"":String(value)])));
@@ -51,13 +53,23 @@ Deno.serve(async req=>{
       const role=await db.rpc("has_role",{_user_id:data.user.id,_role:"admin"});fail(role.error);
       if(!role.data)throw new Error("Staff access denied.");
     }
+    async function sheetStaff(){
+      const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"");
+      if(!token)throw new Error("Staff sign-in required.");
+      const {data,error}=await db.auth.getUser(token);fail(error);
+      const email=data.user?.email?.toLowerCase();
+      if(email==="zaheedk@gmail.com")return admin();
+      if(!data.user||!SHEET_STAFF_EMAILS.includes(email||""))throw new Error("Staff access denied.");
+      const mod=await db.rpc("has_role",{_user_id:data.user.id,_role:"moderator"});fail(mod.error);
+      if(!mod.data)throw new Error("Staff access denied.");
+    }
     if(body.action==="initialize"){
       await admin();
       await seed();
       return respond({ready:true,vehicles:source.vehicles.length,imported_periods:source.occupancies.length});
     }
     if(body.action==="admin"){
-      await admin();
+      await sheetStaff();
       const size=[10,25,50].includes(Number(body.page_size))?Number(body.page_size):25;
       const page=Math.max(1,Math.min(10000,Math.floor(Number(body.page)||1)));
       const [v,r,s,o]=await Promise.all([db.from("interim_vehicles").select("*").order("category"),db.from("interim_reservations").select("*",{count:"exact"}).order("created_at",{ascending:false}).range((page-1)*size,page*size-1),db.from("interim_settings").select("*").eq("id","main").maybeSingle(),db.from("interim_occupancies").select("*").eq("active",true).order("starts_at").limit(1000)]);
@@ -88,7 +100,7 @@ Deno.serve(async req=>{
       return respond({success:true});
     }
     if(body.action==="rcm_booking_save"){
-      await admin();
+      await sheetStaff();
       if(!/^[0-9a-f-]{36}$/i.test(String(body.request_id)))throw new Error("Invalid request identifier.");
       if(body.id!=null&&!/^[0-9a-f-]{36}$/i.test(String(body.id)))throw new Error("Invalid RCM booking identifier.");
       const iso=(value:unknown)=>{const time=Date.parse(String(value||""));if(!Number.isFinite(time))throw new Error("Enter valid pickup and return times.");return new Date(time).toISOString();};
@@ -96,7 +108,7 @@ Deno.serve(async req=>{
       return respond({success:true,booking:result.data});
     }
     if(body.action==="rcm_booking_cancel"){
-      await admin();
+      await sheetStaff();
       if(!/^[0-9a-f-]{36}$/i.test(String(body.id)))throw new Error("Invalid RCM booking identifier.");
       fail((await db.rpc("interim_rcm_booking_cancel",{_id:body.id})).error);
       return respond({success:true});
