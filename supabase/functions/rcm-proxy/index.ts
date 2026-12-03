@@ -1,9 +1,28 @@
+import { shouldTryAgentFallback } from "./agent-fallback.ts";
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
 const RCM_API_BASE = "https://apis.rentalcarmanager.com/booking/v3.2";
+const RCM_AGENT_API_BASE = "https://apis.rentalcarmanager.com/agent/booking/v3.2/";
+
+async function hmacHex(secret: string, body: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(body));
+  return Array.from(new Uint8Array(signature))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -49,6 +68,42 @@ Deno.serve(async (req: Request) => {
     if (!rcmResponse) throw new Error("RCM request failed");
 
     const contentType = rcmResponse.headers.get("content-type") || "";
+    const data = await rcmResponse.text();
+
+    if (shouldTryAgentFallback(body?.method || rcmMethod || "", rcmResponse.status, contentType, data)) {
+      // Use dedicated website agent credentials when supplied. RCM also allows
+      // the existing website credentials to be tested against the agent service.
+      const agentKey = Deno.env.get("RCM_AGENT_API_KEY") || Deno.env.get("RCM_API_KEY");
+      const agentSecret = Deno.env.get("RCM_AGENT_SHARED_SECRET") || Deno.env.get("RCM_API_SECRET");
+      if (agentKey && agentSecret) {
+        try {
+          const agentBody = JSON.stringify(body);
+          const agentResponse = await fetch(`${RCM_AGENT_API_BASE}?apikey=${encodeURIComponent(agentKey.trim())}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+              "signature": await hmacHex(agentSecret.trim(), agentBody),
+            },
+            body: agentBody,
+            signal: AbortSignal.timeout(25_000),
+          });
+          const agentData = await agentResponse.text();
+          let agentJson: { status?: string } | null = null;
+          try { agentJson = JSON.parse(agentData); } catch { /* handled below */ }
+          if (agentResponse.ok && agentJson && agentJson.status !== "ERR") {
+            console.log(`RCM agent fallback succeeded for ${body?.method || rcmMethod || "unknown"}`);
+            return new Response(agentData, {
+              status: agentResponse.status,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+          console.warn(`RCM agent fallback unavailable for ${body?.method || rcmMethod || "unknown"}: HTTP ${agentResponse.status}`);
+        } catch (agentError) {
+          console.warn("RCM agent fallback request failed:", agentError instanceof Error ? agentError.message : String(agentError));
+        }
+      }
+    }
     
     if (contentType.includes("text/html")) {
       console.error("RCM API returned HTML instead of JSON");
@@ -57,8 +112,6 @@ Deno.serve(async (req: Request) => {
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-
-    const data = await rcmResponse.text();
     
     return new Response(data, {
       status: rcmResponse.status,
@@ -67,7 +120,7 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     console.error("RCM proxy error:", error);
     return new Response(
-      JSON.stringify({ status: "error", error: error.message }),
+      JSON.stringify({ status: "error", error: error instanceof Error ? error.message : String(error) }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

@@ -1,5 +1,11 @@
 # Roadmap
 
+## RCM booking-service restriction — 4 December 2026
+- [x] Add a read-only agent-service fallback for availability, quotes and booking lookup; never replay booking/payment writes onto another API
+- [x] Test a production Auckland Airport search: normal service and agent service both reject the existing website key with HTTP 403; no third-party broker credentials used
+- [ ] Restore live website availability and quotes — blocked: website-approved RCM agent API key/shared secret must be saved as RCM_AGENT_API_KEY and RCM_AGENT_SHARED_SECRET
+- [ ] Verify production searches and consider explicitly rejected booking writes only after dedicated agent credentials work; payment writes remain on the normal service
+
 ## Auckland car forms and live quotes
 - [x] Default six Auckland car search forms to Cars and the relevant airport/West Auckland branch, preserving saved preferences until a customer changes them
 - [x] Use /auckland-airport-car-rentals as the main airport car page; other airport pages retain their URLs and self-canonicals, with distinct pickup/travel/directions content and links to the main car page, no redirects
