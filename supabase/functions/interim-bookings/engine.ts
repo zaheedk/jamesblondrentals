@@ -28,6 +28,7 @@ export function validateSearch(s: Search, now = Date.now()) {
   if (s.pickup.slice(0,10) < "2026-12-04" || s.dropoff.slice(0,10) > "2027-01-31") throw new Error("Online bookings are available from 4 December 2026 to 31 January 2027. Please contact us for other dates.");
   if (!Number.isInteger(s.age) || s.age < 21 || s.age > 99) throw new Error("Drivers must be aged 21–99.");
   if (s.branch === "WLG" && [s.pickup,s.dropoff].some(d => new Date(`${d.slice(0,10)}T12:00:00Z`).getUTCDay() === 0)) throw new Error("Wellington CBD is closed on Sundays for pickup and return.");
+  if (s.pickup.slice(0,10) === "2026-12-06" && s.branch !== "HML") throw new Error("Pickups on 6 December 2026 are available at Hamilton only. Please choose another pickup date or Hamilton.");
   if ([s.pickup,s.dropoff].some(d => d.slice(11) < "09:00" || d.slice(11) > "16:00")) throw new Error("Online bookings accept 9am–4pm collection and return; please contact us for other times.");
   return { start: a, end: b, days: Math.ceil((b-a)/86400000) };
 }

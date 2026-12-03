@@ -1,5 +1,9 @@
 # Roadmap
 
+## 6 December pickup restriction
+- [x] Reject 6 December 2026 pickups at all included branches except Hamilton in shared server-side search and reservation validation; preserve returns, spanning hires and other dates, subject to existing restrictions
+- [x] Verify 32 tests, deployed rejection of a non-Hamilton reservation request, successful Hamilton search and website message; Hamilton shows five selectable categories, no reservation or email created
+
 ## Familiar booking experience and staff handoff — 4 December 2026
 - [x] Remove customer-facing temporary-service/outage wording and restore the original location/calendar/time/age/category layout on /vehicles, preserving availability and pricing safeguards; new request references use JB rather than TEMP
 - [x] Email each saved reservation to info@jamesblond.co.nz for manual RCM entry using the existing verified Resend sender; persist provider acceptance/errors, atomically claim delivery and reuse one idempotency key; staff desk shows delivery status and safe retry
