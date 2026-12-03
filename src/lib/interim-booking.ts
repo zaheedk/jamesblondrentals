@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 export const TEMPORARY_BOOKINGS = true;
 export const temporaryBranches=[{code:"AKL",name:"West Auckland - Kelston"},{code:"AAP",name:"Auckland Airport"},{code:"CAP",name:"Christchurch Airport"},{code:"CHC",name:"Christchurch Central"},{code:"WLG",name:"Wellington CBD"},{code:"WLGAP",name:"Wellington Airport"},{code:"HML",name:"Hamilton"}];
-export const legacyBranchCodes:Record<string,string>={"7":"AAP","9":"CAP","11":"WLG","12":"WLGAP","1":"AKL","2":"AKL"};
+export const legacyBranchCodes:Record<string,string>={"7":"AAP","9":"CAP","11":"WLG","13":"WLGAP","17":"HML","1":"AKL"};
 export interface TemporarySearch { branch:string; pickup:string; dropoff:string; age:number; group:string }
 export interface TemporaryQuote {category:string;vehicle_type:string;days:number;daily_rate:number;rental:number;bond:number;count:number;class2:boolean;mileage:{allowance:string;per_km:number};insurance:{id:string;name:string;daily:number;total:number;excess:number;default:boolean}[];pricing_note:string}
 export const dollars=(n:number)=>new Intl.NumberFormat("en-NZ",{style:"currency",currency:"NZD"}).format(n);

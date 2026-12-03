@@ -11,6 +11,8 @@ import Cookies from "js-cookie";
 import { trackEvent } from "@/lib/analytics";
 import { logSearchEvent } from "@/lib/search-logging";
 import { searchLocationDefault } from "@/lib/search-location-default";
+import TemporarySearchForm from "@/components/booking/TemporarySearchForm";
+import { TEMPORARY_BOOKINGS } from "@/lib/interim-booking";
 
 import { LocationSelect } from "./form-components/LocationSelect";
 import { DateSelect } from "./form-components/DateSelect";
@@ -781,4 +783,8 @@ const SearchForm = ({
   );
 };
 
-export default SearchForm;
+const WebsiteSearchForm = (props: SearchFormProps) => TEMPORARY_BOOKINGS
+  ? <TemporarySearchForm {...props} />
+  : <SearchForm {...props} />;
+
+export default WebsiteSearchForm;

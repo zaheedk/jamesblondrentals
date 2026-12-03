@@ -14,6 +14,9 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 const Index = lazyWithRetry(() => import("./pages/Index"));
 import NotFound from "./pages/NotFound";
 import Vehicles from "./pages/Vehicles";
+import TemporaryBooking from "./pages/TemporaryBooking";
+import { TEMPORARY_BOOKINGS } from "./lib/interim-booking";
+const AdminTemporaryBookings = lazyWithRetry(() => import("./pages/AdminTemporaryBookings"));
 import VehicleDetail from "./pages/VehicleDetail";
 import Booking from "./pages/Booking";
 import BookAlternative from "./pages/BookAlternative";
@@ -257,7 +260,9 @@ const App = () => {
                 } />
                 <Route path="/about" element={<About />} />
                 <Route path="/contact" element={<Contact />} />
-                <Route path="/vehicles" element={<Vehicles />} />
+                <Route path="/temporary-booking" element={<TemporaryBooking />} />
+                <Route path="/admin/temporary-bookings" element={<ProtectedRoute><AdminTemporaryBookings /></ProtectedRoute>} />
+                <Route path="/vehicles" element={TEMPORARY_BOOKINGS ? <TemporaryBooking /> : <Vehicles />} />
                 <Route path="/vehicle/:id" element={<VehicleDetail />} />
                 <Route path="/booking" element={<Booking />} />
                 <Route path="/book-alternative" element={<BookAlternative />} />

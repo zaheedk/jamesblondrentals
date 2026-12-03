@@ -1,0 +1,57 @@
+import { test, expect } from "bun:test";
+import { BRANCHES, available, quote, validateSearch, type Vehicle, type Search, type Source } from "../supabase/functions/interim-bookings/engine";
+import raw from "../supabase/functions/interim-bookings/source-data.json";
+const now=Date.parse("2026-12-03T20:20:00Z");
+const s:Search={branch:"AKL",pickup:"2026-12-07T10:00",dropoff:"2026-12-08T10:00",age:25};
+const rows=(rs:Record<string,unknown>[])=>rs.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v==null?"":String(v)])));
+const source:Source={rates:raw.rates,insurance:rows(raw.insurance),extras:rows(raw.extras),mileage:rows(raw.mileage)};
+const v:Vehicle={id:"synthetic",registration:"synthetic",category:"Premium Compact",model:"synthetic",vehicle_type:"Car",branch:"AKL",status:"clear",reason:null};
+test("Wellington Airport uses Wellington CBD rental rates",()=>{
+  expect(BRANCHES.find(b=>b.code==="WLGAP")?.rateLocation).toBe("Wellington CBD");
+  const cbd=quote(v,{...s,branch:"WLG"},source,now);
+  const airport=quote(v,{...s,branch:"WLGAP"},source,now);
+  expect(airport.rental).toBe(cbd.rental);
+});
+test("Mt Wellington and New Plymouth are excluded",()=>{
+  expect(()=>validateSearch({...s,branch:"EAKL"},now)).toThrow("not included");
+  expect(()=>validateSearch({...s,branch:"NPL"},now)).toThrow("not included");
+});
+test("passenger hires from 22 Dec to 4 Jan require three days",()=>{
+  for(const branch of ["AAP","CAP"]){
+    expect(()=>quote(v,{...s,branch,pickup:"2026-12-23T10:00",dropoff:"2026-12-24T10:00"},source,now)).toThrow("3-day minimum");
+    expect(()=>quote(v,{...s,branch,pickup:"2027-01-04T10:00",dropoff:"2027-01-05T10:00"},source,now)).toThrow("3-day minimum");
+  }
+});
+test("Wellington CBD disallows Sunday pickup and return",()=>{
+  expect(()=>validateSearch({...s,branch:"WLG",pickup:"2026-12-06T10:00"},now)).toThrow("Sundays");
+  expect(()=>validateSearch({...s,branch:"WLG",dropoff:"2026-12-13T10:00"},now)).toThrow("Sundays");
+});
+test("unknown and overlapping records never show available",()=>{
+  expect(available({...v,status:"blocked"},s,[],now)).toBe(false);
+  expect(available(v,s,[{vehicle_id:v.id,starts_at:"2026-12-07T09:00:00+13:00",ends_at:"2026-12-08T12:00:00+13:00",pickup_branch:"AKL",dropoff_branch:"AKL",active:true}],now)).toBe(false);
+});
+test("two-hour turnaround and future one-way location are protected",()=>{
+  const o={vehicle_id:v.id,starts_at:"2026-12-06T10:00:00+13:00",ends_at:"2026-12-07T09:00:00+13:00",pickup_branch:"AKL",dropoff_branch:"AKL",active:true};
+  expect(available(v,s,[o],now)).toBe(false);
+  expect(available(v,s,[{...o,ends_at:"2026-12-07T07:00:00+13:00",dropoff_branch:"CAP"}],now)).toBe(false);
+});
+test("commercial vehicles cannot return to airports",()=>{
+  expect(available({...v,vehicle_type:"Truck",branch:"AAP"},{...s,branch:"AAP"},[],now)).toBe(false);
+});
+test("cars and standard cargo vans have $200 bond; trucks and trailers have approved bonds",()=>{
+  expect(quote(v,s,source,now).bond).toBe(200);
+  expect(quote({...v,category:"Standard Cargo Van",vehicle_type:"Standard Van"},s,source,now).bond).toBe(200);
+  expect(quote({...v,category:"2 Ton Box (9m³ - 12m³)",vehicle_type:"Truck"},s,source,now).bond).toBe(300);
+  expect(quote({...v,category:"Luggage Trailer",vehicle_type:"TRAILER"},s,source,now).bond).toBe(200);
+});
+test("long holiday hires cannot undercut the peak floor",()=>{
+  expect(()=>quote(v,{...s,dropoff:"2026-12-29T10:00"},source,now)).toThrow("staff pricing approval");
+});
+test("missing seasonal coverage and cross-season calculations are blocked",()=>{
+  expect(()=>quote({...v,category:"Premium Wagon"},{...s,branch:"AAP",pickup:"2026-12-23T10:00",dropoff:"2026-12-26T10:00"},source,now)).toThrow("coverage");
+  expect(()=>quote(v,{...s,branch:"CAP",pickup:"2026-12-18T10:00",dropoff:"2026-12-21T10:00"},source,now)).toThrow("seasonal");
+});
+test("private source contains no historic customer contact fields",()=>{
+  expect(Object.keys(raw.occupancies[0]).sort()).toEqual(["source_key","vehicle_id","starts_at","ends_at","pickup_branch","dropoff_branch","kind","active"].sort());
+  expect(raw.vehicles).toHaveLength(187);
+});

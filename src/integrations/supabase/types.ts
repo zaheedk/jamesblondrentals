@@ -1637,6 +1637,15 @@ export type Database = {
         }
         Returns: Json
       }
+      interim_vehicle_update: {
+        Args: {
+          _blocked: boolean
+          _reason: string
+          _release_occupancy?: string
+          _vehicle: string
+        }
+        Returns: undefined
+      }
       is_admin_user: { Args: Record<PropertyKey, never>; Returns: boolean }
       track_quote_reminder: {
         Args: { _event: string; _id: string }

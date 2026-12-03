@@ -215,6 +215,7 @@ const AdminBookings = () => {
       <div>
         <h1 className="text-3xl font-bold mb-2">Quotes & Bookings</h1>
         <p className="text-muted-foreground">Manage and view all customer quotes and bookings</p>
+        <Button asChild variant="outline" className="mt-3"><Link to="/admin/temporary-bookings">Temporary booking desk</Link></Button>
       </div>
 
       <Card>
