@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatCurrency } from "@/lib/utils";
+import { checkoutProviderEnabled } from "@/lib/checkout-provider-policy";
 
 interface CheckoutChoicesProps {
   total: number;
@@ -37,12 +38,12 @@ export default function CheckoutChoices(props: CheckoutChoicesProps) {
         type="single"
         value={provider}
         onValueChange={(value) => {
-          if (value === "windcave" || value === "airwallex") props.onProviderChange(value);
+          if ((value === "windcave" || value === "airwallex") && checkoutProviderEnabled(value)) props.onProviderChange(value);
         }}
         aria-label="Payment method"
         className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
       >
-        <ToggleGroupItem value="windcave" className="h-12 gap-2 rounded-md text-sm data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-sm">
+        <ToggleGroupItem value="windcave" disabled={!checkoutProviderEnabled("windcave")} aria-label="Card (Windcave)" className="h-12 gap-2 rounded-md text-sm data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-sm">
           <CreditCard className="h-4 w-4 shrink-0" /> Card
         </ToggleGroupItem>
         <ToggleGroupItem value="airwallex" className="h-12 gap-2 rounded-md text-sm data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-sm">

@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Existing Airwallex checkout and remaining booking layout differences
+- [x] Keep original PaymentOptions/CheckoutChoices appearance; disable Windcave selection and submission, default to existing Airwallex/Klarna; 16 tests and browser check passed without a payment
 - [x] Reuse original mileage and pending-status controls, insurance-information accordion, fixed mobile continue button and centered receipt layout; desktop/mobile checks and 28 tests passed, no real reservation or payment created
 - [x] Inspect existing Klarna integration: Airwallex account credentials are already stored; this is a direct integration, not a linked Lovable connector
 - [ ] Offer both owner-approved $50 deposit and full rental-plus-insurance payment, excluding pickup bonds and usage charges

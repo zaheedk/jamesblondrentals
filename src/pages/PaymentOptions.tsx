@@ -17,6 +17,7 @@ import ExitIntentPopup from "@/components/ExitIntentPopup";
 import PageSEO from '@/components/PageSEO';
 import { supabase } from "@/integrations/supabase/client";
 import TrustGuaranteeBanner from '@/components/booking/TrustGuaranteeBanner';
+import { DEFAULT_CHECKOUT_PROVIDER, checkoutProviderEnabled } from '@/lib/checkout-provider-policy';
 
 const DEPOSIT_AMOUNT = 50;
 
@@ -26,7 +27,7 @@ const canUseAirwallex = true;
 const PaymentOptions = () => {
   const navigate = useNavigate();
   const [paymentType, setPaymentType] = useState<"full" | "deposit">("full");
-  const [paymentProvider, setPaymentProvider] = useState<"windcave" | "airwallex">("windcave");
+  const [paymentProvider, setPaymentProvider] = useState<"windcave" | "airwallex">(DEFAULT_CHECKOUT_PROVIDER);
   const [bookingDetails, setBookingDetails] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [totalAmount, setTotalAmount] = useState(0);
@@ -540,6 +541,10 @@ const PaymentOptions = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!checkoutProviderEnabled(paymentProvider)) {
+      toast.error("Please select Airwallex to continue.");
+      return;
+    }
     
     // Validate consent
     if (!acceptedTerms) {
@@ -593,7 +598,7 @@ const PaymentOptions = () => {
         if (error || !data?.checkoutUrl) {
           console.error("Airwallex payment session error:", error, data);
           toast.error("Klarna is unavailable right now", {
-            description: "Please try paying by card instead.",
+            description: "Please try again or contact us for payment assistance.",
           });
           setIsLoading(false);
           return;
