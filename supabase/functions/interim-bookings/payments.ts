@@ -10,13 +10,14 @@ export async function paymentAction(db:PaymentDb,body:Record<string,unknown>) {
   if(body.action==="payment_info") {
     const settings=await db.from("interim_settings").select("rates_include_gst,enabled").eq("id","main").single();check(settings.error);
     const includes=settings.data.rates_include_gst;const total=Math.round((Number(r.quote.rental)+Number(r.quote.selected_insurance.total))*(includes===false?1.15:1)*100)/100;
-    return {reference:r.reference,status:r.status,payment_status:r.payment_status,amount_paid:Number(r.amount_paid),total,quote:r.quote,branch:r.branch,payment_ready:includes!==null&&settings.data.enabled&&!["cancelled","completed"].includes(r.status),methods:await activeMethods(),attempt_status:latest.data?.status||null};
+    return {reference:r.reference,status:r.status,payment_status:r.payment_status,amount_paid:Number(r.amount_paid),total,quote:r.quote,branch:r.branch,payment_ready:Boolean(Deno.env.get("AIRWALLEX_WEBHOOK_SECRET"))&&includes!==null&&settings.data.enabled&&!["cancelled","completed"].includes(r.status),methods:await activeMethods(),attempt_status:latest.data?.status||null};
   }
   if(body.action==="payment_verify") {
     if(!latest.data)return {confirmed:false,payment_status:r.payment_status,amount_paid:Number(r.amount_paid),provider_status:"NOT_STARTED"};
     return await reconcile(db,latest.data as Attempt);
   }
   if(body.action!=="payment_create")throw new Error("Unknown payment action.");
+  if(!Deno.env.get("AIRWALLEX_WEBHOOK_SECRET"))throw new Error("Please contact our team to arrange payment.");
   if(!["deposit","full"].includes(String(body.payment_type))||!["card","klarna"].includes(String(body.payment_method)))throw new Error("Choose an available payment method and amount.");
   if(body.accepted_terms!==true)throw new Error("Accept the hire terms before payment.");
   if(!(await activeMethods()).includes(String(body.payment_method)))throw new Error("That payment method is not enabled on our Airwallex account. Please choose an available option.");

@@ -8,6 +8,7 @@
 - [ ] Reuse existing production Airwallex credentials for JB checkout; verify active card/Klarna methods, bind charges to saved reservations, and confirm only matching successful payments
 - [ ] Keep original checkout controls with Windcave disabled; offer $50 deposit/full payment and direct card/Klarna choices
 - [x] Owner confirmed supplied rental and insurance rates include GST; never add GST again
+- [x] Explain where to find the webhook signing secret: Developer → Webhooks → selected webhook → Details → Secret key (eye icon)
 - [ ] Verify return/webhook reconciliation and staff paid-booking notices; GST approval and securely saved webhook signing secret are required before fully enabling checkout
 
 ## Restore original RCM booking screens

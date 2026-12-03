@@ -8,7 +8,7 @@ import FleetBookingPhoto from "@/components/booking/FleetBookingPhoto";
 import { interimApi, dollars, type TemporaryQuote } from "@/lib/interim-booking";
 interface Info {reference:string;status:string;payment_status:string;amount_paid:number;total:number;payment_ready:boolean;methods:string[];attempt_status:string|null;branch:string;quote:TemporaryQuote&{estimated_total:number;selected_insurance:{total:number};pickup:string;dropoff:string}}
 interface Verification {confirmed:boolean;payment_status:string;amount_paid:number;provider_status:string;intent_id?:string}
-export default function InterimCheckout({reference,requestId,onBack}:{reference:string;requestId:string;onBack:()=>void}) {
+export default function InterimCheckout({reference,requestId,onBack}:{reference:string;requestId:string;onBack:(confirmed:boolean)=>void}) {
   const [info,setInfo]=useState<Info>(),[result,setResult]=useState<Verification>(),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const [method,setMethod]=useState<"card"|"klarna">("klarna"),[paymentType,setPaymentType]=useState<"full"|"deposit">("deposit"),[accepted,setAccepted]=useState(false),[consentError,setConsentError]=useState(false);
   const access={reference,request_id:requestId};
@@ -34,7 +34,7 @@ export default function InterimCheckout({reference,requestId,onBack}:{reference:
         {!info.payment_ready&&<p className="mb-4">Please contact our team to confirm the final price before payment.</p>}
         <CheckoutChoices total={info.total} bond={info.quote.bond} depositAmount={50} provider="airwallex" paymentType={paymentType} onProviderChange={()=>{}} onPaymentTypeChange={setPaymentType} acceptedTerms={accepted} onAcceptTerms={setAccepted} showConsentError={consentError} isLoading={busy} isSavingQuote={false} onSaveQuote={()=>{}} onSubmit={submit} airwallexMethod={method} onAirwallexMethodChange={setMethod} availableMethods={info.methods} allowInstalmentDeposit hideSaveQuote paymentDisabled={!info.payment_ready||!info.methods.includes(method)||info.attempt_status==="manual_review"}/>
       </>}
-      <div className="flex flex-wrap gap-3 mt-6"><Button variant="outline" disabled={busy} onClick={()=>void verify()}><RefreshCw className="mr-2 h-4 w-4"/>Check payment status</Button><Button variant="outline" disabled={busy} onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4"/>{confirmed?"Start another search":"Back"}</Button></div>
+      <div className="flex flex-wrap gap-3 mt-6"><Button variant="outline" disabled={busy} onClick={()=>void verify()}><RefreshCw className="mr-2 h-4 w-4"/>Check payment status</Button><Button variant="outline" disabled={busy} onClick={()=>onBack(confirmed)}><ArrowLeft className="mr-2 h-4 w-4"/>{confirmed?"Start another search":"Back"}</Button></div>
     </>}
   </div></section>;
 }
