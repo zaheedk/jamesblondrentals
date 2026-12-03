@@ -87,6 +87,20 @@ Deno.serve(async req=>{
       fail((await db.rpc("interim_vehicle_update",{_vehicle:body.id,_blocked:body.blocked===true,_reason:String(body.reason||"").slice(0,500),_release_occupancy:body.occupancy_id||null})).error);
       return respond({success:true});
     }
+    if(body.action==="rcm_booking_save"){
+      await admin();
+      if(!/^[0-9a-f-]{36}$/i.test(String(body.request_id)))throw new Error("Invalid request identifier.");
+      if(body.id!=null&&!/^[0-9a-f-]{36}$/i.test(String(body.id)))throw new Error("Invalid RCM booking identifier.");
+      const iso=(value:unknown)=>{const time=Date.parse(String(value||""));if(!Number.isFinite(time))throw new Error("Enter valid pickup and return times.");return new Date(time).toISOString();};
+      const result=await db.rpc("interim_rcm_booking_save",{_request_id:body.request_id,_vehicle:String(body.vehicle_id||""),_reference:String(body.reference||""),_pickup_branch:String(body.pickup_branch||""),_dropoff_branch:String(body.dropoff_branch||""),_start:iso(body.starts_at),_end:iso(body.ends_at),_note:String(body.note||"").slice(0,2000),_id:body.id||null});fail(result.error);
+      return respond({success:true,booking:result.data});
+    }
+    if(body.action==="rcm_booking_cancel"){
+      await admin();
+      if(!/^[0-9a-f-]{36}$/i.test(String(body.id)))throw new Error("Invalid RCM booking identifier.");
+      fail((await db.rpc("interim_rcm_booking_cancel",{_id:body.id})).error);
+      return respond({success:true});
+    }
     if(body.action==="pause"){
       await admin();fail((await db.from("interim_settings").update({enabled:body.enabled===true}).eq("id","main")).error);return respond({success:true});
     }

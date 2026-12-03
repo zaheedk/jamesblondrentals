@@ -806,6 +806,7 @@ export type Database = {
       interim_occupancies: {
         Row: {
           active: boolean
+          booking_reference: string | null
           created_at: string
           dropoff_branch: string
           ends_at: string
@@ -813,6 +814,7 @@ export type Database = {
           kind: string
           pickup_branch: string
           source_key: string | null
+          staff_note: string
           starts_at: string
           updated_at: string
           vehicle_id: string
@@ -820,6 +822,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          booking_reference?: string | null
           created_at?: string
           dropoff_branch: string
           ends_at: string
@@ -827,12 +830,14 @@ export type Database = {
           kind: string
           pickup_branch: string
           source_key?: string | null
+          staff_note?: string
           starts_at: string
           updated_at?: string
           vehicle_id: string
         }
         Update: {
           active?: boolean
+          booking_reference?: string | null
           created_at?: string
           dropoff_branch?: string
           ends_at?: string
@@ -840,6 +845,7 @@ export type Database = {
           kind?: string
           pickup_branch?: string
           source_key?: string | null
+          staff_note?: string
           starts_at?: string
           updated_at?: string
           vehicle_id?: string
@@ -1759,6 +1765,21 @@ export type Database = {
           _reference: string
           _request_id: string
           _type: string
+        }
+        Returns: Json
+      }
+      interim_rcm_booking_cancel: { Args: { _id: string }; Returns: undefined }
+      interim_rcm_booking_save: {
+        Args: {
+          _dropoff_branch: string
+          _end: string
+          _id?: string
+          _note: string
+          _pickup_branch: string
+          _reference: string
+          _request_id: string
+          _start: string
+          _vehicle: string
         }
         Returns: Json
       }
