@@ -854,8 +854,109 @@ export type Database = {
           },
         ]
       }
+      interim_payment_attempts: {
+        Row: {
+          amount: number
+          client_secret: string | null
+          created_at: string
+          currency: string
+          error: string | null
+          id: string
+          intent_id: string | null
+          merchant_order_id: string
+          notification_attempted_at: string | null
+          notification_first_at: string | null
+          notification_id: string | null
+          notification_status: string
+          payment_method: string
+          payment_type: string
+          provider_status: string | null
+          reservation_id: string
+          status: string
+          total: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          client_secret?: string | null
+          created_at?: string
+          currency?: string
+          error?: string | null
+          id?: string
+          intent_id?: string | null
+          merchant_order_id: string
+          notification_attempted_at?: string | null
+          notification_first_at?: string | null
+          notification_id?: string | null
+          notification_status?: string
+          payment_method: string
+          payment_type: string
+          provider_status?: string | null
+          reservation_id: string
+          status?: string
+          total: number
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          client_secret?: string | null
+          created_at?: string
+          currency?: string
+          error?: string | null
+          id?: string
+          intent_id?: string | null
+          merchant_order_id?: string
+          notification_attempted_at?: string | null
+          notification_first_at?: string | null
+          notification_id?: string | null
+          notification_status?: string
+          payment_method?: string
+          payment_type?: string
+          provider_status?: string | null
+          reservation_id?: string
+          status?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interim_payment_attempts_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "interim_reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interim_payment_events: {
+        Row: {
+          created_at: string
+          handled_at: string
+          id: string
+          intent_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          handled_at?: string
+          id: string
+          intent_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          handled_at?: string
+          id?: string
+          intent_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       interim_reservations: {
         Row: {
+          amount_paid: number
           branch: string
           created_at: string
           customer_email: string
@@ -883,6 +984,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          amount_paid?: number
           branch: string
           created_at?: string
           customer_email: string
@@ -909,6 +1011,7 @@ export type Database = {
           vehicle_id: string
         }
         Update: {
+          amount_paid?: number
           branch?: string
           created_at?: string
           customer_email?: string
@@ -956,6 +1059,7 @@ export type Database = {
           created_at: string
           enabled: boolean
           id: string
+          rates_include_gst: boolean | null
           source_reviewed_at: string
           updated_at: string
         }
@@ -964,6 +1068,7 @@ export type Database = {
           created_at?: string
           enabled?: boolean
           id: string
+          rates_include_gst?: boolean | null
           source_reviewed_at: string
           updated_at?: string
         }
@@ -971,6 +1076,7 @@ export type Database = {
           created_at?: string
           enabled?: boolean
           id?: string
+          rates_include_gst?: boolean | null
           source_reviewed_at?: string
           updated_at?: string
         }
@@ -1636,6 +1742,26 @@ export type Database = {
         Returns: boolean
       }
       interim_allow_submission: { Args: { _key: string }; Returns: boolean }
+      interim_apply_payment: {
+        Args: {
+          _amount: number
+          _attempt: string
+          _currency: string
+          _intent: string
+          _order: string
+          _status: string
+        }
+        Returns: Json
+      }
+      interim_claim_payment: {
+        Args: {
+          _method: string
+          _reference: string
+          _request_id: string
+          _type: string
+        }
+        Returns: Json
+      }
       interim_staff_update: {
         Args: { _id: string; _note: string; _status: string }
         Returns: undefined
