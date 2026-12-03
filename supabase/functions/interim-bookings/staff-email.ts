@@ -1,6 +1,7 @@
+import { bookingStaffRecipients, BOOKING_STAFF_RECIPIENTS } from "../_shared/booking-staff-recipients.ts";
 import { BRANCHES } from "./engine.ts";
 
-export const STAFF_RECIPIENT = "info@jamesblond.co.nz";
+export const STAFF_RECIPIENT = BOOKING_STAFF_RECIPIENTS[0];
 export interface StaffReservation {
   id:string; reference:string; vehicle_id:string; branch:string; starts_at:string; ends_at:string;
   customer_name:string; customer_email:string; customer_phone:string; driver_age:number; status:string;
@@ -21,7 +22,7 @@ const date=(s:string)=>new Date(s).toLocaleString("en-NZ",{timeZone:"Pacific/Auc
 export function staffEmail(record:StaffReservation,vehicle:{registration:string;model:string}) {
   const q=record.quote, branch=BRANCHES.find(b=>b.code===record.branch)?.name||record.branch;
   return {
-    from:"James Blond Rentals <info@jamesblond.co.nz>", to:[STAFF_RECIPIENT], reply_to:record.customer_email,
+    from:"James Blond Rentals <info@jamesblond.co.nz>", to:bookingStaffRecipients(), reply_to:record.customer_email,
     subject:`Website booking request ${record.reference} — ${q.category}`,
     text:[
       "NEW WEBSITE BOOKING REQUEST — MANUAL RCM ENTRY REQUIRED",

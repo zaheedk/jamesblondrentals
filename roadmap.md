@@ -1,5 +1,9 @@
 # Roadmap
 
+## Christchurch and Wellington booking emails — 4 December 2026
+- [x] Copy info@, christchurch@ and wellington@ on every initial website booking request and verified-payment confirmation; owner confirmed both regional addresses receive all bookings, not only their own city
+- [x] Verify exact all-booking recipients, reply-to behaviour and send idempotency with 14 passing tests; deployed interim-bookings and airwallex-webhook, build OK; no live customer or staff test email sent, so inbox delivery remains unverified
+
 ## Existing Airwallex checkout and remaining booking layout differences
 - [x] Keep original PaymentOptions/CheckoutChoices appearance; disable Windcave selection and submission, default to existing Airwallex/Klarna; 16 tests and browser check passed without a payment
 - [x] Reuse original mileage and pending-status controls, insurance-information accordion, fixed mobile continue button and centered receipt layout; desktop/mobile checks and 28 tests passed, no real reservation or payment created

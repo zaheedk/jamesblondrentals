@@ -1,12 +1,15 @@
 import { test, expect } from "bun:test";
 import { notifyStaff, staffEmail, type StaffReservation, type EmailStore } from "../supabase/functions/interim-bookings/staff-email";
+import { bookingStaffRecipients } from "../supabase/functions/_shared/booking-staff-recipients";
 
 const now=Date.parse("2026-12-03T21:20:00Z");
 const reservation=():StaffReservation=>({id:"test-id",reference:"JB-TEST",vehicle_id:"test-vehicle",branch:"AKL",starts_at:"2026-12-07T21:00:00Z",ends_at:"2026-12-08T21:00:00Z",customer_name:"Synthetic booking test — DO NOT PROCESS",customer_email:"booking-test@example.com",customer_phone:"099999999",driver_age:26,status:"pending_review",staff_email_status:"pending",staff_email_id:null,staff_email_first_attempt_at:null,staff_email_attempted_at:null,quote:{category:"Premium Compact",days:1,daily_rate:100,rental:100,estimated_total:114,bond:200,selected_insurance:{name:"Test cover",daily:14,total:14,excess:2000},mileage:{allowance:"Unlimited",per_km:0},pricing_note:"Final price needs staff review."}});
 function storage(record:StaffReservation):EmailStore{return {load:async()=>record,claim:async(r,at)=>{if(record.staff_email_status!==r.staff_email_status)return false;Object.assign(record,{staff_email_status:"sending",staff_email_first_attempt_at:r.staff_email_first_attempt_at||at,staff_email_attempted_at:at});return true;},mark:async update=>{Object.assign(record,update);},vehicle:async()=>({registration:"SYNTHETIC",model:"Test model"})};}
-test("staff booking notifications always go to info@jamesblond.co.nz",()=>{
+test("every staff booking notification goes to info, Christchurch and Wellington",()=>{
+  const expected=["info@jamesblond.co.nz","christchurch@jamesblond.co.nz","wellington@jamesblond.co.nz"];
+  expect(bookingStaffRecipients()).toEqual(expected);
   const email=staffEmail(reservation(),{registration:"SYNTHETIC",model:"Test model"});
-  expect(email.to).toEqual(["info@jamesblond.co.nz"]);
+  expect(email.to).toEqual(expected);
   expect(email.reply_to).toBe("booking-test@example.com");
 });
 test("a repeated reservation only sends the staff email once",async()=>{
