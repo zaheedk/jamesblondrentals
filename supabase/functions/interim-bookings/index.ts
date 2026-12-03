@@ -40,9 +40,11 @@ Deno.serve(async req=>{
     }
     if(body.action==="admin"){
       await admin();
-      const [v,r,s,o]=await Promise.all([db.from("interim_vehicles").select("*").order("category"),db.from("interim_reservations").select("*").order("created_at",{ascending:false}).limit(200),db.from("interim_settings").select("*").eq("id","main").maybeSingle(),db.from("interim_occupancies").select("*").eq("active",true).order("starts_at").limit(1000)]);
+      const size=[10,25,50].includes(Number(body.page_size))?Number(body.page_size):25;
+      const page=Math.max(1,Math.min(10000,Math.floor(Number(body.page)||1)));
+      const [v,r,s,o]=await Promise.all([db.from("interim_vehicles").select("*").order("category"),db.from("interim_reservations").select("*",{count:"exact"}).order("created_at",{ascending:false}).range((page-1)*size,page*size-1),db.from("interim_settings").select("*").eq("id","main").maybeSingle(),db.from("interim_occupancies").select("*").eq("active",true).order("starts_at").limit(1000)]);
       for(const result of [v,r,s,o])fail(result.error);
-      return respond({vehicles:v.data,reservations:r.data,settings:s.data,occupancies:o.data});
+      return respond({vehicles:v.data,reservations:r.data,settings:s.data,occupancies:o.data,total:r.count||0});
     }
     if(body.action==="staff_update"){
       await admin();
