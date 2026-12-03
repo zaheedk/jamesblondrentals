@@ -1,0 +1,1 @@
+- Booking category photos use the explicit fleet-page mapping in fleet-booking-photos; unknown categories have no substitute image, preventing unrelated vehicle photos.
