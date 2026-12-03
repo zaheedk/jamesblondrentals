@@ -32,6 +32,7 @@ interface PlannerForm {
   id: string | null; request_id: string; reference: string; vehicle_id: string;
   pickup_branch: string; dropoff_branch: string; starts_at: string; ends_at: string; note: string;
   customer_name: string; customer_email: string; customer_phone: string;
+  customer_optional?: boolean;
 }
 
 const emptyForm = (start: string): PlannerForm => ({
@@ -79,7 +80,8 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
 
   function edit(o: PlannerOccupancy) {
     setForm({
-      id: o.id, request_id: crypto.randomUUID(), reference: o.booking_reference || "", vehicle_id: o.vehicle_id,
+      id: o.id, request_id: crypto.randomUUID(), reference: o.booking_reference || (o.source_key || "").replace(/^rcm-#?/i, "").replace(/[^A-Za-z0-9/_-]/g, "").slice(0, 60),
+      customer_optional: !o.customer_name && !o.customer_email, vehicle_id: o.vehicle_id,
       pickup_branch: o.pickup_branch, dropoff_branch: o.dropoff_branch,
       starts_at: isoToNzDateTimeLocal(o.starts_at), ends_at: isoToNzDateTimeLocal(o.ends_at), note: o.staff_note || "",
       customer_name: o.customer_name || "", customer_email: o.customer_email || "", customer_phone: o.customer_phone || "",
@@ -155,13 +157,14 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
                 const style = { gridColumn: `${start + 2} / ${end + 2}`, gridRow: 1 };
                 const className = `z-[5] m-1 flex h-7 min-w-0 items-center justify-between gap-1 overflow-hidden rounded px-2 text-left text-xs ${o.kind === "rcm_manual" ? "bg-primary text-primary-foreground" : o.kind === "temporary" ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"}`;
                 const fmt = (iso: string) => isoToNzDateTimeLocal(iso).replace("T", " ");
-                const bar = o.kind === "rcm_manual" ? <button type="button" style={style} className={className} onDoubleClick={() => edit(o)}><span className="truncate">{label}</span><Pencil className="h-3 w-3 shrink-0" /></button> : <div style={style} className={className}><span className="truncate">{label}</span></div>;
+                const editable = o.kind === "rcm_manual" || o.kind === "imported";
+                const bar = editable ? <button type="button" style={style} className={className} onDoubleClick={() => edit(o)}><span className="truncate">{label}</span><Pencil className="h-3 w-3 shrink-0" /></button> : <div style={style} className={className}><span className="truncate">{label}</span></div>;
                 return <Tooltip key={o.id} delayDuration={100}><TooltipTrigger asChild>{bar}</TooltipTrigger><TooltipContent className="text-xs space-y-0.5">
                   <p><strong>Booking ref:</strong> {o.booking_reference || (o.kind === "temporary" ? "Website booking" : o.source_key || "—")}</p>
                   {o.customer_name && <p><strong>Customer:</strong> {o.customer_name}</p>}
                   <p><strong>Start:</strong> {fmt(o.starts_at)} NZ</p>
                   <p><strong>End:</strong> {fmt(o.ends_at)} NZ</p>
-                  <p className="text-muted-foreground">{o.pickup_branch} → {o.dropoff_branch}{o.kind === "rcm_manual" ? " · Double-click to edit" : ""}</p>
+                  <p className="text-muted-foreground">{o.pickup_branch} → {o.dropoff_branch}{editable ? " · Double-click to edit" : ""}</p>
                 </TooltipContent></Tooltip>;
               })}
             </div>;
@@ -176,9 +179,9 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
         <DialogHeader><DialogTitle>{form.id ? "Edit RCM booking hold" : "Add RCM booking"}</DialogTitle><DialogDescription>Record a booking already made in RCM and block this vehicle on the website. No RCM reservation is created or changed.</DialogDescription></DialogHeader>
         <form id="rcm-booking-form" onSubmit={save} className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><Label htmlFor="rcm-reference">RCM reservation number</Label><Input id="rcm-reference" required maxLength={60} pattern="[A-Za-z0-9][A-Za-z0-9/_-]{0,59}" value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} placeholder="e.g. 34579" /></div>
-          <div className="sm:col-span-2"><Label htmlFor="rcm-customer-name">Customer name</Label><Input id="rcm-customer-name" required minLength={2} maxLength={120} value={form.customer_name} onChange={(e) => setForm({ ...form, customer_name: e.target.value })} /></div>
-          <div><Label htmlFor="rcm-customer-email">Customer email</Label><Input id="rcm-customer-email" type="email" required maxLength={254} value={form.customer_email} onChange={(e) => setForm({ ...form, customer_email: e.target.value })} /></div>
-          <div><Label htmlFor="rcm-customer-phone">Customer phone</Label><Input id="rcm-customer-phone" type="tel" required pattern="\+?[0-9 ()\-]{8,25}" value={form.customer_phone} onChange={(e) => setForm({ ...form, customer_phone: e.target.value })} /></div>
+          <div className="sm:col-span-2"><Label htmlFor="rcm-customer-name">Customer name</Label><Input id="rcm-customer-name" required={!form.customer_optional} minLength={2} maxLength={120} value={form.customer_name} onChange={(e) => setForm({ ...form, customer_name: e.target.value })} /></div>
+          <div><Label htmlFor="rcm-customer-email">Customer email</Label><Input id="rcm-customer-email" type="email" required={!form.customer_optional} maxLength={254} value={form.customer_email} onChange={(e) => setForm({ ...form, customer_email: e.target.value })} /></div>
+          <div><Label htmlFor="rcm-customer-phone">Customer phone</Label><Input id="rcm-customer-phone" type="tel" required={!form.customer_optional} pattern="\+?[0-9 ()\-]{8,25}" value={form.customer_phone} onChange={(e) => setForm({ ...form, customer_phone: e.target.value })} /></div>
           <div className="sm:col-span-2"><Label>Vehicle</Label><Select required value={form.vehicle_id} onValueChange={(vehicle_id) => setForm({ ...form, vehicle_id })}><SelectTrigger aria-label="RCM booking vehicle"><SelectValue placeholder="Choose a registration" /></SelectTrigger><SelectContent className="max-h-72">{vehicles.map((v) => <SelectItem key={v.id} value={v.id}>{v.registration} — {v.model || v.category} · {v.branch}</SelectItem>)}</SelectContent></Select></div>
           <div><Label>Pickup branch</Label><Select value={form.pickup_branch} onValueChange={(pickup_branch) => setForm({ ...form, pickup_branch })}><SelectTrigger aria-label="RCM pickup branch"><SelectValue /></SelectTrigger><SelectContent>{BRANCHES.map(([code, name]) => <SelectItem key={code} value={code}>{name}</SelectItem>)}</SelectContent></Select></div>
           <div><Label>Return branch</Label><Select value={form.dropoff_branch} onValueChange={(dropoff_branch) => setForm({ ...form, dropoff_branch })}><SelectTrigger aria-label="RCM return branch"><SelectValue /></SelectTrigger><SelectContent>{BRANCHES.map(([code, name]) => <SelectItem key={code} value={code}>{name}</SelectItem>)}</SelectContent></Select></div>
