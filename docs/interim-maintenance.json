@@ -2,33 +2,211 @@
   "reviewed_on_nz": "2026-12-04",
   "status": "reviewed_source_data_not_live",
   "date_timezone": "Pacific/Auckland",
-  "policy": "Screenshot dates are source evidence, not confirmed return-to-service times. Require staff release before offering these vehicles in the interim system. Null dates are unreadable or clipped, never assumed clear.",
+  "policy": "Screenshot dates are source evidence, not confirmed return-to-service times. Owner-confirmed releases supersede screenshot holds from their confirmation timestamp onward, but do not remove booking conflicts or branch restrictions. Unreleased vehicles require staff release. Null dates are unreadable or clipped, never assumed clear.",
   "vehicles": [
-    {"registration":"MKE977","source":"image-295.png","start_date":"2026-11-08","end_date":"2026-12-30","staff_release_required":true},
-    {"registration":"PJD133","source":"image-295.png","start_date":null,"end_date":null,"staff_release_required":true},
-    {"registration":"JPJ616","source":"image-295.png","start_date":null,"end_date":null,"staff_release_required":true},
-    {"registration":"MQZ776","source":"image-296.png","start_date":null,"end_date":null,"staff_release_required":true},
-    {"registration":"RLF449","source":"image-296.png","start_date":null,"end_date":"2026-12-31","note":"Multiple maintenance bars; final readable interval is 8–31 December. Earlier intervals are clipped.","staff_release_required":true},
-    {"registration":"JRL440","source":"image-296.png","start_date":"2026-11-06","end_date":"2026-12-10","staff_release_required":true},
-    {"registration":"JQM178","source":"image-296.png","start_date":"2026-11-06","end_date":"2026-12-10","staff_release_required":true},
-    {"registration":"HJS214","source":"image-297.png","start_date":"2026-11-24","end_date":"2026-12-15","staff_release_required":true},
-    {"registration":"PUQ670","source":"image-297.png","start_date":"2026-12-02","end_date":null,"staff_release_required":true},
-    {"registration":"LYP212","source":"image-297.png","start_date":"2026-10-02","end_date":"2027-03-02","staff_release_required":true},
-    {"registration":"HTU809","source":"image-297.png","start_date":"2026-11-24","end_date":"2026-12-10","staff_release_required":true},
-    {"registration":"JZE512","source":"image-297.png","start_date":"2026-10-15","end_date":"2027-01-31","staff_release_required":true},
-    {"registration":"HPZ458","source":"image-297.png","start_date":null,"end_date":null,"staff_release_required":true},
-    {"registration":"FSY65","source":"image-297.png","start_date":"2026-10-14","end_date":"2026-12-16","staff_release_required":true},
-    {"registration":"GRR629","source":"image-297.png","start_date":"2026-08-03","end_date":"2026-12-13","staff_release_required":true},
-    {"registration":"GNG554","source":"image-297.png","start_date":"2026-12-01","end_date":"2026-12-10","staff_release_required":true},
-    {"registration":"LSP935","source":"image-298.png","start_date":"2026-11-22","end_date":"2026-12-31","note":"Mt Wellington vehicle; branch is excluded from interim bookings independently.","staff_release_required":true},
-    {"registration":"HPR455","source":"image-298.png","start_date":"2026-11-29","end_date":"2027-01-03","staff_release_required":true},
-    {"registration":"LKY585","source":"image-298.png","start_date":"2026-11-11","end_date":"2026-12-31","staff_release_required":true},
-    {"registration":"KWZ288","source":"image-298.png","start_date":null,"end_date":null,"note":"Only a clipped maintenance bar is visible at the start of the displayed calendar.","staff_release_required":true},
-    {"registration":"LCJ189","source":"image-298.png","start_date":"2026-11-17","end_date":"2026-12-15","staff_release_required":true},
-    {"registration":"HPT710","source":"image-298.png","start_date":null,"end_date":null,"note":"Only a clipped maintenance bar is visible at the start of the displayed calendar.","staff_release_required":true},
-    {"registration":"KNM379","source":"image-298.png","start_date":null,"end_date":null,"staff_release_required":true},
-    {"registration":"LZQ263","source":"image-299.png","start_date":"2026-11-20","end_date":"2026-12-17","staff_release_required":true},
-    {"registration":"LBW113","source":"image-299.png","start_date":"2026-07-30","end_date":"2027-02-28","staff_release_required":true},
-    {"registration":"F860C","source":"image-299.png","start_date":"2026-11-16","end_date":"2026-12-10","staff_release_required":true}
+    {
+      "registration": "MKE977",
+      "source": "image-295.png",
+      "start_date": "2026-11-08",
+      "end_date": "2026-12-30",
+      "staff_release_required": true
+    },
+    {
+      "registration": "PJD133",
+      "source": "image-295.png",
+      "start_date": null,
+      "end_date": null,
+      "staff_release_required": false,
+      "released_at": "2026-12-03T20:11:00Z",
+      "release_source": "Owner confirmed fixed and available for booking"
+    },
+    {
+      "registration": "JPJ616",
+      "source": "image-295.png",
+      "start_date": null,
+      "end_date": null,
+      "staff_release_required": false,
+      "released_at": "2026-12-03T20:11:00Z",
+      "release_source": "Owner confirmed fixed and available for booking"
+    },
+    {
+      "registration": "MQZ776",
+      "source": "image-296.png",
+      "start_date": null,
+      "end_date": null,
+      "staff_release_required": false,
+      "released_at": "2026-12-03T20:11:00Z",
+      "release_source": "Owner confirmed fixed and available for booking"
+    },
+    {
+      "registration": "RLF449",
+      "source": "image-296.png",
+      "start_date": null,
+      "end_date": "2026-12-31",
+      "note": "Multiple maintenance bars; final readable interval is 8\u201331 December. Earlier intervals are clipped.",
+      "staff_release_required": false,
+      "released_at": "2026-12-03T20:11:00Z",
+      "release_source": "Owner confirmed fixed and available for booking"
+    },
+    {
+      "registration": "JRL440",
+      "source": "image-296.png",
+      "start_date": "2026-11-06",
+      "end_date": "2026-12-10",
+      "staff_release_required": true
+    },
+    {
+      "registration": "JQM178",
+      "source": "image-296.png",
+      "start_date": "2026-11-06",
+      "end_date": "2026-12-10",
+      "staff_release_required": true
+    },
+    {
+      "registration": "HJS214",
+      "source": "image-297.png",
+      "start_date": "2026-11-24",
+      "end_date": "2026-12-15",
+      "staff_release_required": true
+    },
+    {
+      "registration": "PUQ670",
+      "source": "image-297.png",
+      "start_date": "2026-12-02",
+      "end_date": null,
+      "staff_release_required": false,
+      "released_at": "2026-12-03T20:11:00Z",
+      "release_source": "Owner confirmed fixed and available for booking"
+    },
+    {
+      "registration": "LYP212",
+      "source": "image-297.png",
+      "start_date": "2026-10-02",
+      "end_date": "2027-03-02",
+      "staff_release_required": true
+    },
+    {
+      "registration": "HTU809",
+      "source": "image-297.png",
+      "start_date": "2026-11-24",
+      "end_date": "2026-12-10",
+      "staff_release_required": true
+    },
+    {
+      "registration": "JZE512",
+      "source": "image-297.png",
+      "start_date": "2026-10-15",
+      "end_date": "2027-01-31",
+      "staff_release_required": true
+    },
+    {
+      "registration": "HPZ458",
+      "source": "image-297.png",
+      "start_date": null,
+      "end_date": null,
+      "staff_release_required": false,
+      "released_at": "2026-12-03T20:11:00Z",
+      "release_source": "Owner confirmed fixed and available for booking"
+    },
+    {
+      "registration": "FSY65",
+      "source": "image-297.png",
+      "start_date": "2026-10-14",
+      "end_date": "2026-12-16",
+      "staff_release_required": true
+    },
+    {
+      "registration": "GRR629",
+      "source": "image-297.png",
+      "start_date": "2026-08-03",
+      "end_date": "2026-12-13",
+      "staff_release_required": true
+    },
+    {
+      "registration": "GNG554",
+      "source": "image-297.png",
+      "start_date": "2026-12-01",
+      "end_date": "2026-12-10",
+      "staff_release_required": true
+    },
+    {
+      "registration": "LSP935",
+      "source": "image-298.png",
+      "start_date": "2026-11-22",
+      "end_date": "2026-12-31",
+      "note": "Mt Wellington vehicle; branch is excluded from interim bookings independently.",
+      "staff_release_required": true
+    },
+    {
+      "registration": "HPR455",
+      "source": "image-298.png",
+      "start_date": "2026-11-29",
+      "end_date": "2027-01-03",
+      "staff_release_required": true
+    },
+    {
+      "registration": "LKY585",
+      "source": "image-298.png",
+      "start_date": "2026-11-11",
+      "end_date": "2026-12-31",
+      "staff_release_required": true
+    },
+    {
+      "registration": "KWZ288",
+      "source": "image-298.png",
+      "start_date": null,
+      "end_date": null,
+      "note": "Only a clipped maintenance bar is visible at the start of the displayed calendar.",
+      "staff_release_required": false,
+      "released_at": "2026-12-03T20:11:00Z",
+      "release_source": "Owner confirmed fixed and available for booking"
+    },
+    {
+      "registration": "LCJ189",
+      "source": "image-298.png",
+      "start_date": "2026-11-17",
+      "end_date": "2026-12-15",
+      "staff_release_required": true
+    },
+    {
+      "registration": "HPT710",
+      "source": "image-298.png",
+      "start_date": null,
+      "end_date": null,
+      "note": "Only a clipped maintenance bar is visible at the start of the displayed calendar.",
+      "staff_release_required": false,
+      "released_at": "2026-12-03T20:11:00Z",
+      "release_source": "Owner confirmed fixed and available for booking"
+    },
+    {
+      "registration": "KNM379",
+      "source": "image-298.png",
+      "start_date": null,
+      "end_date": null,
+      "staff_release_required": false,
+      "released_at": "2026-12-03T20:11:00Z",
+      "release_source": "Owner confirmed fixed and available for booking"
+    },
+    {
+      "registration": "LZQ263",
+      "source": "image-299.png",
+      "start_date": "2026-11-20",
+      "end_date": "2026-12-17",
+      "staff_release_required": true
+    },
+    {
+      "registration": "LBW113",
+      "source": "image-299.png",
+      "start_date": "2026-07-30",
+      "end_date": "2027-02-28",
+      "staff_release_required": true
+    },
+    {
+      "registration": "F860C",
+      "source": "image-299.png",
+      "start_date": "2026-11-16",
+      "end_date": "2026-12-10",
+      "staff_release_required": true
+    }
   ]
 }
