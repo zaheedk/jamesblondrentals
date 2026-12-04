@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Sarah interim online bookings — 4 December 2026
-- [ ] Route new phone availability, insurance, reservation and verified-payment checks through the interim booking service while retaining existing-booking tools
-- [ ] Email the same branded interim checkout link and update Sarah's live instructions without exposing service-status wording
-- [ ] Test branch/category/date mapping, duplicate prevention, insurance totals, unpaid/paid states and deployed tool responses; no real customer booking or charge
+- [x] Route new phone availability, insurance, reservation and verified-payment checks through the interim booking service while retaining existing-booking tools
+- [x] Email the same branded interim checkout link with reference + request credentials so it opens on the customer's own device; update Sarah's live instructions without service-status wording
+- [x] Verify 49 related tests, live Hamilton availability and insurance, live three-day holiday message, ElevenLabs instruction/knowledge preservation, duplicate prevention and unpaid status; synthetic JB-0535BA911A21 checkout opened in a fresh browser with card/instalments and was cancelled/released without payment
+- [ ] Verify a real paid phone booking and Sarah's confirmation email — blocked: authorised real payment test required; no real money charged
 
 ## Admin RCM vehicle planner — 4 December 2026
 - [x] Build an admin-only vehicle-by-date sheet resembling the supplied RCM planner, grouped by category with vehicle rows, scrollable dates and existing occupancy bars
