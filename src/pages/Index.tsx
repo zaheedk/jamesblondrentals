@@ -56,8 +56,8 @@ const Index = () => {
   return (
     <div>
       <PageSEO
-        title="Low Cost Car, Van & Truck Hire New Zealand"
-        description="Affordable car, van and truck hire in Auckland, Wellington and Christchurch. Book online with James Blond Rentals – no hidden fees, just trusted service."
+        title="Car, Van & Truck Hire and Van Rental New Zealand"
+        description="Affordable car, van and truck hire and van rental in Auckland, Wellington and Christchurch. Book online with James Blond Rentals – no hidden fees, just trusted service."
         canonical="/"
       />
       

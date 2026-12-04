@@ -26,10 +26,10 @@ const localBusiness = {
 const VanHire = () => (
   <SimpleHubPage
     slug="/van-hire"
-    title="Van Hire NZ from $115/day | Cargo & Moving Vans | James Blond"
-    description="Van hire in Auckland, Wellington, Christchurch and Hamilton. Cargo vans from $115/day, jumbo and high-roof vans, crew vans and 12-seaters. Car licence, GST included."
-    h1="Van Hire NZ — Cargo, Moving and Passenger Vans"
-    intro="Van hire from James Blond Rentals at branches in Auckland, Wellington, Christchurch and Hamilton. Choose a 6m³ cargo van, a 9m³ jumbo van, a high-roof van for long loads, a crew van, or a 10–12 seat passenger van. Every cargo van drives on a standard NZ car licence."
+    title="Van Rental & Van Hire NZ from $115/day | James Blond Rentals"
+    description="Van rental and van hire in Auckland, Wellington, Christchurch and Hamilton. Cargo vans from $115/day, jumbo and high-roof vans, crew vans and 12-seaters. Car licence, GST included."
+    h1="Van Rental & Van Hire NZ — Cargo, Moving and Passenger Vans"
+    intro="Van rental and van hire from James Blond Rentals at branches in Auckland, Wellington, Christchurch and Hamilton. Choose a 6m³ cargo van, a 9m³ jumbo van, a high-roof van for long loads, a crew van, or a 10–12 seat passenger van. Every cargo van drives on a standard NZ car licence."
     bullets={[
       'Standard cargo van 6m³ — from $115/day',
       'Jumbo cargo van 9m³ — from $130/day',

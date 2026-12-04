@@ -82,6 +82,12 @@ const Navbar = () => {
                         Cars
                       </Link>
                       <Link 
+                        to="/van-hire" 
+                        className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md"
+                      >
+                        Van Hire &amp; Rental
+                      </Link>
+                      <Link 
                         to="/fleet/vans" 
                         className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md"
                       >
@@ -296,6 +302,9 @@ const Navbar = () => {
                   <div className="pl-4 space-y-2">
                     <Link to="/fleet/cars" className="block text-gray-600 hover:text-primary transition-colors py-1" onClick={() => setIsMobileMenuOpen(false)}>
                       Cars
+                    </Link>
+                    <Link to="/van-hire" className="block text-gray-600 hover:text-primary transition-colors py-1" onClick={() => setIsMobileMenuOpen(false)}>
+                      Van Hire &amp; Rental
                     </Link>
                     <Link to="/fleet/vans" className="block text-gray-600 hover:text-primary transition-colors py-1" onClick={() => setIsMobileMenuOpen(false)}>
                       Vans
