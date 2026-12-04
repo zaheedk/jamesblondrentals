@@ -6,9 +6,9 @@
 import { corsHeaders } from "./cors.ts";
 import { matchingVehicles, normaliseHireDates, oneWayFees, nzDate, perKmCharge, minimumHireRestriction, resolveLocation, sundayClosureError } from "./availability.ts";
 import { callbackSchema } from "./booking-policy.ts";
-import { createPhoneQuote, checkPhoneBooking } from "./phone-booking.ts";
+import { checkInterimAvailability, checkInterimOrLegacyPhoneBooking, createInterimPhoneQuote, getInterimQuoteOptions } from "./interim-phone-booking.ts";
 import { checkBookingByNumber, findBooking } from "./booking-lookup.ts";
-import { getQuoteOptions, reportBreakdown, requestBookingChange, resendBookingLinks } from "./front-desk.ts";
+import { reportBreakdown, requestBookingChange, resendBookingLinks } from "./front-desk.ts";
 import { sendEmail } from "./phone-booking.ts";
 import { RETURN_POLICY, RETURN_POLICY_PROMPT } from "../_shared/voice-return-policy.ts";
 import { driverAgeOptions, resolveDriverAge } from "./driver-age.ts";
@@ -374,19 +374,19 @@ Deno.serve(async (req) => {
         console.info("voice tool get_business_info succeeded");
         return json({ ...BUSINESS_INFO, current_date_nz: nzDate(), timezone: "Pacific/Auckland" });
       case "check_availability":
-        return json(await toolCheckAvailability(params));
+        return json(await checkInterimAvailability(params));
       case "request_callback":
         return json(await toolRequestCallback(params));
       case "create_phone_quote":
-        return json(await createPhoneQuote(params, rcmCall, getStep1));
+        return json(await createInterimPhoneQuote(params));
       case "check_phone_booking":
-        return json(await checkPhoneBooking(params, rcmCall));
+        return json(await checkInterimOrLegacyPhoneBooking(params, rcmCall));
       case "check_booking":
         return json(await checkBookingByNumber(params, rcmCall));
       case "find_booking":
         return json(await findBooking(params, rcmCall));
       case "get_quote_options":
-        return json(await getQuoteOptions(params, rcmCall, getStep1));
+        return json(await getInterimQuoteOptions(params));
       case "resend_booking_links":
         return json(await resendBookingLinks(params, rcmCall, sendEmail));
       case "request_booking_change":

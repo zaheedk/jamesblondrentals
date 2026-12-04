@@ -27,6 +27,7 @@ export const quoteSchema = z.object({
   driver_age_id: z.coerce.number().int().positive(),
   insurance_id: z.coerce.number().int().positive().optional(),
   extra_ids: z.array(z.coerce.number().int().positive()).max(10).optional(),
+  class2_confirmed: z.literal(true).optional(),
   confirmed_details: z.literal(true),
 });
 

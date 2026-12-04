@@ -1,5 +1,10 @@
 # Roadmap
 
+## Sarah interim online bookings — 4 December 2026
+- [ ] Route new phone availability, insurance, reservation and verified-payment checks through the interim booking service while retaining existing-booking tools
+- [ ] Email the same branded interim checkout link and update Sarah's live instructions without exposing service-status wording
+- [ ] Test branch/category/date mapping, duplicate prevention, insurance totals, unpaid/paid states and deployed tool responses; no real customer booking or charge
+
 ## Admin RCM vehicle planner — 4 December 2026
 - [x] Build an admin-only vehicle-by-date sheet resembling the supplied RCM planner, grouped by category with vehicle rows, scrollable dates and existing occupancy bars
 - [x] Let authorised staff add, edit and cancel RCM booking holds against a specific vehicle, branch and date range; overlaps and duplicate submissions rejected server-side; no RCM reservation created or changed

@@ -21,11 +21,12 @@ import VehicleCard from "@/components/vehicles/VehicleCard";
 import { fleetBookingPhoto } from "@/lib/fleet-booking-photos";
 import type { Vehicle, VehicleType } from "@/lib/types";
 import { interimApi, temporaryBranches, dollars, type TemporarySearch, type TemporaryQuote } from "@/lib/interim-booking";
+import { readInterimCheckoutAccess } from "@/lib/interim-checkout-access";
 import InterimCheckout from "@/components/payment/InterimCheckout";
 
 export default function TemporaryBooking(){
   const [params,setParams]=useSearchParams();
-  const [checkout,setCheckout]=useState<{reference:string;requestId:string}|undefined>(()=>{if(!params.get("reference"))return;try{const saved=JSON.parse(sessionStorage.getItem("jb-payment-access")||"null");if(saved?.reference===params.get("reference")&&typeof saved.requestId==="string")return saved;}catch{}return;});
+  const [checkout,setCheckout]=useState<{reference:string;requestId:string}|undefined>(()=>{try{return readInterimCheckoutAccess(params,JSON.parse(sessionStorage.getItem("jb-payment-access")||"null"));}catch{return readInterimCheckoutAccess(params,null);}});
   const initial:TemporarySearch|undefined=params.get("pickup")?{branch:params.get("branch")||"AKL",pickup:params.get("pickup")||"",dropoff:params.get("dropoff")||"",age:Number(params.get("age")||25),group:params.get("group")||"All",promo_code:params.get("promo_code")||""}:undefined;
   const [search,setSearch]=useState<TemporarySearch|undefined>(initial),[results,setResults]=useState<TemporaryQuote[]>([]),[messages,setMessages]=useState<string[]>([]),[loading,setLoading]=useState(false),[error,setError]=useState(""),[selected,setSelected]=useState<TemporaryQuote>(),[insurance,setInsurance]=useState(""),[saving,setSaving]=useState(false),[receipt,setReceipt]=useState<{reference:string;status:string;quote:{estimated_total:number}}>(),[consent,setConsent]=useState(false),[class2,setClass2]=useState(false);
   const [step,setStep]=useState(initial?2:1),[types,setTypes]=useState<string[]>([]),[priceRange,setPriceRange]=useState<number[]>([0,0]);

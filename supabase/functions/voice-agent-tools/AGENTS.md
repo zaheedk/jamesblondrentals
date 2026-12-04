@@ -3,3 +3,4 @@
 - find_booking recovers a booking number from surname + phone via website bookings mirrored in public.bookings, re-checked against live RCM bookinginfo; callers then still pass check_booking, because lost confirmation emails were the commonest handoff.
 - Voice one-way availability reads each offered vehicle's mandatory one-way fee from RCM step3 and returns the total including it, because step2 totals exclude route fees and one-way quotes were understated by $300–$1,600.
 - Voice availability surfaces RCM minimum-hire messages (e.g. holiday 3-day minimums) as minimum_hire_restriction, because those rows otherwise read as sold out.
+- New phone bookings use interim-bookings search/reserve/payment actions with stable category ids and a deterministic JB request UUID; legacy RCM booking lookups remain available, and only an accepted JB reservation with independently verified payment can confirm.
