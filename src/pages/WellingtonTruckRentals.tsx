@@ -23,8 +23,8 @@ const WellingtonTruckRentals = () => {
   return (
     <>
       <Helmet>
-        <title>Truck Hire Wellington | Moving Trucks in Te Aro | James Blond</title>
-        <meta name="description" content="Truck hire in Wellington with pickup at 24 Abel Smith Street, Te Aro. Moving trucks and tail lifts for CBD, Hutt Valley and Porirua moves. Check live availability." />
+        <title>Truck Hire Wellington from $35/hr — Moving Trucks on a Car Licence | James Blond</title>
+        <meta name="description" content="Moving truck hire in Wellington from $35/hr. Trucks up to 18m³ drive on a car licence, tail lifts available. Pickup at 24 Abel Smith St, Te Aro, for CBD, Hutt and Porirua moves." />
         <meta name="keywords" content="truck hire Wellington, truck rental Wellington, moving truck Lower Hutt, truck hire Upper Hutt, truck hire Petone, truck rental Porirua, Kapiti truck hire" />
         <link rel="canonical" href="https://www.jamesblond.co.nz/truck-hire-wellington" />
       </Helmet>

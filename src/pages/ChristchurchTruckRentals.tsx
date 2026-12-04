@@ -21,8 +21,8 @@ const ChristchurchTruckRentals = () => {
   return (
     <>
       <Helmet>
-        <title>Truck Hire Christchurch | Moving Trucks Near You | James Blond</title>
-        <meta name="description" content="Truck hire in Christchurch with collection in Waltham or Harewood. Compare moving trucks and tail lifts for house moves and deliveries. Check your dates online." />
+        <title>Truck Hire Christchurch from $35/hr — Moving &amp; Furniture Trucks | James Blond</title>
+        <meta name="description" content="Moving truck and furniture truck hire in Christchurch from $35/hr. Trucks up to 18m³ drive on a car licence, tail lifts available. Same-day pickup in Waltham or Harewood." />
         <meta name="keywords" content="Christchurch truck rentals, moving trucks Christchurch, furniture truck hire, Christchurch moving, truck hire Canterbury" />
         <link rel="canonical" href="https://www.jamesblond.co.nz/truck-hire-christchurch" />
       </Helmet>

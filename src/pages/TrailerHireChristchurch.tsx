@@ -29,7 +29,7 @@ const localBusiness = {
 const TrailerHireChristchurch = () => (
   <SimpleHubPage
     slug="/trailer-hire-christchurch"
-    title="Trailer Hire Christchurch — Cage, Luggage & Car Transporter Trailers"
+    title="Trailer Hire Christchurch from $65/day — Cage, Luggage & Car Trailers"
     description="Trailer hire in Christchurch from $65/day. Cage, luggage and car-transporter trailers with same-day pickup across Canterbury."
     h1="Trailer Hire Christchurch — Cage, Luggage & Car Transporters"
     intro="From tip runs to Rolleston moves and Mt Hutt gear runs, our Christchurch trailers are WOF'd, registered and ready when you are. Same-day pickup and daily, weekend or weekly rates."

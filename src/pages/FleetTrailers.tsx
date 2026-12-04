@@ -68,9 +68,9 @@ const trailers = [
 
 const FleetTrailers = () => (
   <div className="container mx-auto px-4 py-10">
-    <PageSEO title="Trailer Hire NZ – Cage, Luggage & Car Transporters" description="Rent trailers including cage trailers, luggage trailers and car transporter trailers across Auckland, Wellington and Christchurch." canonical="/fleet/trailers" />
+    <PageSEO title="Trailer Hire NZ from $65/day — Cage, Luggage & Car Transporter Trailers" description="Trailer hire from $65/day in Auckland, Hamilton, Wellington and Christchurch. Cage, luggage and car-transporter trailers, same-day pickup, tow on a standard car licence." canonical="/fleet/trailers" />
     <div className="text-center mb-12">
-      <h1 className="text-3xl font-bold mb-4">Versatile Fleet – Reliable Trailers & Flat Deck Solutions</h1>
+      <h1 className="text-3xl font-bold mb-4">Trailer Hire NZ — Cage, Luggage & Car Transporter Trailers</h1>
       <p className="text-lg text-gray-700">
         Choose from our range of professional trailers for all your hauling needs.
       </p>
