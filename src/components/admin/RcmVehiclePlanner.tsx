@@ -12,8 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { interimApi } from "@/lib/interim-booking";
 import { compareBookingCategories } from "@/lib/booking-category-order";
 import { dayDifference, isoToNzDateTimeLocal, nzDateKey, nzDateTimeToIso, nzTodayKey, shiftDateKey } from "@/lib/nz-date-time";
+import { PLANNER_DAY_COUNT, PLANNER_FUTURE_DAYS, PLANNER_PAST_DAYS, plannerStartKey } from "@/lib/planner-window";
 
-const DAY_COUNT = 14;
 const DAY_WIDTH = 76;
 const VEHICLE_WIDTH = 190;
 const BRANCHES = [
@@ -52,14 +52,14 @@ function occupancyLabel(o: PlannerOccupancy): string {
 export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
   vehicles: PlannerVehicle[]; occupancies: PlannerOccupancy[]; onSaved: () => Promise<void>;
 }) {
-  const [rangeStart, setRangeStart] = useState(nzTodayKey());
+  const [rangeStart, setRangeStart] = useState(() => plannerStartKey(nzTodayKey()));
   const [filter, setFilter] = useState("");
   const [form, setForm] = useState<PlannerForm>(() => emptyForm(nzTodayKey()));
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const days = Array.from({ length: DAY_COUNT }, (_, index) => shiftDateKey(rangeStart, index));
+  const days = Array.from({ length: PLANNER_DAY_COUNT }, (_, index) => shiftDateKey(rangeStart, index));
   const today = nzTodayKey();
-  const gridColumns = `${VEHICLE_WIDTH}px repeat(${DAY_COUNT}, ${DAY_WIDTH}px)`;
+  const gridColumns = `${VEHICLE_WIDTH}px repeat(${PLANNER_DAY_COUNT}, ${DAY_WIDTH}px)`;
 
   const grouped = useMemo(() => {
     const needle = filter.trim().toLowerCase();
@@ -125,13 +125,14 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
   return <section className="space-y-4 border-t pt-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h2 className="text-2xl">RCM vehicle booking sheet</h2><p className="text-sm text-muted-foreground">Block vehicles for bookings already made in RCM. This sheet never creates or edits an RCM reservation.</p></div>
-      <Button onClick={() => { setForm(emptyForm(rangeStart)); setOpen(true); }}><Plus className="mr-2 h-4 w-4" />Add RCM booking</Button>
+      <Button onClick={() => { setForm(emptyForm(today)); setOpen(true); }}><Plus className="mr-2 h-4 w-4" />Add RCM booking</Button>
     </div>
     <div className="flex flex-wrap items-end gap-2">
-      <Button variant="outline" size="icon" aria-label="Previous two weeks" onClick={() => setRangeStart(shiftDateKey(rangeStart, -DAY_COUNT))}><ChevronLeft className="h-4 w-4" /></Button>
-      <Button variant="outline" onClick={() => setRangeStart(today)}>Today</Button>
-      <Button variant="outline" size="icon" aria-label="Next two weeks" onClick={() => setRangeStart(shiftDateKey(rangeStart, DAY_COUNT))}><ChevronRight className="h-4 w-4" /></Button>
+      <Button variant="outline" size="icon" aria-label="Earlier dates" onClick={() => setRangeStart(shiftDateKey(rangeStart, -PLANNER_DAY_COUNT))}><ChevronLeft className="h-4 w-4" /></Button>
+      <Button variant="outline" onClick={() => setRangeStart(plannerStartKey(today))}>Today</Button>
+      <Button variant="outline" size="icon" aria-label="Later dates" onClick={() => setRangeStart(shiftDateKey(rangeStart, PLANNER_DAY_COUNT))}><ChevronRight className="h-4 w-4" /></Button>
       <div><Label htmlFor="planner-start" className="text-xs">Start date</Label><Input id="planner-start" type="date" className="w-40" value={rangeStart} onChange={(e) => e.target.value && setRangeStart(e.target.value)} /></div>
+      <p className="self-center text-xs text-muted-foreground">Past {PLANNER_PAST_DAYS} days · next {PLANNER_FUTURE_DAYS} days</p>
       <Input className="max-w-xs" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter registration, model or category" aria-label="Filter planner vehicles" />
     </div>
     <div className="flex flex-wrap gap-2 text-xs"><Badge>Staff-entered RCM</Badge><Badge variant="secondary">Imported RCM</Badge><Badge variant="outline">Website hold</Badge><span className="self-center text-muted-foreground">Select a staff-entered bar to edit or remove it.</span></div>
@@ -139,7 +140,7 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
       <div className="min-w-max">
         <div className="sticky top-0 z-30 grid border-b bg-muted" style={{ gridTemplateColumns: gridColumns }}>
           <div className="sticky left-0 z-40 border-r bg-muted p-2 text-sm font-medium">Vehicle / registration</div>
-          {days.map((day) => <div key={day} className={`border-r p-2 text-center text-xs ${day === today ? "bg-accent text-accent-foreground" : ""}`}><div>{new Date(`${day}T00:00:00Z`).toLocaleDateString("en-NZ", { weekday: "short", timeZone: "UTC" })}</div><div className="font-medium">{new Date(`${day}T00:00:00Z`).toLocaleDateString("en-NZ", { day: "2-digit", month: "short", timeZone: "UTC" })}</div></div>)}
+          {days.map((day) => <div key={day} className={`border-r p-2 text-center text-xs ${day === today ? "bg-accent text-accent-foreground" : day < today ? "bg-muted/70 text-muted-foreground" : ""}`}><div>{new Date(`${day}T00:00:00Z`).toLocaleDateString("en-NZ", { weekday: "short", timeZone: "UTC" })}</div><div className="font-medium">{new Date(`${day}T00:00:00Z`).toLocaleDateString("en-NZ", { day: "2-digit", month: "short", timeZone: "UTC" })}</div></div>)}
         </div>
         {grouped.map(([category, rows]) => <div key={category}>
           <div className="sticky left-0 z-20 border-y bg-secondary px-3 py-2 text-sm font-semibold text-secondary-foreground">{category} <span className="font-normal">({rows.length})</span></div>
@@ -147,12 +148,12 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
             const bars = occupancies.filter((o) => o.vehicle_id === vehicle.id && o.active).map((o) => {
               const rawStart = dayDifference(nzDateKey(o.starts_at), rangeStart);
               const rawEnd = Math.max(rawStart + 1, dayDifference(nzDateKey(o.ends_at), rangeStart));
-              const start = Math.max(0, rawStart), end = Math.min(DAY_COUNT, rawEnd);
+              const start = Math.max(0, rawStart), end = Math.min(PLANNER_DAY_COUNT, rawEnd);
               return { o, start, end };
-            }).filter((bar) => bar.end > 0 && bar.start < DAY_COUNT && bar.end > bar.start);
+            }).filter((bar) => bar.end > 0 && bar.start < PLANNER_DAY_COUNT && bar.end > bar.start);
             return <div key={vehicle.id} className="relative grid h-11 border-b" style={{ gridTemplateColumns: gridColumns }}>
               <div className="sticky left-0 z-10 flex items-center justify-between gap-2 border-r bg-card px-3 text-xs"><span className="truncate"><strong>{vehicle.registration}</strong> · {vehicle.model || vehicle.category}</span><span className="text-muted-foreground">{vehicle.branch}</span></div>
-              {days.map((day, index) => <button key={day} type="button" aria-label={`Add booking for ${vehicle.registration} on ${day}`} title="Click to add an RCM booking" onClick={() => newAt(vehicle, day)} className={`border-r hover:bg-primary/10 cursor-pointer ${day === today ? "bg-accent/30" : ""}`} style={{ gridColumn: index + 2, gridRow: 1 }} />)}
+              {days.map((day, index) => <button key={day} type="button" aria-label={`Add booking for ${vehicle.registration} on ${day}`} title="Click to add an RCM booking" onClick={() => newAt(vehicle, day)} className={`border-r hover:bg-primary/10 cursor-pointer ${day === today ? "bg-accent/30" : day < today ? "bg-muted/40" : ""}`} style={{ gridColumn: index + 2, gridRow: 1 }} />)}
               {bars.map(({ o, start, end }) => {
                 const label = occupancyLabel(o);
                 const style = { gridColumn: `${start + 2} / ${end + 2}`, gridRow: 1 };
