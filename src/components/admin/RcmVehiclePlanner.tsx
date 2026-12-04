@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Textarea } from "@/components/ui/textarea";
 import { interimApi } from "@/lib/interim-booking";
+import { compareBookingCategories } from "@/lib/booking-category-order";
 import { dayDifference, isoToNzDateTimeLocal, nzDateKey, nzDateTimeToIso, nzTodayKey, shiftDateKey } from "@/lib/nz-date-time";
 
 const DAY_COUNT = 14;
@@ -69,7 +70,7 @@ export default function RcmVehiclePlanner({ vehicles, occupancies, onSaved }: {
       group.push(vehicle);
       groups.set(vehicle.category, group);
     }
-    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
+    return [...groups.entries()].sort(([a], [b]) => compareBookingCategories(a, b));
   }, [vehicles, filter]);
 
   function newAt(vehicle: PlannerVehicle, day: string) {

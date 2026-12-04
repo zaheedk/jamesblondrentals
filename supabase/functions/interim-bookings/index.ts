@@ -5,6 +5,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.0/cors';
 import { notifyStaff, type StaffReservation } from "./staff-email.ts";
 import { paymentAction } from "./payments.ts";
 import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
+import { compareBookingCategories } from "../_shared/booking-category-order.ts";
 // Temporary booking desk staff (need the moderator role) get the whole desk.
 const SHEET_STAFF_EMAILS=["frontdesk@jamesblond.co.nz"];
 
@@ -135,7 +136,7 @@ Deno.serve(async req=>{
       if(!available(v,s,occupancies))continue;
       try {const q=quote(v,s,source);const current=groups.get(v.category);if(current)current.ids.push(v.id);else groups.set(v.category,{quote:q,ids:[v.id]});}catch(e){messages.add(e instanceof Error?e.message:"Staff verification required.");}
     }
-    if(body.action==="search")return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:[...groups.values()].map(g=>({...g.quote,count:g.ids.length})),messages:[...messages],blocked_vehicle_count:vehicles.filter(v=>v.status!=="clear").length});
+    if(body.action==="search")return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:[...groups.values()].map(g=>({...g.quote,count:g.ids.length})).sort((a,b)=>compareBookingCategories(a.category,b.category)),messages:[...messages],blocked_vehicle_count:vehicles.filter(v=>v.status!=="clear").length});
     if(body.action!=="reserve")return respond({error:"Unknown action"},400);
     const selected=groups.get(String(body.category));if(!selected)throw new Error("That category is no longer available; please search again.");
     const name=String(body.name||"").trim(),email=String(body.email||"").trim().toLowerCase(),phone=String(body.phone||"").trim();
