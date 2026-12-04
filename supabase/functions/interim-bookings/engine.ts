@@ -29,7 +29,11 @@ export function validateSearch(s: Search, now = Date.now()) {
   if (!Number.isInteger(s.age) || s.age < 21 || s.age > 99) throw new Error("Drivers must be aged 21–99.");
   if ((s.branch === "WLG" || s.branch === "WLGAP") && [s.pickup,s.dropoff].some(d => new Date(`${d.slice(0,10)}T12:00:00Z`).getUTCDay() === 0)) throw new Error("Wellington branches are closed on Sundays for pickup and return.");
   const closed: Record<string,string> = { "2026-12-06": "6 December 2026", "2026-12-25": "25 December 2026" };
-  for (const d of [s.pickup, s.dropoff]) if (closed[d.slice(0,10)]) throw new Error(`Pickups and returns are not available on ${closed[d.slice(0,10)]}. Please choose another date.`);
+  const closedOpen: Record<string,string[]> = { "2026-12-06": ["HML"] };
+  for (const d of [s.pickup, s.dropoff]) {
+    const day = d.slice(0,10);
+    if (closed[day] && !(closedOpen[day] || []).includes(s.branch)) throw new Error(`Pickups and returns are not available on ${closed[day]}. Please choose another date.`);
+  }
   if ([s.pickup,s.dropoff].some(d => d.slice(11) < "09:00" || d.slice(11) > "16:00")) throw new Error("Online bookings accept 9am–4pm collection and return; please contact us for other times.");
   return { start: a, end: b, days: Math.ceil((b-a)/86400000) };
 }

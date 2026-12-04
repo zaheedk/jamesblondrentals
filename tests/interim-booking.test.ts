@@ -30,11 +30,22 @@ test("unknown and overlapping records never show available",()=>{
   expect(available({...v,status:"blocked"},s,[],now)).toBe(false);
   expect(available(v,s,[{vehicle_id:v.id,starts_at:"2026-12-07T09:00:00+13:00",ends_at:"2026-12-08T12:00:00+13:00",pickup_branch:"AKL",dropoff_branch:"AKL",active:true}],now)).toBe(false);
 });
-test("6 and 25 December 2026 pickups and returns are blocked at every branch",()=>{
+test("6 and 25 December 2026 pickups and returns are blocked, Hamilton excepted on 6 December",()=>{
   for(const branch of BRANCHES) for(const d of ["2026-12-06","2026-12-25"]){
+    const exempt = d==="2026-12-06" && branch.code==="HML";
+    if (exempt) {
+      expect(validateSearch({...s,branch:branch.code,pickup:`${d}T10:00`,dropoff:"2026-12-27T10:00"},now).days).toBe(21);
+      expect(validateSearch({...s,branch:branch.code,pickup:"2026-12-05T10:00",dropoff:`${d}T10:00`},now).days).toBe(1);
+      continue;
+    }
     expect(()=>validateSearch({...s,branch:branch.code,pickup:`${d}T10:00`,dropoff:"2026-12-27T10:00"},now)).toThrow();
     expect(()=>validateSearch({...s,branch:branch.code,pickup:"2026-12-05T10:00",dropoff:`${d}T10:00`},now)).toThrow();
   }
+});
+test("Hamilton remains open on 6 December 2026 while every other branch is closed",()=>{
+  expect(validateSearch({...s,branch:"HML",pickup:"2026-12-06T10:00",dropoff:"2026-12-07T10:00"},now).days).toBe(1);
+  expect(()=>validateSearch({...s,branch:"AKL",pickup:"2026-12-06T10:00",dropoff:"2026-12-07T10:00"},now)).toThrow("6 December 2026");
+  expect(()=>validateSearch({...s,branch:"HML",pickup:"2026-12-25T10:00",dropoff:"2026-12-26T10:00"},now)).toThrow("25 December 2026");
 });
 test("hires spanning closed days remain allowed",()=>{
   for(const branch of BRANCHES.filter(b=>!b.code.startsWith("WLG"))){
