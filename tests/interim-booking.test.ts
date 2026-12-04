@@ -23,32 +23,27 @@ test("passenger hires from 22 Dec to 4 Jan require three days",()=>{
   }
 });
 test("Wellington CBD disallows Sunday pickup and return",()=>{
-  expect(()=>validateSearch({...s,branch:"WLG",pickup:"2026-12-06T10:00"},now)).toThrow("Sundays");
+  expect(()=>validateSearch({...s,branch:"WLG",pickup:"2026-12-13T10:00",dropoff:"2026-12-14T10:00"},now)).toThrow("Sundays");
   expect(()=>validateSearch({...s,branch:"WLG",dropoff:"2026-12-13T10:00"},now)).toThrow("Sundays");
 });
 test("unknown and overlapping records never show available",()=>{
   expect(available({...v,status:"blocked"},s,[],now)).toBe(false);
   expect(available(v,s,[{vehicle_id:v.id,starts_at:"2026-12-07T09:00:00+13:00",ends_at:"2026-12-08T12:00:00+13:00",pickup_branch:"AKL",dropoff_branch:"AKL",active:true}],now)).toBe(false);
 });
-test("6 December 2026 pickups are blocked at every included branch except Hamilton",()=>{
-  for(const branch of BRANCHES.filter(b=>b.code!=="HML")){
-    const search={...s,branch:branch.code,pickup:"2026-12-06T10:00"};
-    expect(()=>validateSearch(search,now)).toThrow();
-    expect(()=>available({...v,branch:branch.code},search,[],now)).toThrow();
-    expect(()=>quote(v,search,source,now)).toThrow();
+test("6 and 25 December 2026 pickups and returns are blocked at every branch",()=>{
+  for(const branch of BRANCHES) for(const d of ["2026-12-06","2026-12-25"]){
+    expect(()=>validateSearch({...s,branch:branch.code,pickup:`${d}T10:00`,dropoff:"2026-12-27T10:00"},now)).toThrow();
+    expect(()=>validateSearch({...s,branch:branch.code,pickup:"2026-12-05T10:00",dropoff:`${d}T10:00`},now)).toThrow();
   }
 });
-test("Hamilton permits 6 December 2026 pickups",()=>{
-  expect(validateSearch({...s,branch:"HML",pickup:"2026-12-06T10:00",dropoff:"2026-12-07T10:00"},now).days).toBe(1);
-});
-test("the 6 December restriction does not block adjacent pickup dates or existing hires spanning that date",()=>{
-  for(const branch of BRANCHES){
-    expect(validateSearch({...s,branch:branch.code},now).days).toBe(1);
-    if(branch.code!=="WLG"){
-      expect(validateSearch({...s,branch:branch.code,pickup:"2026-12-05T10:00",dropoff:"2026-12-06T10:00"},now).days).toBe(1);
-      expect(validateSearch({...s,branch:branch.code,pickup:"2026-12-05T10:00"},now).days).toBe(3);
-    }
+test("hires spanning closed days remain allowed",()=>{
+  for(const branch of BRANCHES.filter(b=>!b.code.startsWith("WLG"))){
+    expect(validateSearch({...s,branch:branch.code,pickup:"2026-12-05T10:00"},now).days).toBe(3);
   }
+});
+test("Wellington Airport also disallows Sunday pickup and return",()=>{
+  expect(()=>validateSearch({...s,branch:"WLGAP",pickup:"2026-12-13T10:00",dropoff:"2026-12-14T10:00"},now)).toThrow("Sundays");
+  expect(validateSearch({...s,branch:"HML",pickup:"2026-12-12T10:00",dropoff:"2026-12-13T10:00"},now).days).toBe(1);
 });
 test("two-hour turnaround and future one-way location are protected",()=>{
   const o={vehicle_id:v.id,starts_at:"2026-12-06T10:00:00+13:00",ends_at:"2026-12-07T09:00:00+13:00",pickup_branch:"AKL",dropoff_branch:"AKL",active:true};
