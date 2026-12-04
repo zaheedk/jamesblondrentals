@@ -51,8 +51,8 @@ const WestAucklandVanHire = () => {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://jamesblondrentals.lovable.app/' },
-      { '@type': 'ListItem', position: 2, name: 'Van Hire', item: 'https://jamesblondrentals.lovable.app/fleet/vans' },
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.jamesblond.co.nz/' },
+      { '@type': 'ListItem', position: 2, name: 'Van Hire', item: 'https://www.jamesblond.co.nz/fleet/vans' },
       { '@type': 'ListItem', position: 3, name: 'West Auckland Van Hire' },
     ],
   };

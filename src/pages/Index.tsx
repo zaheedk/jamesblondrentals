@@ -302,7 +302,7 @@ const Index = () => {
                   { label: 'Truck hire NZ', to: '/truck-hire' },
                   { label: 'Ute hire NZ', to: '/ute-hire' },
                   { label: 'Pickup truck rental', to: '/pickup-truck-rental' },
-                  { label: 'Moving truck rental', to: '/moving-truck-rental' },
+                  { label: 'Moving truck rental', to: '/truck-hire' },
                   { label: 'Tipper truck hire', to: '/tipper-truck-hire' },
                   { label: 'Tautliner hire', to: '/tautliner-hire' },
                 ],

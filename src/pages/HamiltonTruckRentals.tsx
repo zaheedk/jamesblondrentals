@@ -447,7 +447,7 @@ const faqJsonLd = {
           {[
             { to: '/van-hire-hamilton', t: 'Van hire Hamilton', d: 'Cargo vans, jumbo vans and a 12-seat minibus from $95/day.' },
             { to: '/contact-hamilton', t: 'Hamilton branch', d: 'Address, hours, phone and directions to our Hamilton depot.' },
-            { to: '/moving-truck-rental', t: 'Moving truck rental', d: 'Compare every truck size and tail-lift option in our fleet.' },
+            { to: '/truck-hire', t: 'Moving truck rental', d: 'Compare every truck size and tail-lift option in our fleet.' },
           ].map((c) => (
             <Link
               key={c.to}

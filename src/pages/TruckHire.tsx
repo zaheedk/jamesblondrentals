@@ -142,8 +142,8 @@ const TruckHire = () => {
   return (
     <div className="container mx-auto px-4 py-8">
       <PageSEO
-        title="Truck Hire NZ | Moving Truck Hire Near You | James Blond"
-        description="Find truck hire near you in Auckland, Wellington, Christchurch and Hamilton. Compare moving trucks, tail lifts and collection locations. Check live availability."
+        title="Truck Hire NZ from $35/hr — Moving Trucks on a Car Licence | James Blond"
+        description="Moving truck hire near you from $35/hr. 9m³–20m³ trucks with tail lifts, same-day pickup in Auckland, Wellington, Christchurch & Hamilton. Trucks up to 18m³ on a car licence."
         canonical="/truck-hire"
       />
       <JsonLd data={faqLd} />

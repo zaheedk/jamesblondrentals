@@ -17,7 +17,7 @@ const UteHire = ({ variant }: UteHireProps) => {
     ? 'Pickup Truck Rental NZ — Same-Day Ute & Pickup Hire'
     : 'Ute Hire NZ — Single & Double Cab Ute Rental, Same-Day Pickup';
   const title = isPickup
-    ? 'Pickup Truck Rental NZ from $79/day — Same-Day, Towbar Fitted'
+    ? 'Pickup Truck Rental Near Me from $79/day — Hilux Utes, Car Licence'
     : 'Ute Hire from $79/day — Single & Double Cab Utes, Same Day';
   const description = isPickup
     ? 'Pickup truck rental from $79/day with a towbar fitted and 1-tonne deck. Single and double cab Hilux utes for trades, tip runs and weekend projects. Same-day pickup at 9 NZ branches — drive on a car licence, no endorsement.'

@@ -1,6 +1,11 @@
 {
   "redirects": [
     {
+      "source": "/moving-truck-rental",
+      "destination": "/truck-hire",
+      "statusCode": 301
+    },
+    {
       "source": "/car-hire-wellington",
       "destination": "/car-rental-wellington-new-zealand",
       "statusCode": 301

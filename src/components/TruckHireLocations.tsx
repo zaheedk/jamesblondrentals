@@ -36,7 +36,7 @@ export default function TruckHireLocations({ city }: { city?: string }) {
         <Link className="text-primary underline" to="/truck-hire-wellington">Truck hire Wellington</Link>
         <Link className="text-primary underline" to="/truck-hire-christchurch">Truck hire Christchurch</Link>
         <Link className="text-primary underline" to="/truck-hire-hamilton">Truck hire Hamilton</Link>
-        <Link className="text-primary underline" to="/moving-truck-rental">Moving truck hire near you</Link>
+        <Link className="text-primary underline" to="/truck-hire">Moving truck hire near you</Link>
         <Link className="text-primary underline" to="/price-guide">Truck hire price guide</Link>
         <Link className="text-primary underline" to="/moving-cost-calculator">Moving size &amp; cost calculator</Link>
       </nav>

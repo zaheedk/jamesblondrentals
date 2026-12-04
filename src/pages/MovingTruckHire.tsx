@@ -30,7 +30,7 @@ import familyUnpacking from "@/assets/family-unpacking-moving-truck.jpg";
  * Path: /moving-truck-hire-auckland
  */
 const MovingTruckHire = () => {
-  const canonical = "https://jamesblondrentals.lovable.app/moving-truck-hire-auckland";
+  const canonical = "https://www.jamesblond.co.nz/moving-truck-hire-auckland";
 
   const trucks = [
     {
