@@ -1,127 +1,104 @@
-import { shouldTryAgentFallback } from "./agent-fallback.ts";
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { shouldTryAgentFallback } from './agent-fallback.ts';
+import { accessForMethod, ownsBooking, parseProxyBody } from './access-policy.ts';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-const RCM_API_BASE = "https://apis.rentalcarmanager.com/booking/v3.2";
-const RCM_AGENT_API_BASE = "https://apis.rentalcarmanager.com/agent/booking/v3.2/";
+const RCM_API_BASE = 'https://apis.rentalcarmanager.com/booking/v3.2';
+const RCM_AGENT_API_BASE = 'https://apis.rentalcarmanager.com/agent/booking/v3.2/';
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+});
+const fail = (error: string, status: number) => json({ status: 'ERR', error }, status);
 
 async function hmacHex(secret: string, body: string): Promise<string> {
   const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(body));
-  return Array.from(new Uint8Array(signature))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("")
-    .toUpperCase();
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(body));
+  return Array.from(new Uint8Array(signature)).map(byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
-
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return fail('POST required', 405);
   try {
-    const { method: rcmMethod, apiKey, signature, body } = await req.json();
+    const raw = await req.text();
+    if (raw.length > 32768) return fail('Request too large', 413);
+    let input: unknown;
+    try { input = JSON.parse(raw); } catch { return fail('Invalid JSON', 400); }
+    let body = parseProxyBody(input);
+    if (!body) return fail('Invalid request; browser credentials are not accepted', 400);
+    const method = String(body.method);
+    const access = accessForMethod(method);
+    if (access === 'denied') return fail('Operation not permitted', 403);
+    // Public RCM operations accept scalar parameters only, never embedded commands.
+    if (Object.values(body).some(value => value !== null && !['string', 'number', 'boolean'].includes(typeof value))) return fail('Invalid parameters', 400);
+    if (method === 'step1' || method === 'officetimes') body = { method };
 
-    if (!apiKey || !signature || !body) {
-      return new Response(
-        JSON.stringify({ status: "error", error: "Missing required parameters" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const rcmUrl = `${RCM_API_BASE}?apikey=${apiKey}`;
-    
-    console.log(`Proxying RCM API request: ${rcmMethod || "unknown"} to ${rcmUrl}`);
-
-    // Retry on RCM rate limits (429) with backoff so concurrent site traffic
-    // doesn't surface as errors to users.
-    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    let rcmResponse: Response | null = null;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      rcmResponse = await fetch(rcmUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-          "signature": signature,
-        },
-        body: JSON.stringify(body),
-      });
-      if (rcmResponse.status !== 429) break;
-      // RCM says "Try again in N seconds"; honour it, plus jitter for concurrent callers.
-      const hinted = Number((await rcmResponse.clone().text()).match(/in (\d+) second/)?.[1]);
-      const base = Number.isFinite(hinted) && hinted > 0 ? hinted * 1000 : 2000 * Math.pow(2, attempt);
-      const wait = Math.min(base, 8000) + Math.random() * 500;
-      console.log(`RCM 429 rate limit, retrying in ${wait}ms (attempt ${attempt + 1})`);
-      await sleep(wait);
-    }
-    if (!rcmResponse) throw new Error("RCM request failed");
-
-    const contentType = rcmResponse.headers.get("content-type") || "";
-    const data = await rcmResponse.text();
-
-    if (shouldTryAgentFallback(body?.method || rcmMethod || "", rcmResponse.status, contentType, data)) {
-      // Use dedicated website agent credentials when supplied. RCM also allows
-      // the existing website credentials to be tested against the agent service.
-      const agentKey = Deno.env.get("RCM_AGENT_API_KEY") || Deno.env.get("RCM_API_KEY");
-      const agentSecret = Deno.env.get("RCM_AGENT_SHARED_SECRET") || Deno.env.get("RCM_API_SECRET");
-      if (agentKey && agentSecret) {
-        try {
-          const agentBody = JSON.stringify(body);
-          const agentResponse = await fetch(`${RCM_AGENT_API_BASE}?apikey=${encodeURIComponent(agentKey.trim())}`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Accept": "application/json",
-              "signature": await hmacHex(agentSecret.trim(), agentBody),
-            },
-            body: agentBody,
-            signal: AbortSignal.timeout(25_000),
-          });
-          const agentData = await agentResponse.text();
-          let agentJson: { status?: string } | null = null;
-          try { agentJson = JSON.parse(agentData); } catch { /* handled below */ }
-          if (agentResponse.ok && agentJson && agentJson.status !== "ERR") {
-            console.log(`RCM agent fallback succeeded for ${body?.method || rcmMethod || "unknown"}`);
-            return new Response(agentData, {
-              status: agentResponse.status,
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            });
-          }
-          console.warn(`RCM agent fallback unavailable for ${body?.method || rcmMethod || "unknown"}: HTTP ${agentResponse.status}`);
-        } catch (agentError) {
-          console.warn("RCM agent fallback request failed:", agentError instanceof Error ? agentError.message : String(agentError));
+    let verifiedEmail: string | null = null;
+    let isAdmin = false;
+    if (access === 'customer') {
+      const authorization = req.headers.get('Authorization');
+      if (!authorization?.startsWith('Bearer ')) return fail('Please sign in to view your booking', 401);
+      const url = Deno.env.get('SUPABASE_URL');
+      const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+      if (!url || !serviceKey) return fail('Service not configured', 503);
+      const admin = createClient(url, serviceKey);
+      const { data, error } = await admin.auth.getUser(authorization.slice(7));
+      const user = data.user;
+      if (error || !user) return fail('Please sign in to view your booking', 401);
+      const { data: role } = await admin.from('user_roles').select('role').eq('user_id', user.id).eq('role', 'admin').maybeSingle();
+      isAdmin = role?.role === 'admin';
+      verifiedEmail = user.email_confirmed_at && user.email ? user.email.trim().toLowerCase() : null;
+      if (method === 'findbooking') {
+        if (!verifiedEmail) return fail('Verified email required', 403);
+        // Never allow a signed-in user to search another email or add RCM filters.
+        body = { method, email: verifiedEmail };
+      } else {
+        const ref = typeof body.reservationref === 'string' ? body.reservationref.trim() : '';
+        const number = typeof body.reservationno === 'string' || typeof body.reservationno === 'number' ? String(body.reservationno).trim() : '';
+        if ((!ref && !number) || ref.length > 100 || number.length > 30 || (ref && number)) return fail('Invalid booking reference', 400);
+        if (!isAdmin) {
+          const columns = 'user_id,customer_email,reservation_reference';
+          let query = admin.from('bookings').select(columns);
+          query = ref ? query.eq('reservation_reference', ref) : query.eq('booking_reference', number);
+          const { data: bookings, error: lookupError } = await query.limit(50);
+          if (lookupError || !bookings?.some(booking => ownsBooking(booking, { id: user.id, email: user.email, emailConfirmed: Boolean(user.email_confirmed_at) }))) return fail('Booking access denied', 403);
+          // A live email check below also prevents a forged local booking granting access.
+          if (!verifiedEmail) return fail('Verified email required', 403);
         }
+        body = ref ? { method, reservationref: ref } : { method, reservationno: number };
       }
     }
-    
-    if (contentType.includes("text/html")) {
-      console.error("RCM API returned HTML instead of JSON");
-      return new Response(
-        JSON.stringify({ status: "error", error: "RCM API returned unexpected HTML response" }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    
-    return new Response(data, {
-      status: rcmResponse.status,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+
+    const apiKey = Deno.env.get('RCM_API_KEY');
+    const apiSecret = Deno.env.get('RCM_API_SECRET');
+    if (!apiKey || !apiSecret) return fail('Booking service not configured', 503);
+    const requestBody = JSON.stringify(body);
+    const call = async (base: string, key: string, secret: string) => fetch(`${base}?apikey=${encodeURIComponent(key.trim())}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', signature: await hmacHex(secret.trim(), requestBody) },
+      body: requestBody, signal: AbortSignal.timeout(25000),
     });
-  } catch (error) {
-    console.error("RCM proxy error:", error);
-    return new Response(
-      JSON.stringify({ status: "error", error: error instanceof Error ? error.message : String(error) }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    let response = await call(RCM_API_BASE, apiKey, apiSecret);
+    let text = await response.text();
+    if (shouldTryAgentFallback(method, response.status, response.headers.get('content-type') || '', text)) {
+      const agentKey = Deno.env.get('RCM_AGENT_API_KEY') || apiKey;
+      const agentSecret = Deno.env.get('RCM_AGENT_SHARED_SECRET') || apiSecret;
+      try {
+        const fallback = await call(RCM_AGENT_API_BASE, agentKey, agentSecret);
+        const fallbackText = await fallback.text();
+        if (fallback.ok) { response = fallback; text = fallbackText; }
+      } catch { /* Return the original safe service error. */ }
+    }
+    if (!response.ok) return fail('Booking service temporarily unavailable', response.status === 429 ? 429 : 502);
+    let result: any;
+    try { result = JSON.parse(text); } catch { return fail('Invalid booking service response', 502); }
+    if (method === 'bookinginfo' && !isAdmin && result.status === 'OK') {
+      const customers = result.results?.customerinfo;
+      if (!Array.isArray(customers) || customers.length !== 1 || typeof customers[0]?.email !== 'string' || customers[0].email.trim().toLowerCase() !== verifiedEmail) return fail('Booking access denied', 403);
+    }
+    return json(result);
+  } catch {
+    // Never log request payloads, signed URLs, credentials or upstream errors.
+    return fail('Booking service request failed', 502);
   }
 });

@@ -1,5 +1,5 @@
 
-import { generateSignature } from './rcm-signature';
+import { supabase } from '@/integrations/supabase/client';
 import type { 
   RCMApiConfig,
   RCMVehicle,
@@ -23,11 +23,7 @@ import type {
 const SUPABASE_PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID || "jlwvqbrtdzwrcwelyylv";
 const RCM_PROXY_URL = `https://${SUPABASE_PROJECT_ID}.supabase.co/functions/v1/rcm-proxy`;
 
-const DEFAULT_CONFIG: RCMApiConfig = {
-  apiKey: import.meta.env.VITE_RCM_API_KEY || "TnpLdXphUmVudGFsczQ5M3xKYW1lc0Jsb25kfE56TU1NYzVq",
-  apiSecret: import.meta.env.VITE_RCM_API_SECRET || "tsdavpoP51o6AcLIdorqgtFJ0ullAimg",
-  apiUrl: "https://apis.rentalcarmanager.com/booking/v3.2"
-};
+const DEFAULT_CONFIG: RCMApiConfig = { apiUrl: RCM_PROXY_URL };
 
 class RCMApiClient {
   config: RCMApiConfig;
@@ -52,16 +48,13 @@ class RCMApiClient {
   }
 
   initialize(config: RCMConfigInit): void {
-    if (config.apiKey) this.config.apiKey = config.apiKey;
-    if (config.apiSecret) this.config.apiSecret = config.apiSecret;
-    if (config.apiUrl) this.config.apiUrl = config.apiUrl.replace(/\/$/, '');
+    this.config.apiUrl = RCM_PROXY_URL;
     if (config.useMockData !== undefined) this.useMockData = config.useMockData;
     
     this.initialized = true;
     
     console.log('RCM API initialized with config:', {
       apiUrl: this.config.apiUrl,
-      apiKey: this.config.apiKey ? '******' : undefined,
       useMockData: this.useMockData
     });
   }
@@ -79,7 +72,9 @@ class RCMApiClient {
 
   // Retries transient edge-runtime failures (502/503/504 or dropped
   // connections) so a brief Supabase outage doesn't break the page.
-  private async fetchProxyWithRetry(method: string, requestBody: any, signature: string, maxAttempts = 4): Promise<Response> {
+  private async fetchProxyWithRetry(method: string, requestBody: any, maxAttempts = 4): Promise<Response> {
+    const { data: { session } } = await supabase.auth.getSession();
+    const authorization = session?.access_token;
     let lastError: unknown;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
@@ -87,11 +82,10 @@ class RCMApiClient {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            ...(authorization ? { Authorization: `Bearer ${authorization}` } : {}),
           },
           body: JSON.stringify({
             method: method,
-            apiKey: this.config.apiKey,
-            signature: signature,
             body: requestBody,
           }),
         });
@@ -116,54 +110,6 @@ class RCMApiClient {
       }
     }
     throw lastError instanceof Error ? lastError : new Error('Proxy request failed after retries');
-  }
-
-  private createHeaders(method: string, body?: any): Headers {
-    this.ensureInitialized();
-
-    const timestamp = new Date().toISOString();
-    const requestBody = body ? JSON.stringify(body) : '{}';
-    
-    const signature = generateSignature({
-      method,
-      path: '', 
-      timestamp,
-      apiKey: this.config.apiKey,
-      apiSecret: this.config.apiSecret,
-      body: requestBody
-    });
-
-    const headers = new Headers();
-    headers.append('Content-Type', 'application/json');
-    headers.append('Accept', 'application/json');
-    headers.append('signature', signature); 
-    
-    // Log signature for debugging purposes
-    console.log('Generated signature for API request:', signature.substring(0, 10) + '...');
-    
-    // Store request headers for diagnostic purposes
-    const headerObj: Record<string, string> = {};
-    headers.forEach((value, key) => {
-      headerObj[key] = key === 'signature' ? value.substring(0, 10) + '...' : value;
-    });
-    
-    console.log('Request headers:', headerObj);
-    
-    return headers;
-  }
-
-  private buildApiUrl(): string {
-    const baseUrl = this.config.apiUrl;
-    const apiKey = this.config.apiKey;
-    
-    // Direct API URL format
-    if (baseUrl.includes('apis.rentalcarmanager.com')) {
-      // Direct API URL format
-      return `${baseUrl}?apikey=${apiKey}`;
-    }
-    
-    // Proxy URL format (append API key to path)
-    return `${baseUrl}/${apiKey}?apikey=${apiKey}`;
   }
 
   getLastRequestDetails() {
@@ -219,11 +165,7 @@ class RCMApiClient {
       console.log(`Making RCM API request via proxy for method ${requestMethod}`);
       console.log(`Request time: ${requestStartTime.toISOString()}`);
       
-      const requestBody = { method: requestMethod, ...body };
-      const headers = this.createHeaders(method, requestBody);
-      
-      // Get the signature from generated headers
-      const signature = headers.get('signature') || '';
+      const requestBody = { ...body, method: requestMethod };
       
       // Store request details for diagnostics
       this.lastRequestDetails = {
@@ -237,7 +179,7 @@ class RCMApiClient {
       const fetchStartTime = Date.now();
       // Retry transient edge-runtime failures (502/503/504 or network blips)
       // so a brief Supabase outage doesn't break the page for customers.
-      const response = await this.fetchProxyWithRetry(method, requestBody, signature);
+      const response = await this.fetchProxyWithRetry(method, requestBody);
       const fetchEndTime = Date.now();
       
       console.log(`Fetch completed in ${fetchEndTime - fetchStartTime}ms`);
@@ -258,10 +200,6 @@ class RCMApiClient {
       // Clone response to avoid consuming it
       const responseClone = response.clone();
       const textResponse = await responseClone.text();
-      
-      // Log the first part of the response for debugging
-      console.log('Response preview:', textResponse.substring(0, 200) + 
-                 (textResponse.length > 200 ? '...' : ''));
       
       if (contentType.includes("text/html")) {
         console.error("Received HTML instead of JSON. This likely indicates a proxy configuration issue or CORS problem.");
@@ -295,12 +233,12 @@ class RCMApiClient {
       try {
         // Try to parse as JSON
         const jsonResponse = JSON.parse(textResponse);
-        console.log(`API parsed JSON response (${method} - ${requestMethod}):`, jsonResponse);
+
         
         // Save successful response
         this.lastRequestDetails.response = jsonResponse;
         
-        if (jsonResponse.status === "ERR") {
+        if (!response.ok || jsonResponse.status === "ERR") {
           console.error('API returned error:', jsonResponse.error);
           this.lastRequestDetails.error = jsonResponse.error || 'Unknown API error';
           throw new Error(jsonResponse.error || 'Unknown API error');
@@ -404,12 +342,12 @@ class RCMApiClient {
   }
 
   async createBooking(bookingData: RCMBookingRequest): Promise<RCMBookingResponse> {
-    console.log('Creating booking with data:', bookingData);
+
     return this.request<RCMBookingResponse>('POST', 'booking', bookingData);
   }
 
   async createPaymentSession(paymentData: RCMPaymentRequest): Promise<RCMPaymentResponse> {
-    console.log('Creating payment session with data:', paymentData);
+
     return this.request<RCMPaymentResponse>('POST', 'createdpspayment', paymentData);
   }
 

@@ -196,36 +196,12 @@ export function useApiDiagnostics() {
       };
     }
 
-    // Check API endpoints
-    const apiUrlBase = '/api/rcm/booking/v3.2';
-    const apiKey = 'TnpLdXphUmVudGFsczQ5M3xKYW1lc0Jsb25kfE56TU1NYzVq';
-    
-    const timestamp = new Date().toISOString();
-    const body = JSON.stringify({ method: 'step1' });
-    
-    // Create signature for the request
-    const signature = await import('@/lib/api/rcm-signature')
-      .then(module => module.generateSignature({
-        method: 'POST',
-        path: '', 
-        timestamp,
-        apiKey,
-        apiSecret: 'tsdavpoP51o6AcLIdorqgtFJ0ullAimg',
-        body
-      }));
-    
-    const endpointChecks: EndpointCheck[] = [
-      {
-        url: `${apiUrlBase}/${apiKey}?apikey=${apiKey}`,
-        method: 'POST',
-        body: { method: 'step1' },
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'signature': signature
-        }
-      }
-    ];
+    const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID || 'jlwvqbrtdzwrcwelyylv';
+    const endpointChecks: EndpointCheck[] = [{
+      url: `https://${projectId}.supabase.co/functions/v1/rcm-proxy`,
+      method: 'POST',
+      body: { body: { method: 'step1' } },
+    }];
 
     const checkResults = await Promise.all(endpointChecks.map(check => checkEndpoint(check)));
     const allSuccessful = checkResults.every(result => result.success);

@@ -597,15 +597,11 @@ export interface RCMBookingInfoResponse {
 }
 
 export interface RCMApiConfig {
-  apiKey: string;
-  apiSecret: string;
   apiUrl: string;
 }
 
 export interface RCMConfigInit {
   apiUrl?: string;
-  apiKey?: string;
-  apiSecret?: string;
   useMockData?: boolean;
 }
 

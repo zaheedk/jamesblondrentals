@@ -297,28 +297,11 @@
       "destination": "/api/agent-proxy?__p=$1"
     },
     {
-      "source": "/api/rcm/:path*",
-      "destination": "https://apis.rentalcarmanager.com/:path*"
-    },
-    {
       "source": "/((?!sitemap.xml|robots.txt|google-ads/).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
-    {
-      "source": "/api/rcm/(.*)",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/json"
-        },
-        {
-          "key": "Accept",
-          "value": "application/json"
-        }
-      ]
-    },
     {
       "source": "/sitemap.xml",
       "headers": [

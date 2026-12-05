@@ -24,10 +24,6 @@ export function useRcmApi() {
   
   const initializeApi = useCallback((config: RCMConfigInit) => {
     rcmApi.initialize(config);
-    console.log('API initialized with config:', {
-      ...config,
-      apiSecret: config.apiSecret ? '******' : undefined
-    });
     queryClient.invalidateQueries({ queryKey: ['locations'] });
     queryClient.invalidateQueries({ queryKey: ['vehicleCategories'] });
     return Promise.resolve();

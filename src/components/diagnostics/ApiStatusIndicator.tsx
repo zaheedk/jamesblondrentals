@@ -55,7 +55,7 @@ export function ApiStatusIndicator() {
     // Check if we're using direct API or proxy
     if (rcmApi && rcmApi.config && rcmApi.config.apiUrl) {
       setApiEndpoint(rcmApi.config.apiUrl);
-      setDirectApiToggle(rcmApi.config.apiUrl.includes('apis.rentalcarmanager.com'));
+      setDirectApiToggle(false);
     }
   }, []);
   
@@ -113,16 +113,9 @@ export function ApiStatusIndicator() {
 
   const handleUpdateApiConfig = () => {
     if (rcmApi && rcmApi.initialize) {
-      const newUrl = directApiToggle 
-        ? 'https://apis.rentalcarmanager.com/booking/v3.2'
-        : '/api/rcm/booking/v3.2';
-      
-      rcmApi.initialize({
-        apiUrl: newUrl,
-        apiKey: import.meta.env.VITE_RCM_API_KEY || rcmApi.config.apiKey,
-        apiSecret: import.meta.env.VITE_RCM_API_SECRET || rcmApi.config.apiSecret
-      });
-      
+      const newUrl = rcmApi.config.apiUrl;
+      rcmApi.initialize({ apiUrl: newUrl });
+
       toast.success('API configuration updated', {
         description: `API endpoint set to: ${newUrl}`
       });
@@ -180,15 +173,15 @@ export function ApiStatusIndicator() {
                       type="checkbox"
                       id="direct-api"
                       checked={directApiToggle}
-                      onChange={() => setDirectApiToggle(!directApiToggle)}
+                      disabled
                     />
                     <Label htmlFor="direct-api" className="text-sm cursor-pointer">
-                      Use direct API endpoint (bypasses proxy)
+                      Server-protected connection
                     </Label>
                   </div>
                   
                   <div className="text-xs text-gray-700 mt-2">
-                    <p>Note: In development, you may need to use the direct API endpoint if the proxy is not working correctly.</p>
+                    <p>Credentials are managed securely on the server.</p>
                   </div>
                   
                   <Button onClick={handleUpdateApiConfig} className="w-full">

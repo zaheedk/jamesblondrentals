@@ -1,5 +1,13 @@
 # Roadmap
 
+## RCM security lockdown — 5 December 2026
+- [x] Remove browser credentials/signing and unsecured hosting pass-throughs; sign only server-side; remove historical fallbacks from phone and saved-card functions
+- [x] Permit public browsing only; require verified booking ownership/admin access for customer reads; reject generic booking/payment writes
+- [x] Deploy all three changed functions; nine live rejection checks passed; public RCM read remains upstream-unavailable; current Hamilton search to insurance works with six vehicles and no runtime errors; preview build OK
+- [ ] Rotate previously exposed RCM credentials — blocked: provider must issue replacement credentials
+- [ ] Verify signed-in customer/admin reads against live RCM — blocked: usable session and functioning RCM required
+- [ ] Before restoring RCM, replace generic legacy browser writes and anonymous quote-link access with dedicated validated operations
+
 ## Sarah interim online bookings — 4 December 2026
 - [x] Route new phone availability, insurance, reservation and verified-payment checks through the interim booking service while retaining existing-booking tools
 - [x] Email the same branded interim checkout link with reference + request credentials so it opens on the customer's own device; update Sarah's live instructions without service-status wording

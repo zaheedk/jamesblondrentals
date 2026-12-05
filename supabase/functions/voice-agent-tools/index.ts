@@ -28,9 +28,9 @@ async function sendStaffSms(to: string, message: string): Promise<string> {
 }
 
 const RCM_API_URL = "https://apis.rentalcarmanager.com/booking/v3.2";
-// Same credentials the public website uses (already public in frontend code).
-const RCM_API_KEY = Deno.env.get("RCM_SITE_API_KEY") || "TnpLdXphUmVudGFsczQ5M3xKYW1lc0Jsb25kfE56TU1NYzVq";
-const RCM_API_SECRET = Deno.env.get("RCM_SITE_API_SECRET") || "tsdavpoP51o6AcLIdorqgtFJ0ullAimg";
+// Server-only credentials; never fall back to historical exposed literals.
+const RCM_API_KEY = Deno.env.get("RCM_SITE_API_KEY") || Deno.env.get("RCM_API_KEY") || "";
+const RCM_API_SECRET = Deno.env.get("RCM_SITE_API_SECRET") || Deno.env.get("RCM_API_SECRET") || "";
 
 const CALLBACK_EMAIL = "zaheed@jamesblond.co.nz";
 
@@ -67,6 +67,7 @@ const RETRYABLE = new Set([429, 500, 502, 503, 504, 520, 521, 522, 523, 524]);
 const MAX_ATTEMPTS = 4;
 
 async function rcmCall(method: string, payload: Record<string, unknown>): Promise<any> {
+  if (!RCM_API_KEY || !RCM_API_SECRET) throw new Error("Booking service not configured");
   const body = JSON.stringify({ method, ...payload });
   const signature = await hmacHex(RCM_API_SECRET, body);
   let lastError = "no response";

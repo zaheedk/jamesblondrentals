@@ -10,8 +10,8 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
-const RCM_KEY = Deno.env.get('RCM_API_KEY') || 'TnpLdXphUmVudGFsczQ5M3xKYW1lc0Jsb25kfE56TU1NYzVq'
-const RCM_SECRET = Deno.env.get('RCM_API_SECRET') || 'tsdavpoP51o6AcLIdorqgtFJ0ullAimg'
+const RCM_KEY = Deno.env.get('RCM_API_KEY') || ''
+const RCM_SECRET = Deno.env.get('RCM_API_SECRET') || ''
 const CLOSED = ['returned', 'cancelled', 'canceled', 'completed', 'closed', 'no show']
 
 const json = (body: unknown, status = 200) =>
@@ -40,6 +40,7 @@ function cardLast4(result: Record<string, unknown>) {
 }
 
 async function rcm(body: Record<string, unknown>) {
+  if (!RCM_KEY || !RCM_SECRET) throw new Error("Booking service not configured")
   const s = JSON.stringify(body)
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(RCM_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const sig = Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(s))))
