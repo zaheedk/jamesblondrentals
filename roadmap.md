@@ -1,5 +1,11 @@
 # Roadmap
 
+## Customer-data security audit — 5 December 2026
+- [x] Run quick database and dependency checks; inspect file policies, elevated operations and agreement/photo callers; anonymous read probes returned no private customer rows
+- [x] Confirm public inspection-photo listing, public signed-agreement storage, anonymous elevated payment-update execution using empty references, and agreement saving without an identity check; no real booking or payment changed
+- [ ] Complete deeper code scan — blocked: scan running; review results when delivered
+- [ ] Protect customer files and payment/agreement writes, update compatible dependencies and verify customer/staff isolation — blocked: coordinated protection plan awaits approval; signed-in test sessions and provider credential rotation may be required
+
 ## RCM security lockdown — 5 December 2026
 - [x] Remove browser credentials/signing and unsecured hosting pass-throughs; sign only server-side; remove historical fallbacks from phone and saved-card functions
 - [x] Permit public browsing only; require verified booking ownership/admin access for customer reads; reject generic booking/payment writes
