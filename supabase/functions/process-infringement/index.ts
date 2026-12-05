@@ -1,3 +1,5 @@
+import { privilegedAccess } from "../_shared/privileged-access.ts";
+import { AccessError } from "../_shared/customer-access.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -12,9 +14,10 @@ serve(async (req) => {
   }
 
   try {
+    await privilegedAccess(req);
     const { imageBase64 } = await req.json();
 
-    if (!imageBase64) {
+    if (typeof imageBase64 !== 'string' || imageBase64.length > 16000000 || !/^[A-Za-z0-9+/=]+$/.test(imageBase64)) {
       return new Response(
         JSON.stringify({ error: "No image data provided" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -167,7 +170,7 @@ serve(async (req) => {
     // Extract the tool call result
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
     if (!toolCall) {
-      console.error("No tool call in response:", JSON.stringify(data));
+      console.error("No extraction tool call in response");
       return new Response(
         JSON.stringify({ error: "AI could not extract data from the document" }),
         { status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -175,7 +178,7 @@ serve(async (req) => {
     }
 
     const extracted = JSON.parse(toolCall.function.arguments);
-    console.log("Extracted infringement data:", extracted);
+
 
     return new Response(JSON.stringify({ data: extracted }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -184,7 +187,7 @@ serve(async (req) => {
     console.error("process-infringement error:", e);
     return new Response(
       JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: e instanceof AccessError ? e.status : 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

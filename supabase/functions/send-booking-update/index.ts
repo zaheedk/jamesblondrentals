@@ -1,3 +1,4 @@
+import { customerAccess, authorisedBooking, AccessError } from "../_shared/customer-access.ts";
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {
@@ -30,6 +31,7 @@ Deno.serve(async (req) => {
     });
 
   try {
+    const access = await customerAccess(req);
     // Require a signed-in customer
     const authHeader = req.headers.get('Authorization') || '';
     const token = authHeader.replace('Bearer ', '');
@@ -47,6 +49,7 @@ Deno.serve(async (req) => {
     const message = String(body?.message || '').trim().slice(0, 5000);
     if (!bookingRef) return json({ error: 'bookingRef is required' }, 400);
     if (!message) return json({ error: 'message is required' }, 400);
+    await authorisedBooking(access, bookingRef);
 
     const resendApiKey = Deno.env.get('RESEND_API_KEY');
     if (!resendApiKey) return json({ error: 'Email service not configured' }, 500);
@@ -92,6 +95,6 @@ Deno.serve(async (req) => {
     return json({ success: true });
   } catch (err) {
     console.error('send-booking-update error:', err);
-    return json({ error: 'Unexpected error' }, 500);
+    return json({ error: err instanceof AccessError ? err.message : 'Unexpected error' }, err instanceof AccessError ? err.status : 500);
   }
 });

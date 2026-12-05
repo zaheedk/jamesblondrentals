@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { brandedEmailHtml } from '@/lib/email-template';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -57,21 +56,8 @@ const ContactForm = () => {
     setIsSubmitting(true);
 
     try {
-      const html = brandedEmailHtml('New Contact Form Submission', `
-        <p><strong>Name:</strong> ${values.name}</p>
-        <p><strong>Email:</strong> ${values.email}</p>
-        <p><strong>Phone:</strong> ${values.phone}</p>
-        <p><strong>Message:</strong></p>
-        <p>${values.message}</p>
-      `);
-
       const { error } = await supabase.functions.invoke('send-email-resend', {
-        body: {
-          to: 'info@jamesblond.co.nz',
-          subject: `New Contact Form: ${values.name}`,
-          html,
-          replyTo: values.email,
-        }
+        body: { enquiryType: 'contact', details: { name: values.name, email: values.email, phone: values.phone, message: values.message }, requestId: crypto.randomUUID() },
       });
 
       if (error) {

@@ -12,7 +12,6 @@ import { Check, Mail, Phone, ArrowRight, Truck, Wallet, ShieldCheck, TrendingUp 
 import PageSEO from '@/components/PageSEO';
 import JsonLd from '@/components/JsonLd';
 import { supabase } from '@/integrations/supabase/client';
-import { brandedEmailHtml } from '@/lib/email-template';
 import heroImage from '@/assets/earn-from-your-van-hero.jpg';
 
 const escapeHtml = (value: string) =>
@@ -63,21 +62,8 @@ const RegisterInterestEarn = () => {
   const onSubmit = async (values: FormValues) => {
     setIsSubmitting(true);
     try {
-      const html = brandedEmailHtml('Earn From Your Van or Truck – New Interest', `
-        <p>A vehicle owner has registered their interest.</p>
-        <p><strong>Name:</strong> ${escapeHtml(values.name)}</p>
-        <p><strong>Email:</strong> ${escapeHtml(values.email)}</p>
-        <p><strong>Phone:</strong> ${escapeHtml(values.phone)}</p>
-        <p style="color:#666;font-size:12px;">Submitted via /earn-from-your-van-or-truck on jamesblond.co.nz</p>
-      `);
-
       const { error } = await supabase.functions.invoke('send-email-resend', {
-        body: {
-          to: 'zaheed@jamesblond.co.nz',
-          subject: `Earn From Your Van or Truck: ${values.name}`,
-          html,
-          replyTo: values.email,
-        },
+        body: { enquiryType: 'interest', details: values, requestId: crypto.randomUUID() },
       });
 
       if (error) throw error;

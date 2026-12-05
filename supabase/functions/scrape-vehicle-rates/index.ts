@@ -1,3 +1,5 @@
+import { privilegedAccess } from "../_shared/privileged-access.ts";
+import { AccessError } from "../_shared/customer-access.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -29,6 +31,7 @@ serve(async (req) => {
   }
 
   try {
+    await privilegedAccess(req);
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
@@ -88,7 +91,7 @@ serve(async (req) => {
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500,
+        status: error instanceof AccessError ? error.status : 500,
       }
     );
   }

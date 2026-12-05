@@ -153,34 +153,18 @@ export async function updateBookingPaymentStatus(
 
   const uniqueReferences = [...new Set(referenceCandidates)];
 
-  console.log('Updating booking payment status:', {
-    bookingReference,
-    paymentStatus,
-    bookingStatus,
-    transactionId,
-    references: uniqueReferences,
+  // Browser status is not evidence: the server retrieves the saved provider intent.
+  const { data: verified, error } = await supabase.functions.invoke('airwallex-verify-payment', {
+    body: { bookingReference, ...(transactionId ? { intentId: transactionId } : {}) },
   });
-
-  const { error } = await supabase.rpc(
-    'update_booking_payment_status_by_reference',
-    {
-      _references: uniqueReferences,
-      _payment_status: paymentStatus,
-      _booking_status: bookingStatus,
-      _payment_intent_id: transactionId ?? null,
-      _booking_reference: references?.bookingReference ?? null,
-      _reservation_reference: references?.reservationReference ?? null,
-    }
-  );
 
   if (error) {
     console.error('Error updating booking payment status:', error);
     return null;
   }
 
-  console.log('Booking payment status update request completed successfully');
   return {
-    updated: true,
+    updated: verified?.paymentStatus === 'Approved',
     references: uniqueReferences,
   };
 }

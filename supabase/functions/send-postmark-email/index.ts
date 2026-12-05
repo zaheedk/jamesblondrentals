@@ -1,3 +1,5 @@
+import { privilegedAccess } from "../_shared/privileged-access.ts";
+import { AccessError } from "../_shared/customer-access.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "npm:@supabase/supabase-js@2"
 
@@ -49,6 +51,9 @@ serve(async (req) => {
     return new Response('ok', { headers: corsHeaders })
   }
 
+  try { await privilegedAccess(req) } catch (error) {
+    return new Response(JSON.stringify({ error: 'Office access required' }), { status: error instanceof AccessError ? error.status : 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  }
   const authHeader = req.headers.get("Authorization")
   if (!authHeader?.startsWith("Bearer ")) {
     return new Response(
@@ -84,7 +89,7 @@ serve(async (req) => {
       )
     }
 
-    console.log(`Sending email via Postmark to ${to} with subject: ${subject}`)
+    
 
     const postmarkApiKey = Deno.env.get("POSTMARK_API_KEY")
     if (!postmarkApiKey) {
@@ -93,35 +98,16 @@ serve(async (req) => {
     
     console.log("Using Postmark API key:", postmarkApiKey ? "Present" : "Missing")
 
-    const fetchedRemoteAttachments = remoteAttachments?.length
-      ? await Promise.all(
-          remoteAttachments.map(async (attachment) => {
-            const fileResponse = await fetch(attachment.Url)
-
-            if (!fileResponse.ok) {
-              throw new Error(`Failed to fetch remote attachment: ${attachment.Name}`)
-            }
-
-            const contentType = attachment.ContentType || fileResponse.headers.get("content-type") || "application/octet-stream"
-            const content = arrayBufferToBase64(await fileResponse.arrayBuffer())
-
-            return {
-              Name: attachment.Name,
-              Content: content,
-              ContentType: contentType,
-            }
-          })
-        )
-      : []
-
-    const normalizedAttachments = [...(attachments || []), ...fetchedRemoteAttachments]
+    if (remoteAttachments?.length) throw new AccessError('Remote attachments are not allowed; attach the generated file',400)
+    if ((attachments?.length ?? 0) > 10 || JSON.stringify(attachments ?? []).length > 20000000) throw new AccessError('Attachments are too large',413)
+    const normalizedAttachments = attachments || []
 
     if (normalizedAttachments.length) {
       console.log(`Including ${normalizedAttachments.length} attachment(s)`)
     }
 
     const emailData: Record<string, unknown> = {
-      From: from || "info@jamesblond.co.nz",
+      From: "info@jamesblond.co.nz",
       To: to,
       Subject: subject,
       HtmlBody: html,
@@ -162,7 +148,7 @@ serve(async (req) => {
     }
 
     const result = await response.json()
-    console.log('Email sent successfully via Postmark:', result)
+    console.log('Email accepted by Postmark')
 
     return new Response(
       JSON.stringify({ 
@@ -187,7 +173,7 @@ serve(async (req) => {
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500,
+        status: error instanceof AccessError ? error.status : 500,
       }
     )
   }

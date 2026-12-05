@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import PageSEO from '@/components/PageSEO';
 import { supabase } from "@/integrations/supabase/client";
+import { privatePhotoUrl } from "@/lib/private-booking-photos";
 import { useUserRole } from "@/hooks/use-user-role";
 import { useAuth } from "@/contexts/AuthContext";
 import { Navigate, useNavigate } from "react-router-dom";
@@ -74,12 +75,9 @@ const PhotoGallery = () => {
   const [hasMoreSearchBatches, setHasMoreSearchBatches] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  const getPhotoUrls = (path: string) => {
-    const { data: urlData } = supabase.storage.from("vehicle-photos").getPublicUrl(path);
-    const { data: thumbData } = supabase.storage.from("vehicle-photos").getPublicUrl(path, {
-      transform: { width: 320, height: 320, resize: "cover", quality: 60 },
-    });
-    return { url: urlData.publicUrl, thumbUrl: thumbData.publicUrl };
+  const getPhotoUrls = async (path: string) => {
+    const [url, thumbUrl] = await Promise.all([privatePhotoUrl(path), privatePhotoUrl(path, true)]);
+    return { url, thumbUrl };
   };
 
   const collectFiles = async (folder: string): Promise<PhotoItem[]> => {
@@ -94,7 +92,7 @@ const PhotoGallery = () => {
       for (const file of files) {
         if (file.id) {
           const path = `${folder}/${file.name}`;
-          results.push({ ...getPhotoUrls(path), name: file.name, folder });
+          results.push({ ...await getPhotoUrls(path), name: file.name, folder });
         }
       }
 

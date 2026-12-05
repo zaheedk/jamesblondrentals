@@ -1,3 +1,4 @@
+import { customerAccess, AccessError } from "../_shared/customer-access.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 
 const corsHeaders = {
@@ -14,6 +15,7 @@ serve(async (req) => {
   }
 
   try {
+    const access = await customerAccess(req);
     const CROSS_APP_SECRET = Deno.env.get("CROSS_APP_SECRET");
     if (!CROSS_APP_SECRET) {
       console.error("CROSS_APP_SECRET not configured");
@@ -23,7 +25,13 @@ serve(async (req) => {
       );
     }
 
-    const { email, fullName, regoNumber } = await req.json();
+    const email = access.user.email;
+    if (!email || !access.user.email_confirmed_at) throw new AccessError('Verified account required',403);
+    let result = await access.admin.from('bookings').select('customer_first_name,customer_last_name,vehicle_rego,payment_status,booking_status').eq('user_id',access.user.id).in('payment_status',['paid','deposit_paid']).order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if (!result.data && !result.error) result = await access.admin.from('bookings').select('customer_first_name,customer_last_name,vehicle_rego,payment_status,booking_status').eq('customer_email',email).in('payment_status',['paid','deposit_paid']).order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if (result.error || !result.data || !['confirmed','accepted','hired','returned','completed'].includes(result.data.booking_status ?? '')) throw new AccessError('Verified paid booking required',403);
+    const fullName = [result.data.customer_first_name,result.data.customer_last_name].filter(Boolean).join(' ');
+    const regoNumber = result.data.vehicle_rego;
 
     if (!email) {
       return new Response(
@@ -35,7 +43,7 @@ serve(async (req) => {
     // Generate a random password for the Savo account
     const password = crypto.randomUUID();
 
-    console.log(`Creating Savo account for ${email} with rego ${regoNumber || "none"}`);
+
 
     const response = await fetch(
       `${SAVO_SUPABASE_URL}/functions/v1/create-external-user`,
@@ -64,7 +72,7 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Savo account created/synced for ${email}. Login URL generated.`);
+
 
     // Return the login_url so the frontend can store/display it
     return new Response(
@@ -79,8 +87,8 @@ serve(async (req) => {
   } catch (error) {
     console.error("Error in sync-to-savo:", error);
     return new Response(
-      JSON.stringify({ error: "Internal server error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: error instanceof AccessError ? error.message : "Internal server error" }),
+      { status: error instanceof AccessError ? error.status : 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

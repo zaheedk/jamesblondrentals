@@ -1,3 +1,4 @@
+import { bookingOwner } from "../_shared/customer-access-policy.ts";
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3.23.8';
 
@@ -131,8 +132,9 @@ Deno.serve(async (req) => {
 
   try {
     const token = (req.headers.get('Authorization') || '').replace('Bearer ', '');
-    const url = Deno.env.get('SUPABASE_URL')!;
-    const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const url = Deno.env.get('SUPABASE_URL'), serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!url || !serviceKey) return json({ error: 'Profile service unavailable' },503);
+    const admin = createClient(url, serviceKey);
     const { data: userData, error: authErr } = await admin.auth.getUser(token);
     if (authErr || !userData.user) return json({ error: 'Not signed in' }, 401);
     const user = userData.user;
@@ -147,11 +149,11 @@ Deno.serve(async (req) => {
 
     // Open bookings belonging to this customer
     const today = new Date(Date.now() + 13 * 3600e3).toISOString().slice(0, 10);
-    const email = (user.email || '').toLowerCase();
+    const email = (user.email || '').toLowerCase().replace(/[\\%_]/g, '\\$&');
     const { data: bookings, error: bErr } = await admin
       .from('bookings')
       .select('id, reservation_reference, dropoff_date')
-      .or(`user_id.eq.${user.id},customer_email.ilike.${email}`)
+      .or(user.email_confirmed_at ? `user_id.eq.${user.id},customer_email.ilike."${email}"` : `user_id.eq.${user.id}`)
       .not('reservation_reference', 'is', null)
       .gte('dropoff_date', today);
     if (bErr) throw bErr;
@@ -188,6 +190,7 @@ Deno.serve(async (req) => {
       const label = b?.reservationno ? String(b.reservationno) : ref;
       if (!b) { failed.push({ booking: label, error: 'Booking not found in RCM' }); continue; }
       if (b.isclosed || CLOSED.includes(String(b.reservationstatus || '').toLowerCase())) { skipped.push(label); continue; }
+      if (!bookingOwner({ customer_email: info?.customerinfo?.[0]?.email }, { id: user.id, email: user.email, emailConfirmed: Boolean(user.email_confirmed_at) })) { failed.push({ booking: label, error: 'Live booking ownership could not be verified' }); continue; }
 
       try {
         if (action === 'profile') {
@@ -196,7 +199,7 @@ Deno.serve(async (req) => {
           const ins = fees.find((f: any) => f.isinsurancefee)?.extrafeeid ?? 0;
           const opt = fees.filter((f: any) => f.isoptionalfee && !f.isinsurancefee).map((f: any) => `${f.extrafeeid}:${f.qty}`).join(',');
           const tr = ({ auto: 1, manual: 2 } as Record<string, number>)[String(b.transmission || '').toLowerCase()] ?? 0;
-          const data = b64(`${customerData(profile!, existing, true)}|${opt}||${Date.now()}`);
+          const data = b64(`${customerData(profile ?? {}, existing, true)}|${opt}||${Date.now()}`);
           await rcmGet(`/booking/v3.1/${RCM_KEY}/editbooking/${b.reservationref}/${b.pickuplocationid}/2/${ins}/${b.kmcharges_id || 0}/${tr}/0/?${data}`);
         } else {
           const existing = (info.extradrivers || []) as any[];

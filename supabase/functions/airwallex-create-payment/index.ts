@@ -1,6 +1,6 @@
 // Creates an Airwallex payment intent and returns a hosted-checkout URL.
 // Used for the Klarna (buy now, pay later) option at James Blond checkout.
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { customerAccess, authorisedBooking, AccessError } from '../_shared/customer-access.ts'
 import {
   airwallexRequest,
   corsHeaders,
@@ -29,6 +29,10 @@ Deno.serve(async (req) => {
     return json({ error: 'Method not allowed' }, 405)
   }
 
+  let access: Awaited<ReturnType<typeof customerAccess>>;
+  try { access = await customerAccess(req) } catch (error) {
+    return json({ error: error instanceof Error ? error.message : 'Please sign in' }, error instanceof AccessError ? error.status : 503);
+  }
   let body: Record<string, unknown>
   try {
     body = await req.json()
@@ -74,9 +78,15 @@ Deno.serve(async (req) => {
   const vehicleName = str(body.vehicleName, 160).trim()
 
   try {
+    const booking = await authorisedBooking(access, reservationRef)
+    const total = Number(booking.total_amount)
+    if (!Number.isFinite(total) || total <= 0 || total > MAX_AMOUNT || currency !== 'NZD' || ![total, Math.min(50,total)].includes(amount)) throw new AccessError('Payment amount needs staff review',409)
+    if (booking.payment_status === 'paid' || booking.date_closed || ['closed','returned','completed','cancelled'].includes(booking.booking_status ?? '')) throw new AccessError('This booking cannot accept a new payment',409)
+    const canonicalRef = booking.reservation_reference || booking.booking_reference
+    if (!canonicalRef) throw new AccessError('Booking needs staff review',409)
     const { checkoutBase } = getAirwallexEnv()
-    const requestId = crypto.randomUUID()
-    const merchantOrderId = `${reservationRef}-${Date.now()}`.slice(0, 64)
+    const requestId = `legacy-${booking.id}-${amount === total ? 'full' : 'deposit'}`
+    const merchantOrderId = requestId
 
     const intent = await airwallexRequest<IntentResponse>(
       'POST',
@@ -89,7 +99,7 @@ Deno.serve(async (req) => {
         descriptor: 'James Blond Rentals',
         return_url: returnUrl.toString(),
         metadata: {
-          reservation_ref: reservationRef,
+          reservation_ref: canonicalRef,
           payment_method: paymentMethod,
           vehicle: vehicleName,
         },
@@ -109,9 +119,9 @@ Deno.serve(async (req) => {
         ...(customerEmail
           ? {
               customer: {
-                email: customerEmail,
-                first_name: customerFirstName || undefined,
-                last_name: customerLastName || undefined,
+                email: booking.customer_email,
+                first_name: booking.customer_first_name || undefined,
+                last_name: booking.customer_last_name || undefined,
                 merchant_customer_id: reservationRef,
               },
             }
@@ -120,26 +130,24 @@ Deno.serve(async (req) => {
     )
 
     // Record the attempt so the webhook and staff have an audit trail.
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')
-    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-    if (supabaseUrl && serviceKey) {
-      const admin = createClient(supabaseUrl, serviceKey)
+    {
+      const admin = access.admin
       const { error: insertError } = await admin.from('payment_transactions').upsert(
         {
           provider: 'airwallex',
           provider_intent_id: intent.id,
           provider_payment_method: paymentMethod,
-          reservation_reference: reservationRef,
+          reservation_reference: canonicalRef,
           amount: Number(amount.toFixed(2)),
           currency,
           status: 'pending',
-          customer_email: customerEmail || null,
+          customer_email: booking.customer_email || null,
           raw_payload: { merchant_order_id: merchantOrderId, request_id: requestId },
         },
-        { onConflict: 'provider,provider_intent_id' },
+        { onConflict: 'provider,provider_intent_id', ignoreDuplicates: true },
       )
       if (insertError) {
-        console.error('Failed to log payment transaction:', insertError)
+        throw new AccessError('Payment record unavailable; contact staff before retrying', 503)
       }
     }
 
@@ -175,8 +183,8 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error('Airwallex create payment failed:', error)
     return json(
-      { error: error instanceof Error ? error.message : 'Failed to create Airwallex payment' },
-      502,
+      { error: error instanceof AccessError ? error.message : 'Failed to create Airwallex payment' },
+      error instanceof AccessError ? error.status : 502,
     )
   }
 })

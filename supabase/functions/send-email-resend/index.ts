@@ -1,3 +1,6 @@
+import { privilegedAccess } from "../_shared/privileged-access.ts";
+import { AccessError } from "../_shared/customer-access.ts";
+import { publicEnquiry } from "../_shared/public-enquiry-policy.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 
 const corsHeaders = {
@@ -30,7 +33,11 @@ serve(async (req) => {
   }
 
   try {
-    const { to, subject, html, from, replyTo, attachments }: EmailRequest = await req.json();
+    const raw = await req.json();
+    const enquiry = publicEnquiry(raw);
+    if (!enquiry) await privilegedAccess(req);
+    const { to, subject, html, from, replyTo, attachments }: EmailRequest = enquiry ?? raw;
+    if (typeof to !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || typeof subject !== 'string' || subject.length > 254 || typeof html !== 'string' || html.length > 1000000) throw new AccessError('Invalid email',400);
 
     if (!to || !subject || !html) {
       return new Response(
@@ -40,7 +47,7 @@ serve(async (req) => {
     }
 
     const emailPayload: Record<string, unknown> = {
-      from: from || "James Blond Rentals <info@jamesblond.co.nz>",
+      from: "James Blond Rentals <info@jamesblond.co.nz>",
       to: [to],
       subject,
       html,
@@ -59,6 +66,7 @@ serve(async (req) => {
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${RESEND_API_KEY}`,
+        ...(enquiry ? { "Idempotency-Key": `enquiry-${enquiry.requestId}` } : {}),
       },
       body: JSON.stringify(emailPayload),
     });
@@ -80,8 +88,8 @@ serve(async (req) => {
   } catch (error) {
     console.error("Error sending email:", error);
     return new Response(
-      JSON.stringify({ error: "Internal server error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: error instanceof AccessError ? error.message : "Internal server error" }),
+      { status: error instanceof AccessError ? error.status : 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

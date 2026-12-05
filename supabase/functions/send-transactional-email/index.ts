@@ -1,3 +1,5 @@
+import { privilegedAccess } from "../_shared/privileged-access.ts";
+import { AccessError } from "../_shared/customer-access.ts";
 import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts'
@@ -16,6 +18,9 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
+  try { await privilegedAccess(req) } catch (error) {
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Access denied' }), { status: error instanceof AccessError ? error.status : 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  }
   const resendApiKey = Deno.env.get('RESEND_API_KEY')
   if (!resendApiKey) {
     console.error('RESEND_API_KEY not configured')
@@ -109,7 +114,6 @@ Deno.serve(async (req) => {
 
   console.log('Email sent via Resend', {
     templateName,
-    recipient: effectiveRecipient,
     emailId: resendData.id,
   })
 

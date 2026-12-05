@@ -17,5 +17,5 @@ export const uploadVehiclePhoto = async (filePath: string, file: File) => {
     throw new Error(data.error);
   }
 
-  return data as { path: string; publicUrl: string };
+  return data as { path: string; signedUrl: string };
 };

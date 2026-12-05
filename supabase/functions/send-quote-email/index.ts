@@ -1,3 +1,4 @@
+import { customerAccess, authorisedBooking, AccessError } from "../_shared/customer-access.ts";
 import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts'
@@ -25,6 +26,8 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
+  let access: Awaited<ReturnType<typeof customerAccess>>;
+  try { access = await customerAccess(req) } catch (error) { return json({ error: 'Please sign in' }, error instanceof AccessError ? error.status : 503) }
   const resendApiKey = Deno.env.get('RESEND_API_KEY')
   if (!resendApiKey) {
     console.error('RESEND_API_KEY not configured')
@@ -38,31 +41,20 @@ Deno.serve(async (req) => {
     return json({ error: 'Invalid JSON in request body' }, 400)
   }
 
-  const recipientEmail = str(body.recipientEmail, 320).trim()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
-    return json({ error: 'A valid recipientEmail is required' }, 400)
-  }
-
-  const reservationRef = str(body.reservationRef, 64).trim()
-  if (!reservationRef) {
-    return json({ error: 'reservationRef is required' }, 400)
-  }
-
-  const siteUrl = 'https://www.jamesblond.co.nz'
+  let booking;
+  try { booking = await authorisedBooking(access, str(body.reservationRef, 120).trim()) }
+  catch(error) { return json({ error: 'Booking access denied' }, error instanceof AccessError ? error.status : 503) }
+  const recipientEmail = booking.customer_email;
+  if (!recipientEmail) return json({ error: 'Booking has no email' },409);
+  const reservationRef = booking.reservation_reference || booking.booking_reference;
+  const siteUrl = 'https://www.jamesblond.co.nz';
   const templateData = {
-    customerName: str(body.customerName, 120),
-    reservationRef,
-    reservationNo: str(body.reservationNo, 64),
-    vehicleName: str(body.vehicleName, 160),
-    pickupDate: str(body.pickupDate, 40),
-    pickupTime: str(body.pickupTime, 20),
-    dropoffDate: str(body.dropoffDate, 40),
-    dropoffTime: str(body.dropoffTime, 20),
-    pickupLocation: str(body.pickupLocation, 160),
-    dropoffLocation: str(body.dropoffLocation, 160),
-    totalCost: str(body.totalCost, 40),
-    completeUrl: `${siteUrl}/complete-booking/${encodeURIComponent(reservationRef)}`,
-  }
+    customerName: [booking.customer_first_name,booking.customer_last_name].filter(Boolean).join(' '),
+    reservationRef, reservationNo: booking.booking_reference || '', vehicleName: booking.vehicle_name || '',
+    pickupDate: booking.pickup_date, pickupTime: booking.pickup_time, dropoffDate: booking.dropoff_date, dropoffTime: booking.dropoff_time,
+    pickupLocation: booking.pickup_location_name || '', dropoffLocation: booking.dropoff_location_name || '',
+    totalCost: String(booking.total_amount ?? ''), completeUrl: `${siteUrl}/complete-booking/${encodeURIComponent(reservationRef || '')}`,
+  };
 
   const template = TEMPLATES[TEMPLATE_NAME]
   const html = await renderAsync(React.createElement(template.component, templateData))

@@ -15,6 +15,7 @@ import { Camera, Upload, X, Loader2, ImageIcon, RefreshCw, WifiOff, AlertTriangl
 import VehicleCamera from "@/components/VehicleCamera";
 import { addTimestampToPhoto, normalizeImageFile } from "@/lib/vehicle-photo-utils";
 import { uploadVehiclePhoto } from "@/lib/upload-vehicle-photo";
+import { privatePhotoUrl } from "@/lib/private-booking-photos";
 import { upsertPhotoBatch } from "@/lib/photo-batch-index";
 import {
   savePhotoOffline,
@@ -90,8 +91,8 @@ const VehiclePhotos = () => {
       for (const item of items) {
         if (item.id) {
           const path = `${prefix}/${item.name}`;
-          const { data: urlData } = supabase.storage.from("vehicle-photos").getPublicUrl(path);
-          photos.push({ url: urlData.publicUrl, name: item.name });
+          const url = await privatePhotoUrl(path);
+          photos.push({ url, name: item.name });
         } else {
           const { data: subFiles } = await supabase.storage
             .from("vehicle-photos")
@@ -100,8 +101,8 @@ const VehiclePhotos = () => {
             for (const f of subFiles) {
               if (f.id) {
                 const path = `${prefix}/${item.name}/${f.name}`;
-                const { data: urlData } = supabase.storage.from("vehicle-photos").getPublicUrl(path);
-                photos.push({ url: urlData.publicUrl, name: `${item.name}/${f.name}` });
+                const url = await privatePhotoUrl(path);
+                photos.push({ url, name: `${item.name}/${f.name}` });
               }
             }
           }
@@ -170,8 +171,8 @@ const VehiclePhotos = () => {
     const filePath = `${basePath}/${fileName}`;
 
     try {
-      const { publicUrl } = await uploadVehiclePhoto(filePath, stampedFile);
-      return { url: publicUrl, name: fileName };
+      const { signedUrl } = await uploadVehiclePhoto(filePath, stampedFile);
+      return { url: signedUrl, name: fileName };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error("Upload error, saving offline:", error);
@@ -296,9 +297,9 @@ const VehiclePhotos = () => {
             const filePath = `${basePath}/${photo.fileName}`;
 
             try {
-              const { publicUrl } = await uploadVehiclePhoto(filePath, stampedFile);
+              const { signedUrl } = await uploadVehiclePhoto(filePath, stampedFile);
               await removePhoto(photo.id);
-              setUploadedPhotos(prev => [...prev, { url: publicUrl, name: photo.fileName }]);
+              setUploadedPhotos(prev => [...prev, { url: signedUrl, name: photo.fileName }]);
               void upsertPhotoBatch({
                 reservationNo: photo.reservationRef,
                 rego: photo.vehicleRego || "no-rego",

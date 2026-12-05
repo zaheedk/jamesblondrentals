@@ -1,3 +1,5 @@
+import { privilegedAccess } from "../_shared/privileged-access.ts";
+import { AccessError } from "../_shared/customer-access.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.0";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
@@ -67,6 +69,7 @@ serve(async (req) => {
   }
 
   try {
+    await privilegedAccess(req);
     const parsed = z.object({ email: z.string().trim().email().max(254), firstName: z.string().max(100).optional(), lastName: z.string().max(100).optional() }).strict().safeParse(await req.json());
     if (!parsed.success) {
       return new Response(
@@ -110,6 +113,9 @@ serve(async (req) => {
         .from("bookings")
         .update({ user_id: userId })
         .is("user_id", null)
+        .is("date_closed", null)
+        .neq("payment_status", "paid")
+        .not("booking_status", "in", "(returned,completed,closed,cancelled)")
         .ilike("customer_email", emailPattern);
       if (linkError) {
         console.error("Error linking bookings:", linkError);
@@ -223,8 +229,8 @@ serve(async (req) => {
   } catch (error) {
     console.error("Error in create-booking-account:", error);
     return new Response(
-      JSON.stringify({ error: "Internal server error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: error instanceof AccessError ? error.message : "Internal server error" }),
+      { status: error instanceof AccessError ? error.status : 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

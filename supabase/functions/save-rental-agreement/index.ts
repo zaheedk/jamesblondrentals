@@ -1,10 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "npm:@supabase/supabase-js@2"
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-}
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors"
+import { customerAccess, authorisedBooking, AccessError } from '../_shared/customer-access.ts'
 
 type JsonRecord = Record<string, unknown>
 
@@ -25,7 +22,8 @@ const RCM_KEY = Deno.env.get("RCM_API_KEY")
 const RCM_SECRET = Deno.env.get("RCM_API_SECRET")
 
 async function hmacHex(msg: string) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(RCM_SECRET!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
+  if (!RCM_SECRET) throw new Error('Booking service unavailable')
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(RCM_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg))
   return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase()
 }
@@ -66,6 +64,7 @@ serve(async (req) => {
   }
 
   try {
+    const access = await customerAccess(req)
     const supabaseUrl = Deno.env.get("SUPABASE_URL")
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
 
@@ -97,29 +96,44 @@ serve(async (req) => {
       })
     }
 
+    if (hirerSignature.length > 2000000 || asString(signatureData.additional_driver_signature).length > 2000000) {
+      throw new AccessError('Signature is too large', 413)
+    }
+    let existing = null
+    try { existing = await authorisedBooking(access, reservationRef) }
+    catch (error) { if (!(access.staff && error instanceof AccessError && error.status === 404)) throw error }
+    if (existing?.signed_at) {
+      return new Response(JSON.stringify({ success: true, mode: 'already_signed', id: existing.id }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+    if (existing && (existing.date_closed || ['closed','returned','completed','cancelled'].includes(existing.booking_status ?? ''))) {
+      throw new AccessError('Closed agreements cannot be changed', 403)
+    }
+
     const rentalAgreementFields = {
-      booking_data: signatureData.booking_data ?? null,
+      ...(access.staff ? { booking_data: signatureData.booking_data ?? null } : {}),
       hirer_signature: hirerSignature,
       additional_driver_signature: asNullableString(signatureData.additional_driver_signature),
       signed_at: new Date().toISOString(),
-      signed_by_name: asString(signatureData.signed_by_name),
+      signed_by_name: existing ? [existing.customer_first_name, existing.customer_last_name].filter(Boolean).join(' ') : asString(signatureData.signed_by_name),
+      ...(access.staff ? {
       kms_out: asString(signatureData.kms_out),
       kms_in: asString(signatureData.kms_in),
       fuel_out: asString(signatureData.fuel_out),
       fuel_in: asString(signatureData.fuel_in),
       vehicle_rego: asString(signatureData.vehicle_rego),
-      ...(await livePaymentFields(reservationRef)),
+      } : {}),
     }
 
     const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false },
     })
 
-    const { data: updated, error: updateError } = await serviceClient
+    const { data: updated, error: updateError } = existing ? await serviceClient
       .from("bookings")
       .update(rentalAgreementFields)
-      .eq("reservation_reference", reservationRef)
-      .select("id")
+      .eq("id", existing.id)
+      .is('signed_at', null)
+      .select("id") : { data: null, error: null }
 
     if (updateError) {
       throw updateError
@@ -131,6 +145,8 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
     }
+
+    if (!access.staff || existing) throw new AccessError('Agreement needs staff review', 409)
 
     const bookingInsert = {
       ...rentalAgreementFields,
@@ -168,7 +184,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ success: false, error: error instanceof Error ? error.message : "Failed to save rental agreement" }),
       {
-        status: 500,
+        status: error instanceof AccessError ? error.status : 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       },
     )

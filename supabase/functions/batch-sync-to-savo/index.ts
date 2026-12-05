@@ -1,3 +1,5 @@
+import { privilegedAccess } from "../_shared/privileged-access.ts";
+import { AccessError } from "../_shared/customer-access.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
@@ -15,6 +17,7 @@ serve(async (req) => {
   }
 
   try {
+    await privilegedAccess(req, true);
     const CROSS_APP_SECRET = Deno.env.get("CROSS_APP_SECRET");
     if (!CROSS_APP_SECRET) {
       return new Response(
@@ -28,6 +31,7 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const { limit = 50, offset = 0 } = await req.json().catch(() => ({}));
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 100000) throw new AccessError('Invalid batch range',400);
 
     // Fetch customers batch
     const { data: customers, error: fetchError } = await supabase
@@ -100,15 +104,15 @@ serve(async (req) => {
         succeeded,
         failed,
         nextOffset: offset + customers.length,
-        results,
+
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
     console.error("Error in batch-sync-to-savo:", error);
     return new Response(
-      JSON.stringify({ error: "Internal server error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: error instanceof AccessError ? error.message : "Internal server error" }),
+      { status: error instanceof AccessError ? error.status : 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

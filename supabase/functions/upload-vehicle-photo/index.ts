@@ -1,10 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -59,6 +56,7 @@ serve(async (req) => {
 
     if (!isSafePath(path)) return json({ error: "Invalid photo upload path" }, 400);
     if (!(file instanceof File)) return json({ error: "Photo file is required" }, 400);
+    if (file.size > 20 * 1024 * 1024) return json({ error: "Photo is too large" }, 413);
     if (file.size === 0) return json({ error: "Photo file is empty" }, 400);
     if (!file.type.startsWith("image/")) return json({ error: "Only image files can be uploaded" }, 400);
 
@@ -66,7 +64,8 @@ serve(async (req) => {
       .from("vehicle-photos")
       .upload(path, file, {
         contentType: "image/jpeg",
-        upsert: true,
+        upsert: false,
+        cacheControl: "0",
       });
 
     if (uploadError) {
@@ -74,8 +73,9 @@ serve(async (req) => {
       return json({ error: uploadError.message }, 500);
     }
 
-    const { data: urlData } = serviceClient.storage.from("vehicle-photos").getPublicUrl(path);
-    return json({ path, publicUrl: urlData.publicUrl });
+    const { data: urlData, error: signError } = await serviceClient.storage.from("vehicle-photos").createSignedUrl(path, 600);
+    if (signError || !urlData?.signedUrl) return json({ error: "Photo saved but preview unavailable" }, 503);
+    return json({ path, signedUrl: urlData.signedUrl });
   } catch (error) {
     console.error("Upload vehicle photo failed:", error);
     return json({ error: error instanceof Error ? error.message : "Photo upload failed" }, 500);

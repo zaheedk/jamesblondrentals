@@ -1,3 +1,4 @@
+import { bookingOwner } from "../_shared/customer-access-policy.ts";
 // Saves a customer's card on their open RCM bookings via RCM's own Windcave
 // integration: a $0 "Validate" transaction creates a rebilling token, which is
 // recorded on the booking with confirmpayment so staff can charge it inside RCM.
@@ -62,7 +63,9 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  const url = Deno.env.get('SUPABASE_URL'), key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !key) return json({ error: 'Card service unavailable' },503)
+  const admin = createClient(url,key)
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
   const { data: { user } } = await admin.auth.getUser(token)
   if (!user) return json({ error: 'Please sign in again and retry' }, 401)
@@ -73,12 +76,14 @@ Deno.serve(async (req) => {
 
   // Open bookings for this customer, earliest pick-up first.
   const today = new Date(Date.now() + 13 * 3600_000).toISOString().slice(0, 10)
-  const { data: rows } = await admin.from('bookings')
+  const emailPattern = (user.email || '').replace(/[\\%_]/g, '\\$&')
+  const { data: rows, error: bookingError } = await admin.from('bookings')
     .select('reservation_reference, pickup_date')
-    .or(`user_id.eq.${user.id},customer_email.ilike.${user.email}`)
+    .or(user.email_confirmed_at ? `user_id.eq.${user.id},customer_email.ilike."${emailPattern}"` : `user_id.eq.${user.id}`)
     .not('reservation_reference', 'is', null)
     .gte('dropoff_date', today)
     .order('pickup_date')
+  if (bookingError) return json({ error: 'Booking lookup unavailable' },503)
   const candidates = [...new Set((rows || []).map((r) => r.reservation_reference as string))]
   const openRefs: string[] = []
   for (const ref of candidates) {
@@ -86,8 +91,10 @@ Deno.serve(async (req) => {
       const info = await rcm({ method: 'bookinginfo', reservationref: ref })
       const b = Array.isArray(info) ? info[0] : info
       const st = String(b?.bookinginfo?.[0]?.reservationstatus ?? b?.reservationstatus ?? '').toLowerCase()
-      if (!CLOSED.includes(st)) openRefs.push(ref)
-    } catch { openRefs.push(ref) }
+      const customer = b?.customerinfo?.[0]
+      const live = b?.bookinginfo?.[0]
+      if (live && !live.isclosed && !CLOSED.includes(st) && bookingOwner({ customer_email: customer?.email }, { id: user.id, email: user.email, emailConfirmed: Boolean(user.email_confirmed_at) })) openRefs.push(ref)
+    } catch { /* Fail closed: an unavailable booking cannot authorise a saved card. */ }
   }
 
   try {

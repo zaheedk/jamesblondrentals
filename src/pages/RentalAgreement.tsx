@@ -1,3 +1,4 @@
+import { privatePhotoUrl } from "@/lib/private-booking-photos";
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import SignatureCanvas from "react-signature-canvas";
@@ -766,11 +767,9 @@ const RentalAgreement = () => {
   const loadExistingPhotos = async (ref: string, regoHint?: string, reservationNo?: string | number) => {
     const photoMap = new Map<string, { url: string; name: string }>();
 
-    const addPhoto = (path: string, name: string) => {
-      const { data: urlData } = supabase.storage
-        .from("vehicle-photos")
-        .getPublicUrl(path);
-      photoMap.set(name, { url: urlData.publicUrl, name });
+    const addPhoto = async (path: string, name: string) => {
+      const url = await privatePhotoUrl(path);
+      photoMap.set(name, { url, name });
     };
 
     const listAndAdd = async (prefix: string) => {
@@ -783,7 +782,7 @@ const RentalAgreement = () => {
 
         // If it's a file at this level, add it directly
         if (item.id) {
-          addPhoto(`${prefix}/${item.name}`, item.name);
+          await addPhoto(`${prefix}/${item.name}`, item.name);
           continue;
         }
 
@@ -797,7 +796,7 @@ const RentalAgreement = () => {
 
           if (f.id) {
             // It's a file at level 2 (e.g. {ref}/{rego}/{file})
-            addPhoto(`${prefix}/${item.name}/${f.name}`, `${item.name}/${f.name}`);
+            await addPhoto(`${prefix}/${item.name}/${f.name}`, `${item.name}/${f.name}`);
           } else {
             // It's a folder at level 2 (e.g. {ref}/{rego}/{batchId}) — list level 3
             const { data: batchFiles } = await supabase.storage
@@ -807,7 +806,7 @@ const RentalAgreement = () => {
             for (const bf of batchFiles || []) {
               if (!bf?.name || bf.name === ".emptyFolderPlaceholder") continue;
               if (bf.id) {
-                addPhoto(`${prefix}/${item.name}/${f.name}/${bf.name}`, `${item.name}/${f.name}/${bf.name}`);
+                await addPhoto(`${prefix}/${item.name}/${f.name}/${bf.name}`, `${item.name}/${f.name}/${bf.name}`);
               }
             }
           }
@@ -838,7 +837,7 @@ const RentalAgreement = () => {
       for (const file of regoFiles || []) {
         if (!file?.name || file.name === ".emptyFolderPlaceholder") continue;
         const key = `${cleanRego}/${file.name}`;
-        addPhoto(key, key);
+        await addPhoto(key, key);
       }
     }
 
@@ -926,8 +925,8 @@ const RentalAgreement = () => {
         const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
         const filePath = `${reservationRef.trim()}/${rego}/${fileName}`;
         try {
-          const { publicUrl } = await uploadVehiclePhoto(filePath, stampedFile);
-          uploaded.push({ url: publicUrl, name: `${rego}/${fileName}` });
+          const { signedUrl } = await uploadVehiclePhoto(filePath, stampedFile);
+          uploaded.push({ url: signedUrl, name: `${rego}/${fileName}` });
         } catch (error) {
           console.error("Error uploading photo:", error);
           const message = error instanceof Error ? error.message : "Photo upload failed";
