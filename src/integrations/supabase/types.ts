@@ -1747,6 +1747,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_read_booking_file: { Args: { _name: string }; Returns: boolean }
       customer_has_booking: { Args: { _user_id: string }; Returns: boolean }
       get_user_email: { Args: { _user_id: string }; Returns: string }
       has_role: {
