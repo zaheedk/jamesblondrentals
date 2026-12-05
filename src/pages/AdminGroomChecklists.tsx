@@ -1,3 +1,4 @@
+import { safeCsvCell } from "@/lib/safe-csv";
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -93,9 +94,9 @@ const AdminGroomChecklists = () => {
         r.odometer ?? "",
         ...GROOM_CHECKLIST_ITEMS.map((i) => (r.items?.[i.key] || "").toUpperCase()),
         issueLabels(r.items || {}).join(" | "),
-        (r.notes || "").replace(/"/g, '""'),
+        r.notes || "",
       ]
-        .map((c) => `"${String(c)}"`)
+        .map(safeCsvCell)
         .join(",")
     );
     const blob = new Blob([[headers.join(","), ...lines].join("\n")], { type: "text/csv" });

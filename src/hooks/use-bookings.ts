@@ -164,7 +164,7 @@ export async function updateBookingPaymentStatus(
   }
 
   return {
-    updated: verified?.paymentStatus === 'Approved',
+    updated: verified?.airwallexStatus === 'SUCCEEDED',
     references: uniqueReferences,
   };
 }

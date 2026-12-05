@@ -14,12 +14,15 @@ serve(async (req) => {
 
   try {
     const { message, conversation } = await req.json();
-    console.log('Chat request received:', { 
-      message, 
-      conversationLength: conversation?.length,
-      hasConversation: !!conversation,
-      lastFewMessages: conversation?.slice(-3) // Log last 3 for context debugging
-    });
+    if (typeof message !== 'string' || message.length < 1 || message.length > 4000 ||
+      (conversation !== undefined && (!Array.isArray(conversation) || conversation.length > 20 || conversation.some((item: unknown) => {
+        if (!item || typeof item !== 'object') return true;
+        const row = item as Record<string, unknown>;
+        return !['user','assistant'].includes(String(row.role)) || typeof row.content !== 'string' || row.content.length > 4000;
+      })))) {
+      return new Response(JSON.stringify({ error: 'Invalid chat input' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
 
     const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
     if (!openAIApiKey) {

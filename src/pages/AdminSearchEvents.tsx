@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Download } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { safeCsvCell } from '@/lib/safe-csv';
 
 interface SearchEvent {
   id: string;
@@ -138,13 +139,8 @@ const AdminSearchEvents = () => {
       "referrer",
       "session_id",
     ];
-    const escape = (v: unknown) => {
-      if (v === null || v === undefined) return "";
-      const s = String(v).replace(/"/g, '""');
-      return `"${s}"`;
-    };
     const rows = filtered.map((e) =>
-      headers.map((h) => escape((e as any)[h])).join(",")
+      headers.map((h) => safeCsvCell((e as any)[h])).join(",")
     );
     const csv = [headers.join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });

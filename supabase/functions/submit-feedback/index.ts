@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { escapeEmailText } from '../_shared/public-enquiry-policy.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -36,7 +37,7 @@ serve(async (req) => {
 
     const { rating, suggestions, bookingReference, customerName, customerEmail }: FeedbackRequest = await req.json();
 
-    if (!rating || rating < 1 || rating > 5) {
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5 || (suggestions?.length ?? 0) > 5000 || (customerName?.length ?? 0) > 120 || (customerEmail?.length ?? 0) > 254 || (bookingReference?.length ?? 0) > 120) {
       return new Response(
         JSON.stringify({ error: "Rating must be between 1 and 5" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -76,12 +77,12 @@ serve(async (req) => {
       if (RESEND_API_KEY) {
         const stars = '⭐'.repeat(rating);
         const emailHtml = `
-          <h2>New Booking Feedback</h2>
+          <h2>New Booking Feedback (unverified submission)</h2>
           <p><strong>Rating:</strong> ${stars} (${rating}/5)</p>
-          <p><strong>Customer:</strong> ${customerName || 'N/A'}</p>
-          <p><strong>Email:</strong> ${customerEmail || 'N/A'}</p>
-          <p><strong>Booking Ref:</strong> ${bookingReference || 'N/A'}</p>
-          ${suggestions ? `<p><strong>Suggestions:</strong> ${suggestions}</p>` : ''}
+          <p><strong>Customer:</strong> ${escapeEmailText(String(customerName || 'N/A'))}</p>
+          <p><strong>Email:</strong> ${escapeEmailText(String(customerEmail || 'N/A'))}</p>
+          <p><strong>Booking Ref:</strong> ${escapeEmailText(String(bookingReference || 'N/A'))}</p>
+          ${suggestions ? `<p><strong>Suggestions:</strong> ${escapeEmailText(String(suggestions))}</p>` : ''}
         `;
 
         const res = await fetch("https://api.resend.com/emails", {

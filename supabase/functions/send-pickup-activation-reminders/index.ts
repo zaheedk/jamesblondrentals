@@ -1,3 +1,4 @@
+import { escapeEmailText } from "../_shared/public-enquiry-policy.ts";
 // Daily (9am NZ): for confirmed bookings picking up tomorrow, remind customers
 // who have not entered their licence/details to prepare for a faster pick-up.
 // Sends one email + one text per booking, never repeated (claimed in log first).
@@ -23,6 +24,7 @@ const nzDate = (offsetDays: number) => {
 const dmy = (iso: string) => iso.split('-').reverse().join('/')
 
 function emailHtml(name: string, vehicle: string, date: string, time: string, location: string, url: string, activated = false) {
+  [name,vehicle,date,time,location,url] = [name,vehicle,date,time,location,url].map(escapeEmailText)
   const p = (t: string) => `<p style="font-size:15px;color:#334155;line-height:1.6;margin:0 0 14px;">${t}</p>`
   const tick = (t: string) => `<p style="font-size:15px;color:#0d6b3d;margin:4px 0 4px 10px;font-weight:600;">✓ ${t}</p>`
   return `<!DOCTYPE html><html><body style="margin:0;background:#f4f7f6;font-family:'Segoe UI',Arial,sans-serif;">
@@ -135,7 +137,7 @@ Deno.serve(async (req) => {
     seenEmails.add(email)
     let userId = b.user_id as string | null
     if (!userId) {
-      const { data: p } = await admin.from('profiles').select('id').ilike('email', email).maybeSingle()
+      const { data: p } = await admin.from('profiles').select('id').ilike('email', email.replace(/[\\%_]/g, '\\$&')).maybeSingle()
       userId = p?.id ?? null
     }
     if (!userId) { results.skippedNoAccount++; continue }

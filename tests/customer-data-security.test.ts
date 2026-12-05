@@ -1,9 +1,23 @@
 import { expect, test } from 'bun:test';
 import { bookingOwner, officeRole, exactLegacyPayment } from '../supabase/functions/_shared/customer-access-policy';
 import { publicEnquiry } from '../supabase/functions/_shared/public-enquiry-policy';
+import { ownsOfflinePhoto } from '../src/lib/offline-photo-policy';
+import { safeCsvCell } from '../src/lib/safe-csv';
 
 const customerA = { id: 'customer-a', email: 'a@example.com', emailConfirmed: true };
+test('untrusted report cells cannot execute spreadsheet formulas', () => {
+  for (const value of ['=HYPERLINK("https://example.com")','+SUM(1,2)','-1+2','@SUM(1,2)','  =1+1','\t=1+1'])
+    expect(safeCsvCell(value).startsWith('"\'')).toBe(true);
+  expect(safeCsvCell('normal text')).toBe('"normal text"');
+  expect(safeCsvCell(-5)).toBe('"-5"');
+});
 const customerB = { id: 'customer-b', email: 'b@example.com', emailConfirmed: true };
+test('offline photos stay with their uploader and unknown legacy ownership is not assumed', () => {
+  expect(ownsOfflinePhoto('customer-a','customer-a')).toBe(true);
+  expect(ownsOfflinePhoto('customer-a','customer-b')).toBe(false);
+  expect(ownsOfflinePhoto('customer-a',undefined)).toBe(false);
+  expect(ownsOfflinePhoto(undefined,'customer-a')).toBe(false);
+});
 test('customers cannot access another customer booking', () => {
   const booking = { user_id: 'customer-a', customer_email: 'a@example.com' };
   expect(bookingOwner(booking, customerA)).toBe(true);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { z } from 'zod';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -72,19 +72,23 @@ export default function AdditionalDriversPanel({ bookingId, reservationReference
   const [deleting, setDeleting] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
 
+  const generation = useRef(0);
   const load = useCallback(async () => {
+    const request = ++generation.current;
+    setDrivers([]); setAssignedIds([]); setForm(null); setSelectedDriver(''); setLoading(true);
     if (!user) return;
     const [driverResult, assignmentResult] = await Promise.all([
       supabase.from('additional_drivers').select('*').eq('user_id', user.id).order('created_at'),
       supabase.from('booking_additional_drivers').select('driver_id').eq('booking_id', bookingId),
     ]);
+    if (request !== generation.current) return;
     if (driverResult.error || assignmentResult.error) toast.error(driverResult.error?.message || assignmentResult.error?.message);
     setDrivers((driverResult.data || []) as Driver[]);
     setAssignedIds((assignmentResult.data || []).map((row) => row.driver_id));
     setLoading(false);
   }, [bookingId, user]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); return () => { generation.current++; }; }, [load]);
 
   const assigned = useMemo(() => drivers.filter((driver) => assignedIds.includes(driver.id)), [drivers, assignedIds]);
   const available = useMemo(() => drivers.filter((driver) => !assignedIds.includes(driver.id)), [drivers, assignedIds]);

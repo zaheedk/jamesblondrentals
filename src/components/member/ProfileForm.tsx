@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -69,22 +69,28 @@ export default function ProfileForm() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [existingId, setExistingId] = useState<string | null>(null);
+  const generation = useRef(0);
 
   useEffect(() => {
+    const request = ++generation.current;
+    setForm(initialData); setExistingId(null); setLoading(true);
     if (!user) return;
-    loadProfile();
+    loadProfile(request);
+    return () => { generation.current++; };
   }, [user]);
 
-  const loadProfile = async () => {
+  const loadProfile = async (request: number) => {
+    if (!user) return;
     try {
       const { data, error } = await supabase
         .from('customers')
         .select('*')
-        .eq('user_id', user!.id)
+        .eq('user_id', user.id)
         .maybeSingle();
 
       if (error) throw error;
 
+      if (request !== generation.current) return;
       if (data) {
         setExistingId(data.id);
         setForm({
@@ -109,11 +115,12 @@ export default function ProfileForm() {
         const { data: booking } = await supabase
           .from('bookings')
           .select('customer_first_name, customer_last_name, customer_mobile, customer_phone, customer_dob, customer_license_number, license_exp_date, license_issued, customer_address, customer_suburb, customer_state, customer_postcode, customer_country, occupation')
-          .or(`user_id.eq.${user!.id},customer_email.ilike.${user!.email}`)
+          .or(`user_id.eq.${user.id},customer_email.ilike."${(user.email || "").replace(/[\\%_]/g, "\\$&")}"`)
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();
 
+        if (request !== generation.current) return;
         if (booking) {
           setForm(prev => ({
             ...prev,
@@ -136,7 +143,7 @@ export default function ProfileForm() {
     } catch (err) {
       console.error('Error loading profile:', err);
     } finally {
-      setLoading(false);
+      if (request === generation.current) setLoading(false);
     }
   };
 

@@ -3,12 +3,20 @@
  * Photos are saved locally when uploads fail and can be synced later.
  */
 
+import { supabase } from '@/integrations/supabase/client';
+import { ownsOfflinePhoto } from './offline-photo-policy';
+
+const currentOwner = async () => {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user.id;
+};
 const DB_NAME = "jb-vehicle-photos";
 const DB_VERSION = 1;
 const STORE_NAME = "pending-photos";
 
 export interface OfflinePhoto {
   id: string;
+  ownerId?: string;
   reservationRef: string;
   vehicleRego: string;
   fileName: string;
@@ -36,10 +44,13 @@ const openDB = (): Promise<IDBDatabase> =>
 export const savePhotoOffline = async (
   photo: Omit<OfflinePhoto, "id" | "createdAt" | "status">,
 ): Promise<string> => {
+  const ownerId = await currentOwner();
+  if (!ownerId) throw new Error('Sign in before saving inspection photos');
   const db = await openDB();
   const id = `offline-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const record: OfflinePhoto = {
     ...photo,
+    ownerId,
     id,
     createdAt: Date.now(),
     status: "pending",
@@ -54,6 +65,8 @@ export const savePhotoOffline = async (
 };
 
 export const getPendingPhotos = async (reservationRef?: string): Promise<OfflinePhoto[]> => {
+  const ownerId = await currentOwner();
+  if (!ownerId) return [];
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readonly");
@@ -61,19 +74,13 @@ export const getPendingPhotos = async (reservationRef?: string): Promise<Offline
     const request = reservationRef
       ? store.index("reservationRef").getAll(reservationRef)
       : store.getAll();
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => resolve((request.result as OfflinePhoto[]).filter(photo => ownsOfflinePhoto(photo.ownerId, ownerId)));
     request.onerror = () => reject(request.error);
   });
 };
 
 export const getAllPendingCount = async (): Promise<number> => {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readonly");
-    const request = tx.objectStore(STORE_NAME).count();
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
+  return (await getPendingPhotos()).length;
 };
 
 export const updatePhotoStatus = async (
@@ -81,6 +88,7 @@ export const updatePhotoStatus = async (
   status: OfflinePhoto["status"],
   errorMessage?: string,
 ): Promise<void> => {
+  const ownerId = await currentOwner();
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
@@ -88,7 +96,7 @@ export const updatePhotoStatus = async (
     const getReq = store.get(id);
     getReq.onsuccess = () => {
       const record = getReq.result;
-      if (record) {
+      if (record && ownsOfflinePhoto(record.ownerId, ownerId)) {
         record.status = status;
         if (errorMessage) record.errorMessage = errorMessage;
         store.put(record);
@@ -100,24 +108,18 @@ export const updatePhotoStatus = async (
 };
 
 export const removePhoto = async (id: string): Promise<void> => {
+  const ownerId = await currentOwner();
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).delete(id);
+    const store = tx.objectStore(STORE_NAME);
+    const request = store.get(id);
+    request.onsuccess = () => { if (ownsOfflinePhoto(request.result?.ownerId, ownerId)) store.delete(id); };
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
 };
 
 export const clearSyncedPhotos = async (ids: string[]): Promise<void> => {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    const store = tx.objectStore(STORE_NAME);
-    for (const id of ids) {
-      store.delete(id);
-    }
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+  await Promise.all(ids.map(removePhoto));
 };

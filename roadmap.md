@@ -3,8 +3,11 @@
 ## Customer-data security audit — 5 December 2026
 - [x] Run quick database and dependency checks; inspect file policies, elevated operations and agreement/photo callers; anonymous read probes returned no private customer rows
 - [x] Confirm public inspection-photo listing, public signed-agreement storage, anonymous elevated payment-update execution using empty references, and agreement saving without an identity check; no real booking or payment changed
-- [ ] Complete deeper code scan — blocked: scan running; review results when delivered
-- [ ] Protect customer files and payment/agreement writes, update compatible dependencies and verify customer/staff isolation — blocked: coordinated protection plan awaits approval; signed-in test sessions and provider credential rotation may be required
+- [x] Review deeper code scan and protect confirmed file, payment/agreement, email relay and customer-service gaps; private storage and access changes deployed
+- [x] Update vulnerable dependencies; final dependency scan clean, database scan returns informational findings, 45 targeted tests and 17 deployed rejection checks pass; signed-out browser screens, editor and HTML sanitisation verified; latest preview build OK
+- [ ] Verify signed-in customer/staff isolation and authorised photo/agreement workflows — blocked: external Supabase cannot mint a test session
+- [ ] Enable leaked-password protection, shorten OTP expiry and apply database security patches — blocked: owner-controlled Supabase settings and maintenance
+- [ ] Assess historical public-file exposure — blocked: historical access logs and independent investigation required; no breach established
 
 ## RCM security lockdown — 5 December 2026
 - [x] Remove browser credentials/signing and unsecured hosting pass-throughs; sign only server-side; remove historical fallbacks from phone and saved-card functions

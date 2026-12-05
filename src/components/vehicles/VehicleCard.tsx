@@ -9,6 +9,7 @@ import { Users, Luggage, Gauge, Info, Cog, AlertTriangle } from "lucide-react";
 import { isMidweekEligibleVehicle, datesQualifyForMidweek } from "@/lib/midweek-discount";
 import { isVehicleAvailable, vehicleCardTransmissionLabel, requiresClass2Licence } from "@/lib/vehicle-search-display";
 import { Button } from "@/components/ui/button";
+import { safeHtml } from '@/lib/safe-html';
 
 interface VehicleCardProps {
   vehicle: Vehicle;
@@ -203,7 +204,7 @@ const VehicleCard = ({
             </h3>
             <p 
               className="text-sm text-muted-foreground mt-1"
-              dangerouslySetInnerHTML={{ __html: (vehicle as any).categoryfriendlydescription || '' }}
+              dangerouslySetInnerHTML={{ __html: safeHtml((vehicle as any).categoryfriendlydescription || '') }}
             />
           </div>
           

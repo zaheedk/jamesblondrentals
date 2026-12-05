@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, AuthError } from '@supabase/supabase-js';
 import { useToast } from "@/hooks/use-toast";
@@ -45,6 +46,8 @@ const getRedirectUrl = (): string => {
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const previousUserId = useRef<string | undefined>();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -68,17 +71,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (previousUserId.current !== session?.user.id) queryClient.clear();
+      previousUserId.current = session?.user.id;
       setUser(session?.user ?? null);
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [queryClient]);
 
   const signOut = async () => {
     try {
       await supabase.auth.signOut();
+      queryClient.clear();
       setUser(null);
     } catch (error) {
       console.error('Error signing out:', error);
@@ -155,7 +161,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signUp = async (email: string, password: string) => {
-    console.log('Starting signup process for:', email);
     
     try {
       // Test connectivity before attempting signup

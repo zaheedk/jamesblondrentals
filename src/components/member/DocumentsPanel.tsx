@@ -58,9 +58,12 @@ export default function DocumentsPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<DocType | null>(null);
   const [cameraFor, setCameraFor] = useState<DocType | null>(null);
+  const generation = useRef(0);
   const inputs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const load = useCallback(async () => {
+    const request = ++generation.current;
+    setDocs([]); setPreviews({}); setLoading(true);
     if (!user) return;
     try {
       const { data, error } = await supabase
@@ -69,6 +72,7 @@ export default function DocumentsPanel() {
         .eq('user_id', user.id);
       if (error) throw error;
       const rows = (data || []) as DocRow[];
+      if (request !== generation.current) return;
       setDocs(rows);
 
       const urls: Record<string, string> = {};
@@ -80,16 +84,17 @@ export default function DocumentsPanel() {
           if (signed?.signedUrl) urls[row.doc_type] = signed.signedUrl;
         }),
       );
-      setPreviews(urls);
+      if (request === generation.current) setPreviews(urls);
     } catch (err) {
       console.error('Error loading documents:', err);
     } finally {
-      setLoading(false);
+      if (request === generation.current) setLoading(false);
     }
   }, [user]);
 
   useEffect(() => {
     load();
+    return () => { generation.current++; };
   }, [load]);
 
   const handleFile = async (docType: DocType, file: File) => {
@@ -151,7 +156,8 @@ export default function DocumentsPanel() {
       toast.error(err.message || 'Upload failed');
     } finally {
       setBusy(null);
-      if (inputs.current[docType]) inputs.current[docType]!.value = '';
+      const input = inputs.current[docType];
+      if (input) input.value = '';
     }
   };
 

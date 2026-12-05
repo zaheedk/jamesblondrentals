@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import ReactMarkdown from 'react-markdown';
 import { isWellingtonVanArticle } from '@/seo/wellington';
 import { aucklandArticleHirePath, aucklandHirePaths } from '@/seo/auckland';
+import { safeHtml } from '@/lib/safe-html';
 
 const blogPosts = {
   'furniture-truck-vs-traditional-moving-van-detailed-comparison': {
@@ -1291,7 +1292,7 @@ const BlogPost = () => {
               <div
                 ref={contentRef}
                 className="prose prose-lg max-w-none"
-                dangerouslySetInnerHTML={{ __html: article.content }}
+                dangerouslySetInnerHTML={{ __html: safeHtml(article.content) }}
               />
             ) : (
               // If content is plain text/markdown, render using ReactMarkdown

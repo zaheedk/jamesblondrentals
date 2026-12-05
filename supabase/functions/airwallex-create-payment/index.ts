@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
     const booking = await authorisedBooking(access, reservationRef)
     const total = Number(booking.total_amount)
     if (!Number.isFinite(total) || total <= 0 || total > MAX_AMOUNT || currency !== 'NZD' || ![total, Math.min(50,total)].includes(amount)) throw new AccessError('Payment amount needs staff review',409)
-    if (booking.payment_status === 'paid' || booking.date_closed || ['closed','returned','completed','cancelled'].includes(booking.booking_status ?? '')) throw new AccessError('This booking cannot accept a new payment',409)
+    if (['paid','refunded'].includes(booking.payment_status ?? '') || booking.date_closed || ['closed','returned','completed','cancelled'].includes(booking.booking_status ?? '')) throw new AccessError('This booking cannot accept a new payment',409)
     const canonicalRef = booking.reservation_reference || booking.booking_reference
     if (!canonicalRef) throw new AccessError('Booking needs staff review',409)
     const { checkoutBase } = getAirwallexEnv()

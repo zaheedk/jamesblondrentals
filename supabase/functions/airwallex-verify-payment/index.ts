@@ -36,10 +36,10 @@ Deno.serve(async req => {
     }
     const paymentStatus = normaliseIntentStatus(intent.status);
     // Never downgrade a paid/closed record or label a deposit as full payment.
-    const settled = booking.payment_status === 'paid' || booking.date_closed || ['closed','returned','completed','cancelled'].includes(booking.booking_status ?? '');
+    const settled = ['paid','refunded'].includes(booking.payment_status ?? '') || booking.date_closed || ['closed','returned','completed','cancelled'].includes(booking.booking_status ?? '');
     if (!settled && intent.status === 'SUCCEEDED') {
       const full = Number(saved.amount) >= Number(booking.total_amount) && Number(booking.total_amount) > 0;
-      const update = await access.admin.from('bookings').update({ payment_status: full ? 'paid' : 'deposit_paid', payment_intent_id: intent.id, booking_status: 'confirmed' }).eq('id', booking.id).neq('payment_status', 'paid');
+      const update = await access.admin.from('bookings').update({ payment_status: full ? 'paid' : 'deposit_paid', payment_intent_id: intent.id, booking_status: 'confirmed' }).eq('id', booking.id).is('date_closed',null).or('payment_status.is.null,payment_status.not.in.(paid,refunded)').or('booking_status.is.null,booking_status.not.in.(closed,returned,completed,cancelled)');
       if (update.error) throw new AccessError('Payment saved; booking requires staff review', 503);
     }
     if (!['approved','succeeded','refunded'].includes(saved.status)) {
