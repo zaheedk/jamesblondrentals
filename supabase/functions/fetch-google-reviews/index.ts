@@ -5,12 +5,19 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+let cached: { at: number; body: string } | null = null;
+const CACHE_MS = 6 * 60 * 60 * 1000;
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
+  if (req.method !== 'GET' && req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: corsHeaders });
+  if (cached && Date.now() - cached.at < CACHE_MS) {
+    return new Response(cached.body, { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  }
   try {
     const apiKey = Deno.env.get('GOOGLE_PLACES_API_KEY');
     const placeId = Deno.env.get('GOOGLE_PLACE_ID');
@@ -70,21 +77,18 @@ serve(async (req) => {
 
     console.log(`Successfully fetched ${transformedReviews.length} 5-star reviews`);
 
-    return new Response(
-      JSON.stringify({
+    const responseBody = JSON.stringify({
         businessName: data.displayName?.text || 'James Blond Rentals',
         rating: data.rating || 4.5,
         totalReviews: data.userRatingCount || 0,
         reviews: transformedReviews,
-      }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
-    );
+      });
+    cached = { at: Date.now(), body: responseBody };
+    return new Response(responseBody, { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   } catch (error) {
     console.error('Error in fetch-google-reviews function:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: 'Reviews are unavailable right now' }),
       {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

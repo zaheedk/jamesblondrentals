@@ -55,6 +55,7 @@ Deno.serve(async (req) => {
 
   // Auth: cron vault token, or an admin session
   let ok = false
+  let callerEmail = ''
   const cronToken = req.headers.get('x-cron-token')
   if (cronToken) {
     const { data } = await admin.rpc('verify_quote_reminder_cron_token', { _token: cronToken })
@@ -69,6 +70,7 @@ Deno.serve(async (req) => {
     if (!uid) return json({ error: 'Unauthorized' }, 401)
     const { data: isAdmin } = await admin.rpc('has_role', { _user_id: uid, _role: 'admin' })
     if (!isAdmin) return json({ error: 'Forbidden' }, 403)
+    callerEmail = String(claims?.claims?.email ?? '').trim().toLowerCase()
   }
 
   const resendKey = Deno.env.get('RESEND_API_KEY')
@@ -106,6 +108,8 @@ Deno.serve(async (req) => {
   const smsText = pickupSms
 
   if (testEmail || testPhone) {
+    if (!callerEmail) return json({ error: 'Samples require a signed-in admin' }, 403)
+    if (testEmail && testEmail.trim().toLowerCase() !== callerEmail) return json({ error: 'Sample emails can only go to your own staff email' }, 403)
     const out: Record<string, unknown> = {}
     const sampleDate = dmy(nzDate(1))
     try {

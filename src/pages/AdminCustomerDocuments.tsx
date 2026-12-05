@@ -77,7 +77,7 @@ export default function AdminCustomerDocuments() {
   }, [isAdmin, load]);
 
   const openFile = async (path: string) => {
-    const { data, error } = await supabase.storage.from('customer-documents').createSignedUrl(path, 300);
+    const { data, error } = await supabase.storage.from('customer-documents').createSignedUrl(path, 60);
     if (error || !data?.signedUrl) {
       toast.error('Could not open file');
       return;
