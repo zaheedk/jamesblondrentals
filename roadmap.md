@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Booking management workspace — 7 December 2026
+- [x] Refine the workspace with a scoped corporate theme, charcoal navigation, restrained teal actions, denser fleet tables and grouped vehicle forms with fixed action footers; desktop/mobile synthetic edit flows pass without overflow or runtime errors, 5 fleet tests pass; real staff-session verification remains blocked below
 - [x] Add a separate staff management workspace with fleet, compliance, locations, categories and extra items
 - [x] Add secure vehicle details and extra-item records without changing live booking availability or RCM
 - [x] Verify atomic vehicle save/edit, extra-item save/read and non-staff rejection in a rolled-back database test; 8 fleet/planner tests and 3 customer-storage tests pass; desktop/mobile synthetic form flows have no overflow or runtime errors; build OK
