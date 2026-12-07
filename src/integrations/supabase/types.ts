@@ -692,13 +692,24 @@ export type Database = {
           category_id: string
           created_at: string
           created_by: string | null
+          customer_address: string
+          customer_city: string
+          customer_country: string
+          customer_dob: string | null
           customer_email: string
           customer_first_name: string
+          customer_id: string | null
           customer_last_name: string
+          customer_mobile: string
           customer_phone: string
+          customer_postcode: string
+          customer_state: string
           driver_age: number | null
           flight_number: string
           id: string
+          licence_expiry: string | null
+          licence_issued_in: string
+          licence_number: string
           notes: string
           pickup_at: string
           pickup_location_id: string
@@ -721,13 +732,24 @@ export type Database = {
           category_id: string
           created_at?: string
           created_by?: string | null
+          customer_address?: string
+          customer_city?: string
+          customer_country?: string
+          customer_dob?: string | null
           customer_email?: string
           customer_first_name?: string
+          customer_id?: string | null
           customer_last_name?: string
+          customer_mobile?: string
           customer_phone?: string
+          customer_postcode?: string
+          customer_state?: string
           driver_age?: number | null
           flight_number?: string
           id?: string
+          licence_expiry?: string | null
+          licence_issued_in?: string
+          licence_number?: string
           notes?: string
           pickup_at: string
           pickup_location_id: string
@@ -749,13 +771,24 @@ export type Database = {
           category_id?: string
           created_at?: string
           created_by?: string | null
+          customer_address?: string
+          customer_city?: string
+          customer_country?: string
+          customer_dob?: string | null
           customer_email?: string
           customer_first_name?: string
+          customer_id?: string | null
           customer_last_name?: string
+          customer_mobile?: string
           customer_phone?: string
+          customer_postcode?: string
+          customer_state?: string
           driver_age?: number | null
           flight_number?: string
           id?: string
+          licence_expiry?: string | null
+          licence_issued_in?: string
+          licence_number?: string
           notes?: string
           pickup_at?: string
           pickup_location_id?: string
@@ -776,6 +809,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "vehicle_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_reservations_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
           {
@@ -2453,6 +2493,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      booking_customer_search: {
+        Args: { _q: string }
+        Returns: {
+          address: string
+          city: string
+          country: string
+          dob: string
+          email: string
+          first_name: string
+          id: string
+          last_name: string
+          license_country: string
+          license_expiry: string
+          license_number: string
+          mobile: string
+          phone: string
+          postcode: string
+          state_province: string
+          suburb: string
+        }[]
+      }
       booking_reservation_save: {
         Args: { _data: Json; _id: string }
         Returns: string
