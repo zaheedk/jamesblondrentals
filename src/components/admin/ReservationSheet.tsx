@@ -23,9 +23,9 @@ export function sheetKind(r: DeskReservation): LegendKey {
 }
 const DAY_W = 54; const ROW_H = 22; const LEFT_W = 250; const DAY = 86400000;
 
-type Props = { rows: DeskReservation[]; vehicles: DeskVehicle[]; categories: DeskCategory[]; locations: DeskLocation[]; days: string[]; turnaround: number; onEdit: (r: DeskReservation) => void; userId: string };
+type Props = { rows: DeskReservation[]; vehicles: DeskVehicle[]; categories: DeskCategory[]; locations: DeskLocation[]; days: string[]; turnaround: number; onEdit: (r: DeskReservation) => void; onCreate: (v: DeskVehicle, day: string) => void; userId: string };
 
-export default function ReservationSheet({ rows, vehicles, categories, locations, days, turnaround, onEdit, userId }: Props) {
+export default function ReservationSheet({ rows, vehicles, categories, locations, days, turnaround, onEdit, onCreate, userId }: Props) {
   const client = useQueryClient();
   const [shown, setShown] = useState<Record<string, boolean>>(() => Object.fromEntries(sheetLegend.map(l => [l.key, true])));
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -77,7 +77,7 @@ export default function ReservationSheet({ rows, vehicles, categories, locations
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
       {sheetLegend.map(l => <label key={l.key} className="flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" checked={shown[l.key]} onChange={e => setShown(s => ({ ...s, [l.key]: e.target.checked }))} /><span className="px-2 py-0.5 rounded-sm text-xs font-medium" style={{ background: l.bg, color: l.fg }}>{l.label}</span></label>)}
-      <span className="text-xs text-muted-foreground ml-auto">Click a booking to edit · press and hold to drag it to another vehicle</span>
+      <span className="text-xs text-muted-foreground ml-auto">Click an empty day for a new booking · click a booking to edit · press and hold to drag it to another vehicle</span>
     </div>
     <div className="border rounded-md overflow-auto max-h-[75dvh] text-[11px] bg-card select-none" style={{ touchAction: drag ? 'none' : undefined }}>
       <div style={{ width: LEFT_W + width }} className="relative">
@@ -91,7 +91,7 @@ export default function ReservationSheet({ rows, vehicles, categories, locations
               <div style={{ width }} />
             </div> : <div key={row.key} className={`flex relative border-b border-border/60 ${drag?.target === row.v!.id && drag.target !== drag.r.vehicle_id ? 'bg-yellow-100' : ''}`} style={{ height: ROW_H }}>
               <div className="sticky left-0 z-20 bg-[#3b78bb] text-white flex items-center gap-2 px-2 border-b border-white/20" style={{ width: LEFT_W, minWidth: LEFT_W }}><span className="truncate w-28">{row.v!.model || row.v!.make || '—'}</span><span className="text-yellow-300 font-medium truncate">{row.v!.rego}, {row.v!.branch || '?'}</span>{!row.v!.active && <span className="text-[9px] uppercase opacity-80">inactive</span>}</div>
-              {days.map((d,i) => { const wk = [0,6].includes(new Date(d + 'T12:00Z').getUTCDay()); return <div key={d} className={`border-l border-border/60 ${wk ? 'bg-pink-50' : ''}`} style={{ width: DAY_W, minWidth: DAY_W }} />; })}
+              {days.map((d,i) => { const wk = [0,6].includes(new Date(d + 'T12:00Z').getUTCDay()); return <button type="button" key={d} aria-label={`New booking for ${row.v!.rego} on ${d}`} title="New booking" onClick={() => { if (!drag) onCreate(row.v!, d); }} className={`border-l border-border/60 hover:bg-sky-100 cursor-cell ${wk ? 'bg-pink-50' : ''}`} style={{ width: DAY_W, minWidth: DAY_W }} />; })}
               {visible.filter(r => r.vehicle_id === row.v!.id).map(r => {
                 const a = (startMs(r.pickup_at) - originLocal) / DAY * DAY_W; const b = (startMs(r.return_at) - originLocal) / DAY * DAY_W;
                 if (b < 0 || a > width) return null;

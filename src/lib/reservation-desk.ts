@@ -24,6 +24,9 @@ export const draftSchema = z.object({
   customer_email: z.union([z.literal(''), z.string().email('Enter a valid email')]).transform(s => s.trim().toLowerCase()),
   customer_phone: z.string().max(30), driver_age: z.number().int().min(16).max(100).nullable(),
   agent_name: z.string().max(120), agent_reference: z.string().max(60), flight_number: z.string().max(20),
+  customer_id: z.string().uuid().nullable(), customer_mobile: z.string().max(30), customer_dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid date of birth').nullable(),
+  customer_address: z.string().max(200), customer_city: z.string().max(80), customer_state: z.string().max(80), customer_postcode: z.string().max(12), customer_country: z.string().max(60),
+  licence_number: z.string().max(40), licence_issued_in: z.string().max(60), licence_expiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid licence expiry').nullable(),
   notes: z.string().max(4000), cancel_reason: z.string().max(500), request_id: z.string().uuid(), revision: z.number().int().positive(),
 }).superRefine((v, ctx) => {
   if (Date.parse(v.return_at) <= Date.parse(v.pickup_at)) ctx.addIssue({ code: 'custom', message: 'Return must be after pickup', path: ['return_at'] });
