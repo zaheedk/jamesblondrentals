@@ -1,5 +1,10 @@
 # Roadmap
 
+## Booking management workspace — 7 December 2026
+- [ ] Add a separate staff management workspace with fleet, compliance, locations, categories and extra items
+- [ ] Add secure vehicle details and extra-item records without changing live booking availability or RCM
+- [ ] Verify save/read permissions, management workflows and mobile layout; record any sign-in blocker
+
 ## Customer-data security audit — 5 December 2026
 - [x] Run quick database and dependency checks; inspect file policies, elevated operations and agreement/photo callers; anonymous read probes returned no private customer rows
 - [x] Confirm public inspection-photo listing, public signed-agreement storage, anonymous elevated payment-update execution using empty references, and agreement saving without an identity check; no real booking or payment changed
