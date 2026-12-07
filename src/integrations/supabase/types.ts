@@ -255,6 +255,107 @@ export type Database = {
           },
         ]
       }
+      booking_category_settings: {
+        Row: {
+          adults: number | null
+          category_id: string
+          children: number | null
+          created_at: string
+          emission_rate: number | null
+          friendly_description: string
+          image_reference: string
+          large_cases: number | null
+          minimum_age: number | null
+          renting: boolean
+          small_cases: number | null
+          sort_order: string
+          type_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          adults?: number | null
+          category_id: string
+          children?: number | null
+          created_at?: string
+          emission_rate?: number | null
+          friendly_description?: string
+          image_reference?: string
+          large_cases?: number | null
+          minimum_age?: number | null
+          renting?: boolean
+          small_cases?: number | null
+          sort_order?: string
+          type_id: string
+          updated_at?: string
+        }
+        Update: {
+          adults?: number | null
+          category_id?: string
+          children?: number | null
+          created_at?: string
+          emission_rate?: number | null
+          friendly_description?: string
+          image_reference?: string
+          large_cases?: number | null
+          minimum_age?: number | null
+          renting?: boolean
+          small_cases?: number | null
+          sort_order?: string
+          type_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_category_settings_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: true
+            referencedRelation: "vehicle_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_category_settings_type_id_fkey"
+            columns: ["type_id"]
+            isOneToOne: false
+            referencedRelation: "booking_category_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_category_types: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          plate_type: string
+          rate_basis: string
+          sort_order: string
+          toll_vehicle_description: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          plate_type?: string
+          rate_basis?: string
+          sort_order?: string
+          toll_vehicle_description?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          plate_type?: string
+          rate_basis?: string
+          sort_order?: string
+          toll_vehicle_description?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       booking_feedback: {
         Row: {
           booking_reference: string | null
@@ -291,6 +392,149 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      booking_location_settings: {
+        Row: {
+          address: string
+          after_hours_fee: number | null
+          after_hours_pickup: boolean
+          airport_code: string
+          allow_dropoff: boolean
+          allow_pickup: boolean
+          availability_location_id: string | null
+          business_registration: string
+          city: string
+          company_name: string
+          country: string
+          created_at: string
+          currency: string
+          currency_symbol: string
+          date_exceptions: NonNullable<Json>
+          email: string
+          flight_required: boolean
+          licence_number: string
+          location_id: string
+          map_url: string
+          master_location_id: string | null
+          minimum_age: number | null
+          notes: string
+          notice_hours: number
+          payment_details: string
+          phone: string
+          postcode: string
+          quote_valid_days: number
+          region: string
+          reservation_prefix: string
+          same_day_cutoff: string | null
+          timezone: string
+          turnaround_hours: number | null
+          unattended_return: boolean
+          unattended_return_fee: number | null
+          updated_at: string
+          weekly_hours: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string
+          after_hours_fee?: number | null
+          after_hours_pickup?: boolean
+          airport_code?: string
+          allow_dropoff?: boolean
+          allow_pickup?: boolean
+          availability_location_id?: string | null
+          business_registration?: string
+          city?: string
+          company_name?: string
+          country?: string
+          created_at?: string
+          currency?: string
+          currency_symbol?: string
+          date_exceptions?: NonNullable<Json>
+          email?: string
+          flight_required?: boolean
+          licence_number?: string
+          location_id: string
+          map_url?: string
+          master_location_id?: string | null
+          minimum_age?: number | null
+          notes?: string
+          notice_hours?: number
+          payment_details?: string
+          phone?: string
+          postcode?: string
+          quote_valid_days?: number
+          region?: string
+          reservation_prefix?: string
+          same_day_cutoff?: string | null
+          timezone?: string
+          turnaround_hours?: number | null
+          unattended_return?: boolean
+          unattended_return_fee?: number | null
+          updated_at?: string
+          weekly_hours?: NonNullable<Json>
+        }
+        Update: {
+          address?: string
+          after_hours_fee?: number | null
+          after_hours_pickup?: boolean
+          airport_code?: string
+          allow_dropoff?: boolean
+          allow_pickup?: boolean
+          availability_location_id?: string | null
+          business_registration?: string
+          city?: string
+          company_name?: string
+          country?: string
+          created_at?: string
+          currency?: string
+          currency_symbol?: string
+          date_exceptions?: NonNullable<Json>
+          email?: string
+          flight_required?: boolean
+          licence_number?: string
+          location_id?: string
+          map_url?: string
+          master_location_id?: string | null
+          minimum_age?: number | null
+          notes?: string
+          notice_hours?: number
+          payment_details?: string
+          phone?: string
+          postcode?: string
+          quote_valid_days?: number
+          region?: string
+          reservation_prefix?: string
+          same_day_cutoff?: string | null
+          timezone?: string
+          turnaround_hours?: number | null
+          unattended_return?: boolean
+          unattended_return_fee?: number | null
+          updated_at?: string
+          weekly_hours?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_location_settings_availability_location_id_fkey"
+            columns: ["availability_location_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_location_settings_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: true
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_location_settings_master_location_id_fkey"
+            columns: ["master_location_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bookings: {
         Row: {
@@ -1859,6 +2103,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      booking_save_directory: {
+        Args: {
+          _code: string
+          _id: string
+          _kind: string
+          _name: string
+          _settings: Json
+        }
+        Returns: string
+      }
       can_read_booking_file: { Args: { _name: string }; Returns: boolean }
       customer_has_booking: { Args: { _user_id: string }; Returns: boolean }
       fleet_save_vehicle: {
