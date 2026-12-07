@@ -1,0 +1,47 @@
+-- Rollback-only setup regression checks. No customer, live booking, price or payment data is changed.
+BEGIN;
+DO $$
+DECLARE staff uuid; branch uuid; category uuid := gen_random_uuid(); band uuid := gen_random_uuid(); season uuid := gen_random_uuid(); adjacent uuid := gen_random_uuid(); rate uuid := gen_random_uuid(); tender uuid := gen_random_uuid(); denied boolean; result uuid; p jsonb;
+BEGIN
+ SELECT user_id INTO staff FROM public.user_roles WHERE role IN ('admin','moderator') LIMIT 1;
+ SELECT id INTO branch FROM public.branches ORDER BY code LIMIT 1;
+ IF staff IS NULL OR branch IS NULL THEN RAISE EXCEPTION 'Staff identity and location are required for rolled-back checks'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',staff::text,true);
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',staff,'role','authenticated')::text,true);
+ INSERT INTO public.vehicle_categories(id,code,name) VALUES(category,'QA-SETUP','QA setup category');
+ p:=jsonb_build_object('name','QA bands','code','QA-BAND','rcm_id',900001,'active',true,'notes','','data',jsonb_build_object('from_day',1,'to_day',0));
+ result:=public.booking_system_setup_save('rate_band',band,0,p);
+ IF result<>band OR NOT EXISTS(SELECT 1 FROM public.booking_system_setup WHERE id=band AND revision=1 AND rcm_id=900001) THEN RAISE EXCEPTION 'Band save/read failed'; END IF;
+ denied:=false; BEGIN PERFORM public.booking_system_setup_save('rate_band',gen_random_uuid(),0,p||jsonb_build_object('code','QA-OVERLAP','rcm_id',null)); EXCEPTION WHEN OTHERS THEN denied:=SQLERRM='Rate structure days overlap'; END;
+ IF NOT denied THEN RAISE EXCEPTION 'Overlapping band accepted'; END IF;
+ p:=jsonb_build_object('name','QA season','code','QA-SEASON','rcm_id',null,'active',true,'notes','','data',jsonb_build_object('location_id',branch,'start_date','2095-01-01','end_date','2095-02-01'));
+ PERFORM public.booking_system_setup_save('season',season,0,p);
+ PERFORM public.booking_system_setup_save('season',adjacent,0,p||jsonb_build_object('code','QA-ADJACENT','data',jsonb_build_object('location_id',branch,'start_date','2095-02-01','end_date','2095-03-01')));
+ denied:=false; BEGIN PERFORM public.booking_system_setup_save('season',gen_random_uuid(),0,p||jsonb_build_object('code','QA-OVERLAP')); EXCEPTION WHEN OTHERS THEN denied:=SQLERRM='Season dates overlap at this location'; END;
+ IF NOT denied THEN RAISE EXCEPTION 'Overlapping season accepted'; END IF;
+ p:=jsonb_build_object('name','QA rate','code','QA-RATE','rcm_id',null,'active',true,'notes','','data',jsonb_build_object('location_id',branch,'category_id',category,'season_id',season,'band_id',band,'daily_rate',210,'currency','NZD'));
+ PERFORM public.booking_system_setup_save('rate',rate,0,p);
+ IF (SELECT (data->>'daily_rate')::numeric FROM public.booking_system_setup WHERE id=rate)<>210 THEN RAISE EXCEPTION 'GST-inclusive amount changed'; END IF;
+ denied:=false; BEGIN PERFORM public.booking_system_setup_save('rate',gen_random_uuid(),0,p||jsonb_build_object('code','QA-DUPLICATE')); EXCEPTION WHEN OTHERS THEN denied:=SQLERRM='A rate already exists for this location, season, category and duration'; END;
+ IF NOT denied THEN RAISE EXCEPTION 'Duplicate rate accepted'; END IF;
+ PERFORM public.booking_system_setup_save('rate',rate,1,p||jsonb_build_object('notes','Reviewed in rollback check'));
+ denied:=false; BEGIN PERFORM public.booking_system_setup_save('rate',rate,1,p); EXCEPTION WHEN OTHERS THEN denied:=SQLERRM='This record changed. Reload before saving'; END;
+ IF NOT denied THEN RAISE EXCEPTION 'Stale edit accepted'; END IF;
+ denied:=false; BEGIN PERFORM public.booking_system_setup_save('rate_band',band,1,jsonb_build_object('name','QA bands','code','QA-BAND','rcm_id',900002,'active',true,'notes','','data',jsonb_build_object('from_day',1,'to_day',0))); EXCEPTION WHEN OTHERS THEN denied:=SQLERRM='Existing RCM identifiers cannot be changed'; END;
+ IF NOT denied THEN RAISE EXCEPTION 'Original RCM ID changed'; END IF;
+ denied:=false; BEGIN PERFORM public.booking_system_setup_save('season',season,1,jsonb_build_object('name','QA season','code','QA-SEASON','rcm_id',null,'active',false,'notes','','data',jsonb_build_object('location_id',branch,'start_date','2095-01-01','end_date','2095-02-01'))); EXCEPTION WHEN OTHERS THEN denied:=SQLERRM='Archive dependent rates or tenders first'; END;
+ IF NOT denied THEN RAISE EXCEPTION 'Referenced season archived'; END IF;
+ p:=jsonb_build_object('name','QA tender','code','QA-TENDER','rcm_id',null,'active',true,'notes','','data',jsonb_build_object('bond',false,'on_account',false,'apply_merchant_fee',false,'merchant_fee_id',null,'online_default',true));
+ PERFORM public.booking_system_setup_save('tender',tender,0,p);
+ denied:=false; BEGIN PERFORM public.booking_system_setup_save('tender',gen_random_uuid(),0,p||jsonb_build_object('code','QA-SECOND-TENDER')); EXCEPTION WHEN OTHERS THEN denied:=SQLERRM='Only one online default tender is allowed'; END;
+ IF NOT denied THEN RAISE EXCEPTION 'Multiple online defaults accepted'; END IF;
+ IF (SELECT count(*) FROM public.booking_system_setup_history WHERE setup_id=rate)<>2 THEN RAISE EXCEPTION 'Setup audit missing'; END IF;
+ PERFORM set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000222',true);
+ PERFORM set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000222","role":"authenticated"}',true);
+ denied:=false; BEGIN PERFORM public.booking_system_setup_save('rental_source',gen_random_uuid(),0,'{"name":"Denied probe","code":"","rcm_id":null,"active":true,"notes":"","data":{}}'); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END;
+ IF NOT denied THEN RAISE EXCEPTION 'Non-staff save accepted'; END IF;
+ IF has_table_privilege('anon','public.booking_system_setup','SELECT') OR has_table_privilege('authenticated','public.booking_system_setup','INSERT') OR has_table_privilege('authenticated','public.booking_system_setup_history','UPDATE') THEN RAISE EXCEPTION 'Unexpected direct access'; END IF;
+END;
+$$;
+SELECT '12 rolled-back server checks passed' AS result;
+ROLLBACK;
