@@ -3,7 +3,7 @@
 ## Fleet details and RCM booking import — 8 December 2026
 - [x] Populate 186 vehicle detail records and years from Report_Fleet_List_3.xlsx, excluding East Auckland
 - [x] Import 249 missing RCM bookings (156 reservations, 18 hired, 75 returned) with original numbers, read-only locally; PZZ969 added from booking #34694
-- [ ] Booking #34178 (CAP→Queenstown Airport) — waiting on owner decision to add QTAP location
+- [x] Owner approved: added Queenstown Airport (QTAP) location and booking #34178; QTAP has no contact/hours details yet
 - [x] Verified counts, no duplicates/active overlaps, 20 tests pass; real staff-browser verification remains blocked by the external Supabase test-session limitation
 
 ## System setup — 7 December 2026
