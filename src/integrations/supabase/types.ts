@@ -702,9 +702,12 @@ export type Database = {
           notes: string
           pickup_at: string
           pickup_location_id: string
+          pricing_status: string
+          request_id: string | null
           reservation_no: string
           return_at: string
           return_location_id: string
+          revision: number
           source: string
           status: string
           updated_at: string
@@ -728,9 +731,12 @@ export type Database = {
           notes?: string
           pickup_at: string
           pickup_location_id: string
+          pricing_status?: string
+          request_id?: string | null
           reservation_no: string
           return_at: string
           return_location_id: string
+          revision?: number
           source?: string
           status?: string
           updated_at?: string
@@ -753,9 +759,12 @@ export type Database = {
           notes?: string
           pickup_at?: string
           pickup_location_id?: string
+          pricing_status?: string
+          request_id?: string | null
           reservation_no?: string
           return_at?: string
           return_location_id?: string
+          revision?: number
           source?: string
           status?: string
           updated_at?: string

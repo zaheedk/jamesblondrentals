@@ -1,1 +1,2 @@
 - Booking category photos use the explicit fleet-page mapping in fleet-booking-photos; unknown categories have no substitute image, preventing unrelated vehicle photos.
+- Reservation desk date conversion uses date-fns-tz with each location's IANA zone; nonexistent DST local times are rejected rather than silently shifted.

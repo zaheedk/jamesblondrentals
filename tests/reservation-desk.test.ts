@@ -1,0 +1,75 @@
+import { test, expect } from 'bun:test';
+import { createClient } from '@supabase/supabase-js';
+import { instant, localTime, draftConflict, categoryMatches, draftVehicles, draftSchema, type DeskReservation, type DeskVehicle, type DeskLocation, type DeskCategory } from '../src/lib/reservation-desk';
+
+const id = '00000000-0000-4000-8000-000000000001';
+const other = '00000000-0000-4000-8000-000000000002';
+const row = { id, status:'reservation', vehicle_id:id, pickup_location_id:id, return_location_id:id, pickup_at:'2026-12-10T20:00:00Z', return_at:'2026-12-12T20:00:00Z' } as DeskReservation;
+const vehicle = { id, active:true, category:'VAN', branch:'AKL' } as DeskVehicle;
+const category = { id, code:'VAN', name:'Cargo Van' } as DeskCategory;
+const location = { id, code:'AKL', name:'West Auckland' } as DeskLocation;
+const form = { status:'reservation',pickup_location_id:id,return_location_id:id,category_id:id,vehicle_id:null,pickup_at:row.pickup_at,return_at:row.return_at,customer_first_name:'Test',customer_last_name:'Hirer',customer_email:'',customer_phone:'',driver_age:null,agent_name:'',agent_reference:'',flight_number:'',notes:'',cancel_reason:'',request_id:other,revision:1 };
+
+test('NZ pickup times change offset across daylight saving, rather than using a fixed +13', () => {
+  expect(instant('2026-12-11T09:00')).toBe('2026-12-10T20:00:00.000Z');
+  expect(instant('2027-06-11T09:00')).toBe('2027-06-10T21:00:00.000Z');
+  expect(localTime('2027-06-10T21:00:00Z')).toBe('2027-06-11T09:00');
+});
+test('NZ daylight-saving gap cannot silently change a pickup time', () => {
+  expect(() => instant('2026-09-27T02:30')).toThrow('does not exist');
+});
+test('quotation drafts never hold a vehicle', () => {
+  expect(draftConflict(id,row.pickup_at,row.return_at,[{...row,status:'quotation'}])).toBe(false);
+  expect(draftSchema.safeParse({...form,status:'quotation',vehicle_id:id}).success).toBe(false);
+});
+test('cancelled drafts release their draft hold', () => {
+  expect(draftConflict(id,row.pickup_at,row.return_at,[{...row,status:'cancelled'}])).toBe(false);
+});
+test('overlapping assigned drafts cannot be offered again', () => {
+  expect(draftConflict(id,'2026-12-11T20:00:00Z','2026-12-13T20:00:00Z',[row])).toBe(true);
+});
+test('configured turnaround is included while exact adjacent intervals without it are allowed', () => {
+  expect(draftConflict(id,row.return_at,'2026-12-13T20:00:00Z',[row])).toBe(false);
+  expect(draftConflict(id,row.return_at,'2026-12-13T20:00:00Z',[row],undefined,2)).toBe(true);
+});
+test('editing a draft excludes only its own hold, not sibling holds', () => {
+  expect(draftConflict(id,row.pickup_at,row.return_at,[row],id)).toBe(false);
+  expect(draftConflict(id,row.pickup_at,row.return_at,[row,{...row,id:other}],id)).toBe(true);
+});
+test('vehicles match the registered category code or name, not a fuzzy substring', () => {
+  expect(categoryMatches(vehicle,category)).toBe(true);
+  expect(categoryMatches({...vehicle,category:'cargo van'},category)).toBe(true);
+  expect(categoryMatches({...vehicle,category:'Minivan'},category)).toBe(false);
+});
+test('draft allocations respect pickup location and previous return location', () => {
+  expect(draftVehicles([vehicle],[],category,location,id,row.pickup_at,row.return_at)).toHaveLength(1);
+  expect(draftVehicles([{...vehicle,branch:'AAP'}],[],category,location,id,row.pickup_at,row.return_at)).toHaveLength(0);
+  expect(draftVehicles([vehicle],[{...row,return_location_id:other}],category,location,id,'2026-12-13T20:00:00Z','2026-12-14T20:00:00Z')).toHaveLength(0);
+});
+test('draft return location cannot strand the next reservation', () => {
+  expect(draftVehicles([vehicle],[{...row,pickup_location_id:other}],category,location,id,'2026-12-08T20:00:00Z','2026-12-09T20:00:00Z')).toHaveLength(0);
+});
+test('draft cancellation requires a reason', () => {
+  expect(draftSchema.safeParse({...form,status:'cancelled'}).success).toBe(false);
+  expect(draftSchema.safeParse({...form,status:'cancelled',cancel_reason:'Customer no longer requires vehicle'}).success).toBe(true);
+});
+test('counter and financial states cannot be posted by the draft form', () => {
+  expect(draftSchema.safeParse({...form,status:'on_hire'}).success).toBe(false);
+  expect(draftSchema.safeParse({...form,status:'returned'}).success).toBe(false);
+});
+test('drafts validate surname, dates, email and request identity', () => {
+  expect(draftSchema.safeParse(form).success).toBe(true);
+  expect(draftSchema.safeParse({...form,customer_last_name:''}).success).toBe(false);
+  expect(draftSchema.safeParse({...form,return_at:form.pickup_at}).success).toBe(false);
+  expect(draftSchema.safeParse({...form,customer_email:'not an email'}).success).toBe(false);
+  expect(draftSchema.safeParse({...form,request_id:''}).success).toBe(false);
+});
+const url=process.env.VITE_SUPABASE_URL; const key=process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+(url&&key?test:test.skip)('anonymous callers cannot read or save independent reservations or audit history',async()=>{
+  if(!url||!key) throw new Error('Public config unavailable');
+  const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+  for(const table of ['booking_reservations','booking_reservation_history']) {
+    const r=await client.from(table).select('*'); expect(r.data??[]).toEqual([]);
+  }
+  const r=await client.rpc('booking_reservation_save',{_id:null,_data:form}); expect(r.error).not.toBeNull();
+});

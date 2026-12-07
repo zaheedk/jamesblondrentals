@@ -1,0 +1,2 @@
+- The independent reservation desk only creates unpriced drafts in booking_reservations via the role-checked atomic RPC; keep it separate from live RCM/interim stock, payments, emails and counter operations until cutover.
+- Reservation forms submit explicit whitelisted fields with a stable request UUID and record revision; never automatically retry ambiguous writes or forge availability/payment confirmations.
