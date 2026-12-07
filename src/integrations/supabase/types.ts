@@ -648,6 +648,150 @@ export type Database = {
           },
         ]
       }
+      booking_reservation_history: {
+        Row: {
+          action: string
+          changed_by: string | null
+          created_at: string
+          detail: NonNullable<Json>
+          id: string
+          reservation_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          changed_by?: string | null
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: string
+          reservation_id: string
+        }
+        Update: {
+          action?: string
+          changed_by?: string | null
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: string
+          reservation_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_reservation_history_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "booking_reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_reservations: {
+        Row: {
+          agent_name: string
+          agent_reference: string
+          cancel_reason: string
+          category_id: string
+          created_at: string
+          created_by: string | null
+          customer_email: string
+          customer_first_name: string
+          customer_last_name: string
+          customer_phone: string
+          driver_age: number | null
+          flight_number: string
+          id: string
+          notes: string
+          pickup_at: string
+          pickup_location_id: string
+          reservation_no: string
+          return_at: string
+          return_location_id: string
+          source: string
+          status: string
+          updated_at: string
+          vehicle_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agent_name?: string
+          agent_reference?: string
+          cancel_reason?: string
+          category_id: string
+          created_at?: string
+          created_by?: string | null
+          customer_email?: string
+          customer_first_name?: string
+          customer_last_name?: string
+          customer_phone?: string
+          driver_age?: number | null
+          flight_number?: string
+          id?: string
+          notes?: string
+          pickup_at: string
+          pickup_location_id: string
+          reservation_no: string
+          return_at: string
+          return_location_id: string
+          source?: string
+          status?: string
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          agent_name?: string
+          agent_reference?: string
+          cancel_reason?: string
+          category_id?: string
+          created_at?: string
+          created_by?: string | null
+          customer_email?: string
+          customer_first_name?: string
+          customer_last_name?: string
+          customer_phone?: string
+          driver_age?: number | null
+          flight_number?: string
+          id?: string
+          notes?: string
+          pickup_at?: string
+          pickup_location_id?: string
+          reservation_no?: string
+          return_at?: string
+          return_location_id?: string
+          source?: string
+          status?: string
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_reservations_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_reservations_pickup_location_id_fkey"
+            columns: ["pickup_location_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_reservations_return_location_id_fkey"
+            columns: ["return_location_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_reservations_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           additional_driver_signature: string | null
@@ -2215,6 +2359,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      booking_reservation_save: {
+        Args: { _data: Json; _id: string }
+        Returns: string
+      }
       booking_save_directory: {
         Args: {
           _code: string

@@ -1,5 +1,12 @@
 # Roadmap
 
+## Reservations — staged build approved 7 December 2026
+- [ ] Stage 1: source-backed reservation desk, saved unpriced booking/quote drafts, enquiry/update, allocation, independent reservation sheet and audit history; preserve live RCM/interim bookings
+- [ ] Stage 2 (next review): priced quick quote/new quotation/release quotation, customer and additional-driver records; needs reviewed rate/fee data and templates
+- [ ] Stage 3 (next review): vehicle status, quick return, reopen contract, cash receipts and blank contracts; needs approved financial/contract rules
+- [ ] Stage 4 (next review): infringement processing, maintenance bookings, missing-card/token-expiry report, email history and thank-you exclusions; needs each module's RCM specification and relevant integrations
+- [ ] Verify RCM numeric identifiers, numbering and API contract mapping before any agent-facing launch; internal draft numbers are not RCM reservation numbers
+
 ## Complete booking system from RCM documentation — 7 December 2026
 - [x] Review 22 core RCM setup/booking articles and document source-linked requirements, unreviewed advanced articles and implementation/cutover stages in docs/booking-management/rcm-requirements.md; this is not an exhaustive whole-knowledge-base scan
 - [x] Expand locations with address/contact, timezone/currency, document overrides, parent/shared locations, pickup/return rules, flight requirement, age/notice/quote validity, cutoff/turnaround/after-hours charges, weekly staff hours and dated closures; no separate online-location flag
