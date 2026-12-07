@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Fleet details and RCM booking import — 8 December 2026
-- [ ] Populate missing vehicle detail records from the supplied fleet report, excluding East Auckland
-- [ ] Compare Booking_Export_08-12-2026.xlsx with Booking Management and import only missing RCM bookings, preserving supplied statuses without changing live website/Sarah bookings
-- [ ] Verify imported counts, field mapping, duplicates and exclusion handling; real staff-browser verification remains blocked by the external Supabase test-session limitation
+- [x] Populate 186 vehicle detail records and years from Report_Fleet_List_3.xlsx, excluding East Auckland
+- [x] Import 249 missing RCM bookings (156 reservations, 18 hired, 75 returned) with original numbers, read-only locally; PZZ969 added from booking #34694
+- [ ] Booking #34178 (CAP→Queenstown Airport) — waiting on owner decision to add QTAP location
+- [x] Verified counts, no duplicates/active overlaps, 20 tests pass; real staff-browser verification remains blocked by the external Supabase test-session limitation
 
 ## System setup — 7 December 2026
 - [x] Review the supplied System Setup menu against RCM help; document implemented versus deferred modules in docs/booking-management/system-setup.md
