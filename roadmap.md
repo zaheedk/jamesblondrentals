@@ -1,5 +1,11 @@
 # Roadmap
 
+## Complete booking system from RCM documentation — 7 December 2026
+- [ ] Review linked knowledge-base modules and document requirements and migration stages
+- [ ] Expand locations and categories with missing operational data; all locations are online, without separate web setup
+- [ ] Verify new setup forms, staff access and persistence without changing current customer booking operations
+- [ ] Build remaining company, fleet directories, rates/seasons, fees/insurance, agreements, reservations, counter operations and reporting in staged increments after reviewing their dependencies
+
 ## Booking management workspace — 7 December 2026
 - [x] Refine the workspace with a scoped corporate theme, charcoal navigation, restrained teal actions, denser fleet tables and grouped vehicle forms with fixed action footers; desktop/mobile synthetic edit flows pass without overflow or runtime errors, 5 fleet tests pass; real staff-session verification remains blocked below
 - [x] Add a separate staff management workspace with fleet, compliance, locations, categories and extra items
