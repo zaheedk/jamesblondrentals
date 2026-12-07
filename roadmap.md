@@ -1,7 +1,8 @@
 # Roadmap
 
 ## Reservations — staged build approved 7 December 2026
-- [ ] Stage 1: source-backed reservation desk, saved unpriced booking/quote drafts, enquiry/update, allocation, independent reservation sheet and audit history; preserve live RCM/interim bookings
+- [x] Stage 1: source-backed independent unpriced draft desk, enquiry/update, allocation, 14-day sheet and history; 25 tests pass, synthetic desktop/phone create/read/edit/allocate/history/cancel checks pass, build OK; live RCM/interim unchanged
+- [ ] Stage 1 real staff save/read and allocation verification — blocked: external Supabase cannot mint a staff session; actual categories and vehicles have not been imported, so synthetic browser checks are not live verification
 - [ ] Stage 2 (next review): priced quick quote/new quotation/release quotation, customer and additional-driver records; needs reviewed rate/fee data and templates
 - [ ] Stage 3 (next review): vehicle status, quick return, reopen contract, cash receipts and blank contracts; needs approved financial/contract rules
 - [ ] Stage 4 (next review): infringement processing, maintenance bookings, missing-card/token-expiry report, email history and thank-you exclusions; needs each module's RCM specification and relevant integrations

@@ -32,4 +32,6 @@ Quick Reservation by Vehicle belongs with the Stage 1 draft vehicle-selection pa
 - https://support.rentalcarmanager.com/portal/en/kb/articles/reservation-enquiry-and-update
 
 ## Verification and go-live gates
+25 focused tests pass, including anonymous read/save denial and NZ daylight-saving handling. Synthetic desktop (1334×900) and phone (390×844) create/read/edit/allocate/sheet/history/cancel flows pass without page errors or page overflow. Live database grants deny direct browser writes and anonymous save execution; actual vehicle/category directories remain empty. The latest preview compiles successfully.
+
 Real staff-browser verification requires a usable external Supabase session; Lovable cannot mint it. Synthetic browser checks do not satisfy that gate. Preserve both live services until reviewed fleet/category/location IDs, complete occupancy/maintenance calendars, pricing policies, ledger/document handling and broker API contract tests pass. Role-checked SECURITY DEFINER saves intentionally provide an atomic write boundary; browser roles have read grants only on reservation and audit tables, and anon cannot execute the save.
