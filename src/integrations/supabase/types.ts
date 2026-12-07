@@ -356,6 +356,112 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_company_settings: {
+        Row: {
+          address: string
+          banner_image: string
+          brand_enabled: boolean
+          brand_logo: string
+          business_registration: string
+          cc_email: string
+          city: string
+          company_name: string
+          country: string
+          created_at: string
+          currency: string
+          email: string
+          fax: string
+          free_phone: string
+          id: string
+          insurance_hires: boolean
+          licence_number: string
+          map_url: string
+          mobile: string
+          notes: string
+          payment_details: string
+          phone: string
+          postcode: string
+          privacy_url: string
+          region: string
+          slogan: string
+          suburb: string
+          terms_url: string
+          trading_name: string
+          updated_at: string
+          web_colour: string
+          website: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string
+          banner_image?: string
+          brand_enabled?: boolean
+          brand_logo?: string
+          business_registration?: string
+          cc_email?: string
+          city?: string
+          company_name?: string
+          country?: string
+          created_at?: string
+          currency?: string
+          email?: string
+          fax?: string
+          free_phone?: string
+          id?: string
+          insurance_hires?: boolean
+          licence_number?: string
+          map_url?: string
+          mobile?: string
+          notes?: string
+          payment_details?: string
+          phone?: string
+          postcode?: string
+          privacy_url?: string
+          region?: string
+          slogan?: string
+          suburb?: string
+          terms_url?: string
+          trading_name?: string
+          updated_at?: string
+          web_colour?: string
+          website?: string
+        }
+        Update: {
+          address?: string
+          banner_image?: string
+          brand_enabled?: boolean
+          brand_logo?: string
+          business_registration?: string
+          cc_email?: string
+          city?: string
+          company_name?: string
+          country?: string
+          created_at?: string
+          currency?: string
+          email?: string
+          fax?: string
+          free_phone?: string
+          id?: string
+          insurance_hires?: boolean
+          licence_number?: string
+          map_url?: string
+          mobile?: string
+          notes?: string
+          payment_details?: string
+          phone?: string
+          postcode?: string
+          privacy_url?: string
+          region?: string
+          slogan?: string
+          suburb?: string
+          terms_url?: string
+          trading_name?: string
+          updated_at?: string
+          web_colour?: string
+          website?: string
+        }
+        Relationships: []
+      }
       booking_feedback: {
         Row: {
           booking_reference: string | null
@@ -412,11 +518,13 @@ export type Database = {
           date_exceptions: NonNullable<Json>
           email: string
           flight_required: boolean
+          free_phone: string
           licence_number: string
           location_id: string
           map_url: string
           master_location_id: string | null
           minimum_age: number | null
+          mobile: string
           notes: string
           notice_hours: number
           payment_details: string
@@ -452,11 +560,13 @@ export type Database = {
           date_exceptions?: NonNullable<Json>
           email?: string
           flight_required?: boolean
+          free_phone?: string
           licence_number?: string
           location_id: string
           map_url?: string
           master_location_id?: string | null
           minimum_age?: number | null
+          mobile?: string
           notes?: string
           notice_hours?: number
           payment_details?: string
@@ -491,11 +601,13 @@ export type Database = {
           date_exceptions?: NonNullable<Json>
           email?: string
           flight_required?: boolean
+          free_phone?: string
           licence_number?: string
           location_id?: string
           map_url?: string
           master_location_id?: string | null
           minimum_age?: number | null
+          mobile?: string
           notes?: string
           notice_hours?: number
           payment_details?: string
