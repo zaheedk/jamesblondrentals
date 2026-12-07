@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { Json } from '@/integrations/supabase/types';
-import { localTime, deskDate, draftConflict, categoryMatches, isReadOnlyReservation, type DeskReservation, type DeskVehicle, type DeskCategory, type DeskLocation } from '@/lib/reservation-desk';
+import { localTime, deskDate, draftConflict, categoryMatches, isReadOnlyReservation, notifyDeskChanged, type DeskReservation, type DeskVehicle, type DeskCategory, type DeskLocation } from '@/lib/reservation-desk';
 
 // RCM-style sheet colours, kept as one palette so every bar reads the same as RCM.
 export const sheetLegend = [
@@ -60,7 +60,7 @@ export default function ReservationSheet({ rows, vehicles, categories, locations
       const payload = { status: d.r.status, pickup_location_id: d.r.pickup_location_id, return_location_id: d.r.return_location_id, category_id: cat?.id || d.r.category_id, vehicle_id: v.id, pickup_at: d.r.pickup_at, return_at: d.r.return_at, customer_first_name: d.r.customer_first_name, customer_last_name: d.r.customer_last_name, customer_email: d.r.customer_email, customer_phone: d.r.customer_phone, driver_age: d.r.driver_age, agent_name: d.r.agent_name, agent_reference: d.r.agent_reference, flight_number: d.r.flight_number, notes: d.r.notes, cancel_reason: d.r.cancel_reason, request_id: d.r.request_id || crypto.randomUUID(), revision: d.r.revision };
       const res = await supabase.rpc('booking_reservation_save', { _id: d.r.id, _data: payload as Json });
       setSaving(false);
-      if (res.error) toast.error(res.error.message); else toast.success(`${d.r.reservation_no} moved to ${v.rego}`);
+      if (res.error) toast.error(res.error.message); else { toast.success(`${d.r.reservation_no} moved to ${v.rego}`); notifyDeskChanged(); }
       client.invalidateQueries({ queryKey: ['reservation-desk', userId] });
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up, { once: true });

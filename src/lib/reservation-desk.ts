@@ -8,6 +8,33 @@ export type DeskCategory = Tables<'vehicle_categories'>;
 export type DeskLocation = Tables<'branches'>;
 export const deskStatuses = { quotation: 'Quotation draft', reservation: 'Reservation draft', cancelled: 'Cancelled', on_hire: 'Hired · RCM', returned: 'Returned · RCM' };
 export const isReadOnlyReservation = (r: Partial<DeskReservation> | null) => r?.status === 'cancelled' || r?.source?.startsWith('rcm-import-') === true;
+// Booking forms open in their own browser window, so a save in one window has to
+// tell every other open window (sheet, enquiry list) to reload its drafts.
+export const DESK_SYNC_KEY = 'booking-desk-changed';
+export const notifyDeskChanged = () => { try { localStorage.setItem(DESK_SYNC_KEY, String(Date.now())); } catch { /* storage unavailable */ } };
+
+// Booking forms open in their own browser window, so the form's address has to
+// carry the booking it edits (or the preset for a new one) across the round trip.
+export type DeskFormQuery = { form: string; kind?: 'reservation' | 'quotation'; vehicle?: string; category?: string; location?: string; pickup?: string; back?: string };
+export function deskFormUrl(base: string, q: DeskFormQuery) {
+  const p = new URLSearchParams({ view: 'reservations', 'desk-form': q.form });
+  if (q.kind) p.set('kind', q.kind);
+  if (q.vehicle) p.set('vehicle', q.vehicle);
+  if (q.category) p.set('category', q.category);
+  if (q.location) p.set('location', q.location);
+  if (q.pickup) p.set('pickup', q.pickup);
+  if (q.back) p.set('return', q.back);
+  return `${base}?${p.toString()}`;
+}
+export function deskFormPreset(q: URLSearchParams): Partial<DeskReservation> {
+  const preset: Partial<DeskReservation> = { status: q.get('kind') === 'quotation' ? 'quotation' : 'reservation' };
+  const vehicle = q.get('vehicle'); if (vehicle) preset.vehicle_id = vehicle;
+  const cat = q.get('category'); if (cat) preset.category_id = cat;
+  const loc = q.get('location'); if (loc) { preset.pickup_location_id = loc; preset.return_location_id = loc; }
+  const pickup = q.get('pickup'); if (pickup) preset.pickup_at = pickup;
+  const back = q.get('return'); if (back) preset.return_at = back;
+  return preset;
+}
 export const localTime = (value: string, zone = 'Pacific/Auckland') => formatInTimeZone(value, zone, "yyyy-MM-dd'T'HH:mm");
 export function instant(value: string, zone = 'Pacific/Auckland') {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) throw new Error('Enter both date and time');

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { CalendarDays, ListFilter, Car, FileText, Plus, Search, RefreshCw, ChevronLeft, ChevronRight, History, Pencil, Loader2, Users } from 'lucide-react';
 import ReservationDraftEditor from './ReservationDraftEditor';
 import ReservationSheet from './ReservationSheet';
-import { deskStatuses, deskDate, localTime, instant, draftVehicles, categoryMatches, type DeskReservation, type DeskLocation, type DeskCategory, type DeskVehicle } from '@/lib/reservation-desk';
+import { deskStatuses, deskDate, localTime, instant, draftVehicles, categoryMatches, DESK_SYNC_KEY, deskFormUrl, deskFormPreset, type DeskReservation, type DeskLocation, type DeskCategory, type DeskVehicle } from '@/lib/reservation-desk';
 import type { Tables } from '@/integrations/supabase/types';
 
 type Props = { userId: string; locations: DeskLocation[]; categories: DeskCategory[]; vehicles: DeskVehicle[] };
@@ -35,7 +35,7 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
   const start = params.get('desk-from') || day(); const finish = params.get('desk-until') || daysFrom(start)[13];
   const dateBasis = params.get('desk-basis') || 'pickup'; const page = Number(params.get('desk-page') || 0);
   const set = (key: string, value: string) => setParams(p => { const n = new URLSearchParams(p); if (value) n.set(key, value); else n.delete(key); if (key !== 'desk-page') n.delete('desk-page'); return n; });
-  const [editing, setEditing] = useState<Partial<DeskReservation> | null | undefined>(); const [kind, setKind] = useState<'reservation' | 'quotation'>('reservation'); const [history, setHistory] = useState<DeskReservation | null>(null);
+  const [history, setHistory] = useState<DeskReservation | null>(null);
   const [checkStart, setCheckStart] = useState(start + 'T09:00'); const [checkEnd, setCheckEnd] = useState(finish + 'T09:00');
   const { data, isLoading, error, isFetching } = useQuery({ queryKey: ['reservation-desk', userId], queryFn: async () => {
     const rows: DeskReservation[] = [];
@@ -46,6 +46,12 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
     const s = await supabase.from('booking_location_settings').select('*'); if (s.error) throw s.error;
     return { rows, settings: s.data };
   } });
+  // A booking form lives in its own window, so a save there has to refresh this one.
+  useEffect(() => {
+    const sync = (e: StorageEvent) => { if (e.key === DESK_SYNC_KEY) client.invalidateQueries({ queryKey: ['reservation-desk', userId] }); };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, [client, userId]);
   const rows = data?.rows || []; const settings = data?.settings || [];
   const zone = (id: string) => settings.find(s => s.location_id === id)?.timezone || 'Pacific/Auckland';
   const filtered = rows.filter(r => {
@@ -58,8 +64,10 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
     const date = localTime(dateBasis === 'entered' ? r.created_at : r.pickup_at, zone(r.pickup_location_id)).slice(0,10);
     return (!location || r.pickup_location_id === location) && (!category || r.category_id === category) && (status === 'all' || status === r.status) && date >= start && date <= finish;
   });
-  const create = (type: 'reservation' | 'quotation', preset?: Partial<DeskReservation>) => { setKind(type); setEditing(preset || null); };
-  const edit = (r: DeskReservation) => { setKind(r.status === 'quotation' ? 'quotation' : 'reservation'); setEditing(r); };
+  const create = (type: 'reservation' | 'quotation', preset?: Partial<DeskReservation>) => {
+    window.open(deskFormUrl(window.location.pathname, { form: 'new', kind: type, vehicle: preset?.vehicle_id || undefined, category: preset?.category_id || undefined, location: preset?.pickup_location_id || undefined, pickup: preset?.pickup_at || undefined, back: preset?.return_at || undefined }), '_blank', 'noopener');
+  };
+  const edit = (r: DeskReservation) => { window.open(deskFormUrl(window.location.pathname, { form: r.id }), '_blank', 'noopener'); };
   const refresh = () => client.invalidateQueries({ queryKey: ['reservation-desk', userId] });
   const option = (label: string, key: string, value: string, list: { value: string; label: string }[]) => <div className="min-w-0 space-y-2"><Label htmlFor={key}>{label}</Label><Select value={value || 'all'} onValueChange={v => set(key,v === 'all' ? '' : v)}><SelectTrigger id={key} className="min-w-0"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All {label.toLowerCase()}s</SelectItem>{list.map(x => <SelectItem key={x.value} value={x.value}>{x.label}</SelectItem>)}</SelectContent></Select></div>;
   const sheetDays = daysFrom(start, 35);
@@ -69,6 +77,19 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
     try { if (l && c) { const a = instant(checkStart, zone(location)); const b = instant(checkEnd, zone(location)); if (b <= a) throw new Error('Return must be after pickup'); checks = draftVehicles(vehicles, rows, c, l, location, a, b, undefined, Math.max(0,...settings.map(s => s.turnaround_hours || 0))); } } catch (e) { checkError = e instanceof Error ? e.message : 'Check dates'; }
   }
   const unallocated = rows.filter(r => r.status === 'reservation' && !r.vehicle_id && (!category || category === r.category_id));
+  // A booking form opened in its own window renders only that form.
+  const form = params.get('desk-form');
+  const formEntry = useMemo(() => {
+    if (!form) return undefined;
+    if (form === 'new') return deskFormPreset(params);
+    return rows.find(r => r.id === form);
+  }, [form, params, rows]);
+  if (form) return <section className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex gap-2 flex-wrap"><Badge variant="outline">Independent draft desk</Badge><Badge variant="secondary">Unpriced</Badge></div><Button variant="outline" onClick={() => window.close()}>Close window</Button></div>
+    {formEntry
+      ? <ReservationDraftEditor presentation="page" entry={formEntry} kind={formEntry.status === 'quotation' ? 'quotation' : 'reservation'} locations={locations} categories={categories} vehicles={vehicles} reservations={rows} settings={settings} onClose={() => window.close()} onSaved={() => refresh()} />
+      : isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : <div role="alert" className="border p-5 text-destructive">This booking could not be found. <Button variant="outline" className="ml-3" onClick={() => setParams({ view: 'reservations' })}>Back to Reservations</Button></div>}
+  </section>;
   return <section className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex gap-2 flex-wrap"><Badge variant="outline">Independent draft desk</Badge><Badge variant="secondary">Unpriced</Badge></div><div className="flex gap-2 flex-wrap"><Button variant="outline" size="icon" title="Refresh drafts" aria-label="Refresh drafts" disabled={isFetching} onClick={refresh}><RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} /></Button><Button variant="outline" disabled={!categories.length} onClick={() => create('quotation')}><FileText className="h-4 w-4 mr-2" />New quotation draft</Button><Button disabled={!categories.length} onClick={() => create('reservation')}><Plus className="h-4 w-4 mr-2" />New reservation draft</Button></div></div>
     <Tabs value={view || 'enquiry'} onValueChange={v => { if (v === 'sheet') { const q = new URLSearchParams(params); q.set('desk','sheet'); window.open(`${window.location.pathname}?${q.toString()}`, '_blank', 'noopener'); return; } set('desk',v); }}><TabsList className="flex flex-wrap h-auto justify-start bg-transparent border-b rounded-none p-0 pb-2 gap-1">{views.map(v => <TabsTrigger key={v.id} value={v.id}><v.icon className="h-4 w-4 mr-2" />{v.label}</TabsTrigger>)}</TabsList></Tabs>
@@ -86,7 +107,6 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
       {query.trim() && <p className="text-xs text-muted-foreground">Search across all dates, locations and statuses</p>}
       <div className="management-table border rounded-md bg-card overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Draft reference</TableHead><TableHead>Customer</TableHead><TableHead>Pickup / return</TableHead><TableHead>Category / vehicle</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>{filtered.slice(page*25,page*25+25).map(r => <TableRow key={r.id}><TableCell><Button variant="link" className="px-0" onClick={() => edit(r)}>{r.reservation_no}</Button>{r.agent_reference && <span className="block text-xs text-muted-foreground">Agent: {r.agent_reference}</span>}</TableCell><TableCell className="min-w-40"><span className="font-medium">{r.customer_first_name} {r.customer_last_name}</span><span className="block text-xs text-muted-foreground break-all">{r.customer_email || r.customer_phone || '—'}</span></TableCell><TableCell className="min-w-52"><p className="text-xs">{locations.find(l=>l.id===r.pickup_location_id)?.code} · {deskDate(r.pickup_at,zone(r.pickup_location_id))}</p><p className="text-xs mt-1 text-muted-foreground">{locations.find(l=>l.id===r.return_location_id)?.code} · {deskDate(r.return_at,zone(r.return_location_id))}</p></TableCell><TableCell><p className="text-sm">{categories.find(c=>c.id===r.category_id)?.name || '—'}</p><span className="text-xs text-muted-foreground">{vehicles.find(v=>v.id===r.vehicle_id)?.rego || (r.status==='quotation' ? 'No allocation' : 'Unallocated')}</span></TableCell><TableCell><Badge variant={r.status==='cancelled'?'destructive':'outline'}>{deskStatuses[r.status as keyof typeof deskStatuses] || r.status}</Badge></TableCell><TableCell><div className="flex gap-1 justify-end"><Button variant="ghost" size="icon" aria-label={'Edit '+r.reservation_no} onClick={()=>edit(r)}><Pencil className="h-4 w-4" /></Button><Button variant="ghost" size="icon" aria-label={'History '+r.reservation_no} onClick={()=>setHistory(r)}><History className="h-4 w-4" /></Button></div></TableCell></TableRow>)}</TableBody></Table>{!filtered.length && <p className="text-center text-muted-foreground py-12">No drafts found.</p>}<div className="management-table-footer"><span>{filtered.length} drafts</span><div className="flex gap-1"><Button variant="ghost" size="icon" aria-label="Previous page" disabled={page<=0} onClick={()=>set('desk-page',String(page-1))}><ChevronLeft className="h-4 w-4" /></Button><Button variant="ghost" size="icon" aria-label="Next page" disabled={(page+1)*25>=filtered.length} onClick={()=>set('desk-page',String(page+1))}><ChevronRight className="h-4 w-4" /></Button></div></div></div>
     </>}
-    {editing !== undefined && <ReservationDraftEditor entry={editing} kind={kind} locations={locations} categories={categories} vehicles={vehicles} reservations={rows} settings={settings} onClose={()=>setEditing(undefined)} onSaved={()=>refresh()} />}
     {history && <DraftHistory entry={history} onClose={()=>setHistory(null)} />}
   </section>;
 }
