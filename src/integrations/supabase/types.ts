@@ -801,6 +801,91 @@ export type Database = {
           },
         ]
       }
+      booking_system_setup: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          created_by: string | null
+          data: NonNullable<Json>
+          id: string
+          kind: string
+          name: string
+          notes: string
+          rcm_id: number | null
+          revision: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          data?: NonNullable<Json>
+          id: string
+          kind: string
+          name: string
+          notes?: string
+          rcm_id?: number | null
+          revision?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          data?: NonNullable<Json>
+          id?: string
+          kind?: string
+          name?: string
+          notes?: string
+          rcm_id?: number | null
+          revision?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      booking_system_setup_history: {
+        Row: {
+          after_record: NonNullable<Json>
+          before_record: Json | null
+          changed_by: string | null
+          created_at: string
+          id: string
+          setup_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          after_record: NonNullable<Json>
+          before_record?: Json | null
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          setup_id: string
+          updated_at?: string
+        }
+        Update: {
+          after_record?: NonNullable<Json>
+          before_record?: Json | null
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          setup_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_system_setup_history_setup_id_fkey"
+            columns: ["setup_id"]
+            isOneToOne: false
+            referencedRelation: "booking_system_setup"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           additional_driver_signature: string | null
@@ -2380,6 +2465,10 @@ export type Database = {
           _name: string
           _settings: Json
         }
+        Returns: string
+      }
+      booking_system_setup_save: {
+        Args: { _id: string; _kind: string; _payload: Json; _revision: number }
         Returns: string
       }
       can_read_booking_file: { Args: { _name: string }; Returns: boolean }
