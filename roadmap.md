@@ -1,10 +1,12 @@
 # Roadmap
 
 ## System setup — 7 December 2026
-- [ ] Review the supplied System Setup menu against RCM help and document implemented versus deferred modules
-- [ ] Add isolated staff-only setup directories and season / duration-band / rate schedule maintenance, with explicit legacy identifiers and guarded saves
-- [ ] Verify setup validation, unauthorised rejection, database save/read and desktop/mobile presentation; actual staff-session verification remains subject to external Supabase access
-- [ ] Advanced financial rules, communication/templates, user permissions, workflows and integrations — require reviewed module specifications and company-approved settings before activation
+- [x] Review the supplied System Setup menu against RCM help; document implemented versus deferred modules in docs/booking-management/system-setup.md
+- [x] Add isolated staff-only setup for seasons, duration bands, rates, extra fees, free km, tender/card classifications, states/provinces, rental sources, referrals, areas of use, cancellation reasons, note subjects and quote statuses; original RCM IDs preserved and locked once saved
+- [x] Verify 21 setup unit/anonymous tests and 12 rolled-back server checks (authorised save/read, overlaps, duplicates, stale edits, locked IDs, references, audit, non-staff denial); synthetic desktop/mobile create/read for all 14 forms plus edit/archive/history passes without overflow or runtime errors; build OK
+- [ ] Verify with a real staff browser session — blocked: external Supabase cannot mint a test session
+- [ ] Populate actual setup records — blocked: authoritative RCM exports, IDs, rates/fees and company policies required; no values were invented
+- [ ] Advanced discounts/insurance/agency pricing, templates/emails/SMS, users/permissions, agencies, system parameters, workflows, custom fields, budgets, ID checks and payment/email integrations — require reviewed module specifications and approved settings before implementation
 
 ## Reservations — staged build approved 7 December 2026
 - [x] Stage 1: source-backed independent unpriced draft desk, enquiry/update, allocation, 14-day sheet and history; 25 tests pass, synthetic desktop/phone create/read/edit/allocate/history/cancel checks pass, build OK; live RCM/interim unchanged
