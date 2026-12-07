@@ -6,6 +6,7 @@
 - [x] Add category types and expand selling categories with type, renting status, descriptions, age, ordering, passenger/luggage capacity, image reference and emissions
 - [x] Verify staff create/edit/read, atomic rollback on invalid settings and non-staff rejection in a rolled-back database test; 11 tests pass and synthetic desktop/mobile location/type/category save/read flows pass with no overflow or runtime errors; build OK
 - [x] Populate the eight supplied RCM locations and company setup from screenshots, with freephone/mobile fields and a staff-only Company section; omitted values left blank
+- [ ] Keep RCM agent-API compatibility: record RCM numeric location/category IDs and match RCM agent API request/response shapes before go-live — needs RCM ID list
 - [ ] Populate actual category/type records — blocked: authoritative category details still required; example settings must not be invented
 - [ ] Verify new setup with a real staff browser session — blocked: external Supabase cannot mint a test session; synthetic browser checks and database role tests are not real signed-in UI verification
 - [ ] Complete and activate the independent booking replacement (company/fleet directories, rates/seasons, fees/insurance, reservations, counter, payments/documents/reports) — blocked: approved actual rates, fee/excess rules, cancellation/refund and bond policies, legal terms, accounting mappings and cutover scope required; advanced module manuals remain to be reviewed before each implementation
