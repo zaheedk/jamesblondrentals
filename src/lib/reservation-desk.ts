@@ -6,7 +6,8 @@ export type DeskReservation = Tables<'booking_reservations'>;
 export type DeskVehicle = Tables<'vehicles'>;
 export type DeskCategory = Tables<'vehicle_categories'>;
 export type DeskLocation = Tables<'branches'>;
-export const deskStatuses = { quotation: 'Quotation draft', reservation: 'Reservation draft', cancelled: 'Cancelled' };
+export const deskStatuses = { quotation: 'Quotation draft', reservation: 'Reservation draft', cancelled: 'Cancelled', on_hire: 'Hired · RCM', returned: 'Returned · RCM' };
+export const isReadOnlyReservation = (r: Partial<DeskReservation> | null) => r?.status === 'cancelled' || r?.source?.startsWith('rcm-import-') === true;
 export const localTime = (value: string, zone = 'Pacific/Auckland') => formatInTimeZone(value, zone, "yyyy-MM-dd'T'HH:mm");
 export function instant(value: string, zone = 'Pacific/Auckland') {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) throw new Error('Enter both date and time');

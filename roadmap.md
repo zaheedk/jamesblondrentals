@@ -1,5 +1,10 @@
 # Roadmap
 
+## Fleet details and RCM booking import — 8 December 2026
+- [ ] Populate missing vehicle detail records from the supplied fleet report, excluding East Auckland
+- [ ] Compare Booking_Export_08-12-2026.xlsx with Booking Management and import only missing RCM bookings, preserving supplied statuses without changing live website/Sarah bookings
+- [ ] Verify imported counts, field mapping, duplicates and exclusion handling; real staff-browser verification remains blocked by the external Supabase test-session limitation
+
 ## System setup — 7 December 2026
 - [x] Review the supplied System Setup menu against RCM help; document implemented versus deferred modules in docs/booking-management/system-setup.md
 - [x] Add isolated staff-only setup for seasons, duration bands, rates, extra fees, free km, tender/card classifications, states/provinces, rental sources, referrals, areas of use, cancellation reasons, note subjects and quote statuses; original RCM IDs preserved and locked once saved

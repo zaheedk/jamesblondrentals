@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { createClient } from '@supabase/supabase-js';
-import { instant, localTime, draftConflict, categoryMatches, draftVehicles, draftSchema, type DeskReservation, type DeskVehicle, type DeskLocation, type DeskCategory } from '../src/lib/reservation-desk';
+import { instant, localTime, draftConflict, categoryMatches, draftVehicles, draftSchema, isReadOnlyReservation, type DeskReservation, type DeskVehicle, type DeskLocation, type DeskCategory } from '../src/lib/reservation-desk';
 
 const id = '00000000-0000-4000-8000-000000000001';
 const other = '00000000-0000-4000-8000-000000000002';
@@ -8,7 +8,7 @@ const row = { id, status:'reservation', vehicle_id:id, pickup_location_id:id, re
 const vehicle = { id, active:true, category:'VAN', branch:'AKL' } as DeskVehicle;
 const category = { id, code:'VAN', name:'Cargo Van' } as DeskCategory;
 const location = { id, code:'AKL', name:'West Auckland' } as DeskLocation;
-const form = { status:'reservation',pickup_location_id:id,return_location_id:id,category_id:id,vehicle_id:null,pickup_at:row.pickup_at,return_at:row.return_at,customer_first_name:'Test',customer_last_name:'Hirer',customer_email:'',customer_phone:'',driver_age:null,agent_name:'',agent_reference:'',flight_number:'',notes:'',cancel_reason:'',request_id:other,revision:1 };
+const form = { status:'reservation',pickup_location_id:id,return_location_id:id,category_id:id,vehicle_id:null,pickup_at:row.pickup_at,return_at:row.return_at,customer_first_name:'Test',customer_last_name:'Hirer',customer_email:'',customer_phone:'',driver_age:null,agent_name:'',agent_reference:'',flight_number:'',customer_id:null,customer_mobile:'',customer_dob:null,customer_address:'',customer_city:'',customer_state:'',customer_postcode:'',customer_country:'New Zealand',licence_number:'',licence_issued_in:'',licence_expiry:null,notes:'',cancel_reason:'',request_id:other,revision:1 };
 
 test('NZ pickup times change offset across daylight saving, rather than using a fixed +13', () => {
   expect(instant('2026-12-11T09:00')).toBe('2026-12-10T20:00:00.000Z');
@@ -56,6 +56,12 @@ test('draft cancellation requires a reason', () => {
 test('counter and financial states cannot be posted by the draft form', () => {
   expect(draftSchema.safeParse({...form,status:'on_hire'}).success).toBe(false);
   expect(draftSchema.safeParse({...form,status:'returned'}).success).toBe(false);
+});
+test('RCM copies and cancelled drafts are read-only while office drafts remain editable', () => {
+  expect(isReadOnlyReservation({source:'rcm-import-2026-12-08',status:'reservation'})).toBe(true);
+  expect(isReadOnlyReservation({source:'rcm-import-2026-12-08',status:'on_hire'})).toBe(true);
+  expect(isReadOnlyReservation({source:'office',status:'cancelled'})).toBe(true);
+  expect(isReadOnlyReservation({source:'office',status:'reservation'})).toBe(false);
 });
 test('drafts validate surname, dates, email and request identity', () => {
   expect(draftSchema.safeParse(form).success).toBe(true);

@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { Json } from '@/integrations/supabase/types';
-import { localTime, deskDate, draftConflict, categoryMatches, type DeskReservation, type DeskVehicle, type DeskCategory, type DeskLocation } from '@/lib/reservation-desk';
+import { localTime, deskDate, draftConflict, categoryMatches, isReadOnlyReservation, type DeskReservation, type DeskVehicle, type DeskCategory, type DeskLocation } from '@/lib/reservation-desk';
 
 // RCM-style sheet colours, kept as one palette so every bar reads the same as RCM.
 export const sheetLegend = [
@@ -68,10 +68,10 @@ export default function ReservationSheet({ rows, vehicles, categories, locations
   });
 
   const press = (e: React.PointerEvent, r: DeskReservation) => {
-    if (e.button !== 0 || saving) return; moved.current = false; const y0 = e.clientY;
+    if (e.button !== 0 || saving || isReadOnlyReservation(r)) return; moved.current = false; const y0 = e.clientY;
     hold.current = window.setTimeout(() => { moved.current = true; setDrag({ r, y0, dy: 0, target: r.vehicle_id || undefined }); }, 300);
   };
-  const release = (r: DeskReservation) => { window.clearTimeout(hold.current); if (!moved.current) onEdit(r); };
+  const release = (r: DeskReservation) => { window.clearTimeout(hold.current); if (!moved.current || isReadOnlyReservation(r)) onEdit(r); };
   const width = days.length * DAY_W;
 
   return <div className="space-y-3">
