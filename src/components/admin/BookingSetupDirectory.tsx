@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { z } from 'zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -24,7 +26,7 @@ function SetupEditor({kind,entry,locations,types,onClose,onSaved}:{kind:SetupKin
  const [name,setName]=useState(entry?.name||''); const [code,setCode]=useState(entry?.code||'');
  const [values,setValues]=useState<Record<string,unknown>>({...defaults,...entry?.settings}); const [saving,setSaving]=useState(false);
  const [error,setError]=useState('');
- const set=(key:string,value:unknown)=>setValues(v=>({...v,[key]:value}));
+ const set=(key:string,value:unknown)=>{setError('');setValues(v=>({...v,[key]:value}));};
  const field=(f:SetupField)=>{
   const id='setup-'+f.key;
   if(f.type==='boolean')return <div key={f.key} className="flex items-center gap-3 py-2"><Checkbox id={id} checked={values[f.key]===true} onCheckedChange={v=>set(f.key,v===true)}/><Label htmlFor={id}>{f.label}</Label></div>;
@@ -50,7 +52,10 @@ function SetupEditor({kind,entry,locations,types,onClose,onSaved}:{kind:SetupKin
     if(result.error)throw result.error;
    }
    toast.success(kind==='location'?'Location saved':kind==='category'?'Category saved':'Category type saved');onSaved();onClose();
-  }catch(e){setError(e instanceof Error?e.message:typeof e==='object'&&e&&'message'in e?String(e.message):'Unable to save');}finally{setSaving(false);}
+  }catch(e){
+   if(e instanceof z.ZodError){const issue=e.issues[0];const key=String(issue?.path[0]||'');const label=sections.flatMap(s=>s.fields).find(f=>f.key===key)?.label||'Details';setError(key==='type_id'?'Choose a category type before saving.':label+': '+(issue?.message||'Check this value'));}
+   else setError(e instanceof Error?e.message:typeof e==='object'&&e&&'message'in e?String(e.message):'Unable to save');
+  }finally{setSaving(false);}
  };
  return <Dialog open onOpenChange={o=>{if(!o&&!saving)onClose();}}><DialogContent className="management-theme max-w-4xl p-0 gap-0 max-h-[92dvh] overflow-hidden flex flex-col"><DialogHeader className="management-editor-header text-left"><DialogTitle>{entry?'Edit':'Add'} {kind==='type'?'category type':kind}</DialogTitle><DialogDescription>{entry?.name||''}</DialogDescription></DialogHeader><Tabs defaultValue="details" className="flex flex-col flex-1 min-h-0"><TabsList className="rounded-none bg-card border-b h-auto shrink-0 p-2 flex flex-wrap justify-start">{sections.map(s=><TabsTrigger key={s.id} value={s.id}>{s.label}</TabsTrigger>)}</TabsList><div className="overflow-y-auto px-6 sm:px-8 min-h-0 flex-1">{sections.map(section=><TabsContent key={section.id} value={section.id} className="py-6 space-y-5">{section.id==='details'&&<div className="grid sm:grid-cols-2 gap-5 border-b pb-5"><div className="space-y-2"><Label htmlFor="setup-name">{kind==='location'?'Location name *':kind==='category'?'Category name *':'Category type name *'}</Label><Input id="setup-name" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></div>{kind!=='type'&&<div className="space-y-2"><Label htmlFor="setup-code">Code *</Label><Input id="setup-code" maxLength={20} value={code} onChange={e=>setCode(e.target.value.toUpperCase())}/></div>}</div>}<div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">{section.fields.map(field)}</div>{section.id==='hours'&&<BookingHoursEditor hours={values.weekly_hours as WeeklyHour[]} exceptions={values.date_exceptions as DateException[]} onHours={h=>set('weekly_hours',h)} onExceptions={h=>set('date_exceptions',h)}/>}</TabsContent>)}</div></Tabs>{error&&<p role="alert" className="text-destructive text-sm px-6 py-3 border-t">{error}</p>}<div className="flex justify-end gap-3 border-t bg-muted/30 px-6 py-4 shrink-0"><Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button><Button onClick={save} disabled={saving}>{saving?<Loader2 className="h-4 w-4 mr-2 animate-spin"/>:<Save className="h-4 w-4 mr-2"/>}Save {kind==='type'?'type':kind}</Button></div></DialogContent></Dialog>;
 }

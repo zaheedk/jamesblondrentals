@@ -1,10 +1,13 @@
 # Roadmap
 
 ## Complete booking system from RCM documentation — 7 December 2026
-- [ ] Review linked knowledge-base modules and document requirements and migration stages
-- [ ] Expand locations and categories with missing operational data; all locations are online, without separate web setup
-- [ ] Verify new setup forms, staff access and persistence without changing current customer booking operations
-- [ ] Build remaining company, fleet directories, rates/seasons, fees/insurance, agreements, reservations, counter operations and reporting in staged increments after reviewing their dependencies
+- [x] Review 22 core RCM setup/booking articles and document source-linked requirements, unreviewed advanced articles and implementation/cutover stages in docs/booking-management/rcm-requirements.md; this is not an exhaustive whole-knowledge-base scan
+- [x] Expand locations with address/contact, timezone/currency, document overrides, parent/shared locations, pickup/return rules, flight requirement, age/notice/quote validity, cutoff/turnaround/after-hours charges, weekly staff hours and dated closures; no separate online-location flag
+- [x] Add category types and expand selling categories with type, renting status, descriptions, age, ordering, passenger/luggage capacity, image reference and emissions
+- [x] Verify staff create/edit/read, atomic rollback on invalid settings and non-staff rejection in a rolled-back database test; 11 tests pass and synthetic desktop/mobile location/type/category save/read flows pass with no overflow or runtime errors; build OK
+- [ ] Populate actual location/category/type records — blocked: authoritative RCM exports requested; existing directories are empty and example branch settings must not be invented
+- [ ] Verify new setup with a real staff browser session — blocked: external Supabase cannot mint a test session; synthetic browser checks and database role tests are not real signed-in UI verification
+- [ ] Complete and activate the independent booking replacement (company/fleet directories, rates/seasons, fees/insurance, reservations, counter, payments/documents/reports) — blocked: approved actual rates, fee/excess rules, cancellation/refund and bond policies, legal terms, accounting mappings and cutover scope required; advanced module manuals remain to be reviewed before each implementation
 
 ## Booking management workspace — 7 December 2026
 - [x] Refine the workspace with a scoped corporate theme, charcoal navigation, restrained teal actions, denser fleet tables and grouped vehicle forms with fixed action footers; desktop/mobile synthetic edit flows pass without overflow or runtime errors, 5 fleet tests pass; real staff-session verification remains blocked below
