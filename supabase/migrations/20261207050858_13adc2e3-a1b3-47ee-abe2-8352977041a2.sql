@@ -1,0 +1,7 @@
+ALTER FUNCTION public.fleet_save_vehicle(uuid,jsonb,jsonb) SECURITY INVOKER;
+ALTER POLICY fleet_details_read ON public.fleet_vehicle_details USING ((SELECT public.has_role((SELECT auth.uid()),'admin')) OR (SELECT public.has_role((SELECT auth.uid()),'moderator')));
+ALTER POLICY fleet_details_insert ON public.fleet_vehicle_details WITH CHECK ((SELECT public.has_role((SELECT auth.uid()),'admin')) OR (SELECT public.has_role((SELECT auth.uid()),'moderator')));
+ALTER POLICY fleet_details_update ON public.fleet_vehicle_details USING ((SELECT public.has_role((SELECT auth.uid()),'admin')) OR (SELECT public.has_role((SELECT auth.uid()),'moderator'))) WITH CHECK ((SELECT public.has_role((SELECT auth.uid()),'admin')) OR (SELECT public.has_role((SELECT auth.uid()),'moderator')));
+ALTER POLICY fleet_extras_read ON public.fleet_extra_items USING ((SELECT public.has_role((SELECT auth.uid()),'admin')) OR (SELECT public.has_role((SELECT auth.uid()),'moderator')));
+ALTER POLICY fleet_extras_insert ON public.fleet_extra_items WITH CHECK ((SELECT public.has_role((SELECT auth.uid()),'admin')) OR (SELECT public.has_role((SELECT auth.uid()),'moderator')));
+ALTER POLICY fleet_extras_update ON public.fleet_extra_items USING ((SELECT public.has_role((SELECT auth.uid()),'admin')) OR (SELECT public.has_role((SELECT auth.uid()),'moderator'))) WITH CHECK ((SELECT public.has_role((SELECT auth.uid()),'admin')) OR (SELECT public.has_role((SELECT auth.uid()),'moderator')));

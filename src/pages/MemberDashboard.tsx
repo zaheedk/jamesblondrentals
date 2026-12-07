@@ -176,6 +176,8 @@ export default function MemberDashboard() {
             {sections.map(navItem)}
           </nav>
 
+          {isOfficeAdmin && <div className="mt-6 px-3"><p className="px-4 pb-2 text-xs font-semibold text-primary-foreground">Booking Management</p><Button asChild variant="secondary" className="w-full justify-start"><Link to="/admin/management"><Car className="h-4 w-4 mr-2"/>Fleet & operations</Link></Button></div>}
+
           {staff.length > 0 && (
             <div className="mt-6 px-3">
               <div className="mx-3 border-t border-white/10" />
@@ -275,6 +277,7 @@ export default function MemberDashboard() {
           </div>
 
           {/* Mobile admin links */}
+          {isOfficeAdmin && <div className="md:hidden border-b border-border bg-card px-4 py-3"><Button asChild variant="outline" className="w-full justify-start"><Link to="/admin/management"><Car className="h-4 w-4 mr-2"/>Booking Management · Fleet & operations</Link></Button></div>}
           {staff.length > 0 && (
             <div className="border-b border-border bg-card px-3 py-2 md:hidden">
               <p className="px-1 pb-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
