@@ -5,7 +5,8 @@
 - [x] Expand locations with address/contact, timezone/currency, document overrides, parent/shared locations, pickup/return rules, flight requirement, age/notice/quote validity, cutoff/turnaround/after-hours charges, weekly staff hours and dated closures; no separate online-location flag
 - [x] Add category types and expand selling categories with type, renting status, descriptions, age, ordering, passenger/luggage capacity, image reference and emissions
 - [x] Verify staff create/edit/read, atomic rollback on invalid settings and non-staff rejection in a rolled-back database test; 11 tests pass and synthetic desktop/mobile location/type/category save/read flows pass with no overflow or runtime errors; build OK
-- [ ] Populate actual location/category/type records — blocked: authoritative RCM exports requested; existing directories are empty and example branch settings must not be invented
+- [ ] Populate the eight supplied RCM locations and required company setup information from screenshots; retain supplied contact details and do not invent omitted values
+- [ ] Populate actual category/type records — blocked: authoritative category details still required; example settings must not be invented
 - [ ] Verify new setup with a real staff browser session — blocked: external Supabase cannot mint a test session; synthetic browser checks and database role tests are not real signed-in UI verification
 - [ ] Complete and activate the independent booking replacement (company/fleet directories, rates/seasons, fees/insurance, reservations, counter, payments/documents/reports) — blocked: approved actual rates, fee/excess rules, cancellation/refund and bond policies, legal terms, accounting mappings and cutover scope required; advanced module manuals remain to be reviewed before each implementation
 
