@@ -1,5 +1,11 @@
 # Roadmap
 
+## System setup — 7 December 2026
+- [ ] Review the supplied System Setup menu against RCM help and document implemented versus deferred modules
+- [ ] Add isolated staff-only setup directories and season / duration-band / rate schedule maintenance, with explicit legacy identifiers and guarded saves
+- [ ] Verify setup validation, unauthorised rejection, database save/read and desktop/mobile presentation; actual staff-session verification remains subject to external Supabase access
+- [ ] Advanced financial rules, communication/templates, user permissions, workflows and integrations — require reviewed module specifications and company-approved settings before activation
+
 ## Reservations — staged build approved 7 December 2026
 - [x] Stage 1: source-backed independent unpriced draft desk, enquiry/update, allocation, 14-day sheet and history; 25 tests pass, synthetic desktop/phone create/read/edit/allocate/history/cancel checks pass, build OK; live RCM/interim unchanged
 - [ ] Stage 1 real staff save/read and allocation verification — blocked: external Supabase cannot mint a staff session; actual categories and vehicles have not been imported, so synthetic browser checks are not live verification
