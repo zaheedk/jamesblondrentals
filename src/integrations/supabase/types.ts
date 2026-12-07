@@ -803,6 +803,118 @@ export type Database = {
         }
         Relationships: []
       }
+      fleet_extra_items: {
+        Row: {
+          branch: string
+          created_at: string
+          id: string
+          name: string
+          notes: string
+          serial_number: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch?: string
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string
+          serial_number?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          branch?: string
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string
+          serial_number?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      fleet_vehicle_details: {
+        Row: {
+          colour: string
+          created_at: string
+          engine_number: string
+          fleet_number: string
+          fuel_type: string
+          inspection_due: string | null
+          key_number: string
+          notes: string
+          odometer: number | null
+          off_fleet_date: string | null
+          on_fleet_date: string | null
+          owning_branch: string
+          registration_due: string | null
+          ruc_due_km: number | null
+          service_due_km: number | null
+          tank_capacity: number | null
+          transmission: string
+          updated_at: string
+          vehicle_id: string
+          vin: string
+        }
+        ComputedFields: never
+        Insert: {
+          colour?: string
+          created_at?: string
+          engine_number?: string
+          fleet_number?: string
+          fuel_type?: string
+          inspection_due?: string | null
+          key_number?: string
+          notes?: string
+          odometer?: number | null
+          off_fleet_date?: string | null
+          on_fleet_date?: string | null
+          owning_branch?: string
+          registration_due?: string | null
+          ruc_due_km?: number | null
+          service_due_km?: number | null
+          tank_capacity?: number | null
+          transmission?: string
+          updated_at?: string
+          vehicle_id: string
+          vin?: string
+        }
+        Update: {
+          colour?: string
+          created_at?: string
+          engine_number?: string
+          fleet_number?: string
+          fuel_type?: string
+          inspection_due?: string | null
+          key_number?: string
+          notes?: string
+          odometer?: number | null
+          off_fleet_date?: string | null
+          on_fleet_date?: string | null
+          owning_branch?: string
+          registration_due?: string | null
+          ruc_due_km?: number | null
+          service_due_km?: number | null
+          tank_capacity?: number | null
+          transmission?: string
+          updated_at?: string
+          vehicle_id?: string
+          vin?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fleet_vehicle_details_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: true
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       interim_occupancies: {
         Row: {
           active: boolean
@@ -1749,6 +1861,10 @@ export type Database = {
     Functions: {
       can_read_booking_file: { Args: { _name: string }; Returns: boolean }
       customer_has_booking: { Args: { _user_id: string }; Returns: boolean }
+      fleet_save_vehicle: {
+        Args: { _details: Json; _id: string; _vehicle: Json }
+        Returns: string
+      }
       get_user_email: { Args: { _user_id: string }; Returns: string }
       has_role: {
         Args: {
