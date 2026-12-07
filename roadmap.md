@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Booking management workspace — 7 December 2026
-- [ ] Add a separate staff management workspace with fleet, compliance, locations, categories and extra items
-- [ ] Add secure vehicle details and extra-item records without changing live booking availability or RCM
-- [ ] Verify save/read permissions, management workflows and mobile layout; record any sign-in blocker
+- [x] Add a separate staff management workspace with fleet, compliance, locations, categories and extra items
+- [x] Add secure vehicle details and extra-item records without changing live booking availability or RCM
+- [x] Verify atomic vehicle save/edit, extra-item save/read and non-staff rejection in a rolled-back database test; 8 fleet/planner tests and 3 customer-storage tests pass; desktop/mobile synthetic form flows have no overflow or runtime errors; build OK
+- [ ] Verify the workspace with a real staff browser session — blocked: user-managed Supabase cannot mint a test session; synthetic layout checks are not live signed-in verification
 
 ## Customer-data security audit — 5 December 2026
 - [x] Run quick database and dependency checks; inspect file policies, elevated operations and agreement/photo callers; anonymous read probes returned no private customer rows
