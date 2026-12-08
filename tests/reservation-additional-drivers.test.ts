@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { additionalDriverSchema, draftAllocationPayload, draftSchema, emptyAdditionalDriver, formDataDefaults, type DeskReservation } from '../src/lib/reservation-desk';
+import { additionalDriverSchema, additionalDriverFromCustomer, draftAllocationPayload, draftSchema, emptyAdditionalDriver, formDataDefaults, type DeskReservation } from '../src/lib/reservation-desk';
 
 const id = '00000000-0000-4000-8000-000000000001';
 const other = '00000000-0000-4000-8000-000000000002';
@@ -37,4 +37,26 @@ test('moving a reservation retains additional drivers and all RCM-style booking 
 
 test('a lifetime licence does not require an expiry date', () => {
   expect(additionalDriverSchema.safeParse({ ...driver, licence_lifetime: true, licence_expiry: null }).success).toBe(true);
+});
+
+test('selecting an existing customer fills additional-driver contact, address and licence details without replacing the booking driver ID', () => {
+  const selected = additionalDriverFromCustomer(driver, { last_name: 'Example', first_name: 'Sam', email: 'SAM@EXAMPLE.COM', phone: '091234567', mobile: '0219876543', dob: '1980-02-03', address: '10 Example Road', city: 'Auckland', suburb: 'Henderson', state_province: 'Auckland', postcode: '0610', country: 'New Zealand', license_number: 'AB123456', license_country: 'New Zealand', license_expiry: '2030-02-03' });
+  expect(selected.id).toBe(driver.id);
+  expect(selected.last_name).toBe('Example');
+  expect(selected.email).toBe('sam@example.com');
+  expect(selected.mobile).toBe('0219876543');
+  expect(selected.address).toBe('10 Example Road');
+  expect(selected.licence_number).toBe('AB123456');
+  expect(selected.licence_expiry).toBe('2030-02-03');
+  expect(additionalDriverSchema.safeParse(selected).success).toBe(true);
+});
+
+test('selecting a different customer clears details absent from their record rather than carrying over another driver licence or contact', () => {
+  const selected = additionalDriverFromCustomer({ ...driver, licence_lifetime: true, local_address: 'Old address' }, { last_name: 'Other', first_name: null, email: null, phone: null, mobile: null, dob: null, address: null, city: null, suburb: 'Wellington', state_province: null, postcode: null, country: null, license_number: null, license_country: null, license_expiry: null });
+  expect(selected.licence_number).toBe('');
+  expect(selected.mobile).toBe('');
+  expect(selected.licence_class).toBe('');
+  expect(selected.licence_lifetime).toBe(false);
+  expect(selected.local_address).toBe('');
+  expect(selected.city).toBe('Wellington');
 });

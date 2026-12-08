@@ -76,6 +76,19 @@ export const additionalDriverSchema = z.object({
 });
 export type AdditionalDriver = z.infer<typeof additionalDriverSchema>;
 export const emptyAdditionalDriver = (): AdditionalDriver => ({ id: crypto.randomUUID(), last_name: '', first_name: '', email: '', dob: null, licence_number: '', licence_issued_in: '', licence_expiry: null, licence_lifetime: false, licence_class: '', local_address: '', address: '', city: '', state: '', postcode: '', country: 'New Zealand', phone: '', mobile: '', fax: '', occupation: '', mailing_list: false });
+export function additionalDriverFromCustomer(draft: AdditionalDriver, customer: {
+  last_name: string | null; first_name: string | null; email: string | null; phone: string | null; mobile: string | null;
+  dob: string | null; address: string | null; city: string | null; suburb: string | null; state_province: string | null;
+  postcode: string | null; country: string | null; license_number: string | null; license_country: string | null; license_expiry: string | null;
+}): AdditionalDriver {
+  return { ...emptyAdditionalDriver(), id: draft.id,
+    last_name: customer.last_name || '', first_name: customer.first_name || '', email: (customer.email || '').trim().toLowerCase(),
+    phone: customer.phone || '', mobile: customer.mobile || '', dob: customer.dob || null,
+    address: customer.address || '', city: customer.city || customer.suburb || '', state: customer.state_province || '',
+    postcode: customer.postcode || '', country: customer.country || 'New Zealand',
+    licence_number: customer.license_number || '', licence_issued_in: customer.license_country || '', licence_expiry: customer.license_expiry || null,
+  };
+}
 export function savedFormData(value: unknown): ReservationFormData {
   const parsed = formDataSchema.safeParse({ ...formDataDefaults, ...(value && typeof value === 'object' && !Array.isArray(value) ? value : {}) });
   return parsed.success ? parsed.data : { ...formDataDefaults };

@@ -1,5 +1,12 @@
 # Roadmap
 
+## Additional-driver existing-record lookup — 8 December 2026
+- [x] Reuse the staff-only primary-driver search in additional-driver surname, email and mobile fields; selection fills contact, address and licence details without changing the primary driver or existing customer record
+- [x] Read primary/additional-driver form, shared lookup, live search function, portal reuse/sync and agreement display; portal remains owner-scoped and no background process searches staff customer records
+- [x] 37 focused booking tests pass, including selected-record mapping and clearing stale details
+- [x] Synthetic desktop and phone checks pass for surname/email/mobile suggestions and selection, driver save/readback and unchanged primary driver; no runtime errors or phone horizontal overflow; preview build OK
+- [ ] Real staff search verification — blocked: external Supabase cannot mint an authorised preview session
+
 ## RCM booking form layouts and additional drivers — 8 December 2026
 - [x] Match the supplied Drivers Details, Booking Details, Booking Fees, Booking Payments and Booking Documents layouts without inventing prices, payments or documents
 - [x] Add, edit, remove and save up to eight additional drivers with the booking draft; preserve all details during vehicle allocation and verify the saved revision/readback
