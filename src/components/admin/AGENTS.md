@@ -17,3 +17,4 @@
 - Extra-fee imports preserve duplicate rows, signed credits and unresolved category labels; unknown options remain nullable and group edits use the versioned staff save, keeping configuration separate from live pricing and trackable inventory.
 - The reservation sheet renders only the grid; its colour key is owned by the desk and shown on the date row, and the standing window comes from sheetDefaultWindow so paging and "Today" stay consistent.
 - Vehicle selection fills Current location from the vehicle's latest earlier drop-off (fleet location fallback) and Kms Out from its odometer; a DB trigger raises fleet odometer from saved Kms In (never lowers), so readings carry to the next hire.
+- Imported RCM bookings stay read-only except pricing_selection, saved through booking_reservation_save_pricing (staff-only, revision-checked, history-logged); keeps exact RCM charges intact.

@@ -91,7 +91,8 @@ export default function ReservationDraftEditor({ entry, kind, locations, categor
   };
   const openNotes = () => { setTab('booking'); window.setTimeout(() => document.getElementById('draft-notes')?.focus(), 0); };
   const documentButton = (label: string, icon: ReactNode, onClick?: () => void, disabled = true) => <Button type="button" variant="secondary" disabled={disabled} title={disabled ? 'Available after the relevant document, email, payment or counter connection is reviewed' : undefined} onClick={onClick}>{icon}{label}</Button>;
-  const pricingProps = { financial, formData, onChange: setFormData, readOnly, pickup, end, pickupLocationId: values.pickup_location_id, returnLocationId: values.return_location_id, categoryId: values.category_id, driverAge: values.driver_age, locations, categories, customerEmail: values.customer_email };
+  const importedEditable = !!entry?.id && entry.source?.startsWith('rcm-import-') === true && entry.status !== 'cancelled';
+  const pricingProps = { financial, formData, onChange: setFormData, readOnly: readOnly && !importedEditable, pricingSave: importedEditable ? { id: entry!.id!, revision: entry!.revision || 0 } : undefined, pickup, end, pickupLocationId: values.pickup_location_id, returnLocationId: values.return_location_id, categoryId: values.category_id, driverAge: values.driver_age, locations, categories, customerEmail: values.customer_email };
 
   return <section className="management-theme management-panel reservation-form-page bg-card flex flex-col">
     <header className="reservation-command-header">

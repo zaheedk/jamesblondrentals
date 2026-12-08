@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Plus } from 'lucide-react';
+import { Loader2, Plus, Save } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +10,7 @@ import { addedExtraFees, actualBalance, actualFeeLines, actualPayments, calculat
 import type { ReservationFormData, DeskCategory, DeskLocation } from '@/lib/reservation-desk';
 import type { SetupConfigRecord } from '@/lib/booking-system-setup';
 
-type CommonProps = { financial: RcmFinancial | null; formData: ReservationFormData; onChange: (value: ReservationFormData) => void; readOnly: boolean; pickup: string; end: string; pickupLocationId: string; returnLocationId: string; categoryId: string; driverAge: number | null; locations: DeskLocation[]; categories: DeskCategory[]; customerEmail?: string };
+type CommonProps = { financial: RcmFinancial | null; formData: ReservationFormData; onChange: (value: ReservationFormData) => void; readOnly: boolean; pickup: string; end: string; pickupLocationId: string; returnLocationId: string; categoryId: string; driverAge: number | null; locations: DeskLocation[]; categories: DeskCategory[]; customerEmail?: string; pricingSave?: { id: string; revision: number } };
 
 function useSetup(enabled: boolean) {
   return useQuery({ queryKey: ['reservation-pricing-setup'], enabled, queryFn: async () => {
@@ -64,21 +65,38 @@ function AddExtraFees(props: CommonProps & { financial: RcmFinancial }) {
   const context = useContext(props, query.data?.categoryTypes || []);
   const selection = props.formData.pricing_selection;
   const added = useMemo(() => query.data ? addedExtraFees(query.data.records, context, selection, props.financial.days || 1, Number(props.financial.total_rates || 0)) : null, [query.data, context.pickupLocationId, context.categoryId, context.categoryTypeId, selection, props.financial]);
+  const price = useMemo(() => query.data ? calculateDraftPrice(query.data.records, context, { ...selection, discount_id: null, extra_fees: [] }) : null, [query.data, context.pickup, context.end, context.pickupLocationId, context.categoryId, context.categoryTypeId, context.driverAge, selection]);
+  const [revision, setRevision] = useState(props.pricingSave?.revision ?? 0);
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const saveSelection = async () => {
+    if (!props.pricingSave) return;
+    setSaving(true);
+    const result = await supabase.rpc('booking_reservation_save_pricing', { _id: props.pricingSave.id, _revision: revision, _selection: selection as never });
+    setSaving(false);
+    if (result.error) { toast.error(result.error.message); return; }
+    setRevision(Number(result.data)); setDirty(false); toast.success('Added fees saved');
+  };
   if (query.isLoading) return <div className="p-4"><Loader2 className="h-5 w-5 animate-spin" /></div>;
-  if (query.error || !added) return <p role="alert" className="text-destructive p-5">The extra fee list could not be loaded. {query.error?.message}</p>;
+  if (query.error || !added || !price) return <p role="alert" className="text-destructive p-5">The extra fee list could not be loaded. {query.error?.message}</p>;
   const quantities = new Map(selection.extra_fees.map(fee => [fee.id, fee.quantity]));
   const setFee = (id: string, on: boolean, quantity = 1) => {
     const next = new Map(quantities);
     if (on) next.set(id, Math.max(1, Math.min(99, quantity))); else next.delete(id);
-    props.onChange({ ...props.formData, pricing_selection: { ...selection, extra_fees: Array.from(next, ([id, quantity]) => ({ id, quantity })) } });
+    change({ extra_fees: Array.from(next, ([id, quantity]) => ({ id, quantity })) });
   };
+  const change = (next: Partial<typeof selection>) => { setDirty(true); props.onChange({ ...props.formData, pricing_selection: { ...selection, ...next } }); };
+  const addedTotal = added.total + price.insuranceTotal + price.mileageTotal;
   return <section className="reservation-form-section"><h3>Add Extra Fees:</h3>
+    <SelectControl id="added-insurance" label="Add Insurance:" value={selection.insurance_id} options={price.insuranceOptions.map(record => record.id)} optionLabels={Object.fromEntries(price.insuranceOptions.map(record => [record.id, `${record.name} · ${nzd(Number(record.data.rate || 0))}${record.data.fee_type === 'Daily' ? '/day' : ''}`]))} disabled={props.readOnly} onChange={value => change({ insurance_id: value || null })} placeholder="No insurance added" />
+    <SelectControl id="added-kms" label="Add Kms Option:" value={selection.mileage_id} options={price.mileageOptions.map(record => record.id)} optionLabels={Object.fromEntries(price.mileageOptions.map(record => [record.id, record.name]))} disabled={props.readOnly} onChange={value => change({ mileage_id: value || null })} placeholder="No kilometre option added" />
     <div className="reservation-fee-table"><div><strong>Name</strong><strong>Select</strong><strong>Qty</strong><strong>Total</strong></div>{added.options.map(fee => {
       const on = quantities.has(fee.id);
       const line = added.lines.find(item => item.id === fee.id);
       return <div key={fee.id}><span>{fee.name}<small>{String(fee.data.fee_type)} · {nzd(Number(fee.data.rate || 0))}{fee.data.bond ? ' · Bond' : ''}</small></span><span><input type="checkbox" aria-label={`Select ${fee.name}`} checked={on} disabled={props.readOnly} onChange={event => setFee(fee.id, event.target.checked)} /></span><span>{on && !props.readOnly ? <Input aria-label={`${fee.name} quantity`} type="number" min={1} max={99} value={quantities.get(fee.id) || 1} onChange={event => setFee(fee.id, true, Number(event.target.value))} /> : 1}</span><span>{nzd(line?.total)}</span></div>;
     })}{!added.options.length && <p>No supplied extra fees match this booking's location and vehicle.</p>}</div>
-    <p className="reservation-price-source">Added fees: {nzd(added.total)} · estimate on top of the saved RCM total ({nzd(Number(props.financial.booking_total || 0) + added.total)}). Saved with this booking; no RCM charge or payment is made.</p>
+    <p className="reservation-price-source">Added: {nzd(addedTotal)} · estimate on top of the saved RCM total ({nzd(Number(props.financial.booking_total || 0) + addedTotal)}). Saved RCM charges stay unchanged; no charge or payment is made.</p>
+    {props.pricingSave && !props.readOnly && <Button type="button" size="sm" disabled={saving || !dirty} onClick={saveSelection}>{saving ? <Loader2 className="animate-spin" /> : <Save />}Save added fees</Button>}
   </section>;
 }
 

@@ -2692,6 +2692,10 @@ export type Database = {
         Args: { _data: Json; _id: string }
         Returns: string
       }
+      booking_reservation_save_pricing: {
+        Args: { _id: string; _revision: number; _selection: Json }
+        Returns: number
+      }
       booking_save_directory: {
         Args: {
           _code: string
