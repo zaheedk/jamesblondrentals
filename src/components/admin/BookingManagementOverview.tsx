@@ -8,7 +8,7 @@ import { activityByHour, activityProgress, complianceExpiries, dailyActivity, fl
 import ActivityProgress from './ActivityProgress';
 import DashboardLayout, { DashboardPanel as Panel } from './DashboardLayout';
 import ForwardRevenue from './ForwardRevenue';
-import { DESK_SYNC_KEY, deskDate, deskFormUrl, type DeskLocation } from '@/lib/reservation-desk';
+import { DESK_SYNC_KEY, deskDate, openDeskFormWindow, type DeskLocation } from '@/lib/reservation-desk';
 import { dueLabels, dueState, kmState } from '@/lib/fleet-management';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -98,7 +98,7 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
   const registration = useMemo(() => complianceExpiries(vehicles, 'registration_due', today, branchCode(complianceLocation)), [vehicles, today, complianceLocation, branches]);
   const inspection = useMemo(() => complianceExpiries(vehicles, 'inspection_due', today, branchCode(complianceLocation)), [vehicles, today, complianceLocation, branches]);
   const service = useMemo(() => maintenanceDue(vehicles, branchCode(maintenanceLocation)), [vehicles, maintenanceLocation, branches]);
-  const openForm = (kind: 'reservation' | 'quotation') => window.open(deskFormUrl(window.location.pathname, { form: 'new', kind }), '_blank', 'noopener');
+  const openForm = (kind: 'reservation' | 'quotation') => openDeskFormWindow(window.location.pathname, { form: 'new', kind });
   const openSheet = () => window.open(`${window.location.pathname}?view=reservations&desk=sheet`, '_blank', 'noopener');
   const quickLinks = [
     { label: 'Quick reservation', icon: Plus, action: () => openForm('reservation') },

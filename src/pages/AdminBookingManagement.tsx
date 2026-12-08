@@ -100,6 +100,12 @@ export default function AdminBookingManagement() {
   if (loading || isLoading) return <div className="p-8"><Skeleton className="h-72 w-full" /></div>;
   if (!user) return <Navigate to="/login" replace />;
   if (!isOfficeAdmin) return <div className="p-12 text-center"><h1 className="text-2xl font-semibold">Access restricted</h1><p className="mt-2 text-muted-foreground">This workspace is only available to office staff.</p><Button asChild variant="outline" className="mt-4"><Link to="/member-dashboard">Back to dashboard</Link></Button></div>;
+  if (tab === 'reservations' && params.get('desk-form')) return <div className="management-theme min-h-screen bg-background text-foreground">
+    <PageSEO title="Booking form | James Blond Rentals" description="James Blond staff booking form." canonical="/admin/management" noindex />
+    <main className="w-full p-3 sm:p-5">
+      {error ? <div role="alert" className="management-alert"><p className="text-destructive">Fleet records could not be loaded. {error.message}</p><Button variant="outline" className="mt-3" onClick={refresh}>Try again</Button></div> : fetching ? <Skeleton className="h-72 w-full" /> : <ReservationDesk userId={user.id} locations={branches} categories={categories} vehicles={vehicles} search={reservationSearch} onSearch={searchBookings} onQuickSearch={() => setQuickSearchOpen(true)} />}
+    </main>
+  </div>;
 
   const activeSection = sections.find(s => s.id === tab) || sections[0];
   const dateCell = (value?: string | null) => { const state = dueState(value); return <div className="space-y-1"><span className="block text-sm">{value ? new Intl.DateTimeFormat('en-NZ', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value + 'T00:00:00Z')) : '—'}</span><Badge variant={state === 'overdue' ? 'destructive' : state === 'soon' ? 'secondary' : 'outline'}>{dueLabels[state]}</Badge></div>; };

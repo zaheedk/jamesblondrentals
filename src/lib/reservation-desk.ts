@@ -26,6 +26,11 @@ export function deskFormUrl(base: string, q: DeskFormQuery) {
   if (q.back) p.set('return', q.back);
   return `${base}?${p.toString()}`;
 }
+export function openDeskFormWindow(base: string, query: DeskFormQuery) {
+  const width = Math.min(1440, window.screen.availWidth);
+  const height = Math.min(1000, window.screen.availHeight);
+  window.open(deskFormUrl(base, query), '_blank', `popup=yes,noopener,resizable=yes,scrollbars=yes,width=${width},height=${height}`);
+}
 export function deskFormPreset(q: URLSearchParams): Partial<DeskReservation> {
   const preset: Partial<DeskReservation> = { status: q.get('kind') === 'quotation' ? 'quotation' : 'reservation' };
   const vehicle = q.get('vehicle'); if (vehicle) preset.vehicle_id = vehicle;
