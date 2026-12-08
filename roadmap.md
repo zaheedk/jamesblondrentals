@@ -1,5 +1,10 @@
 # Roadmap
 
+## RCM booking form layouts and additional drivers — 8 December 2026
+- [ ] Match the supplied Drivers Details, Booking Details, Booking Fees, Booking Payments and Booking Documents layouts without inventing prices, payments or documents
+- [ ] Add, edit, remove and save additional drivers with the booking draft; preserve all details during vehicle allocation
+- [ ] Run focused tests and synthetic staff desktop/mobile checks, including save/readback and signed-out protection
+
 ## Reservation numbering and window layout — 8 December 2026
 - [x] Search prefixed reservations by booking digits alone (04000 or 4000); booking form shows 04000 without altering the stored location-prefixed number
 - [x] Compact menu-free booking window with visible driver fields and a separate saved-record internal reference
