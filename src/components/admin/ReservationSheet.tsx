@@ -102,7 +102,7 @@ export default function ReservationSheet({ rows, vehicles, categories, locations
                   style={{ left: LEFT_W + left, width: w, height: ROW_H - 4, background: k.bg, color: k.fg, transform: dragging ? `translateY(${drag.dy}px)` : undefined }}
                   onPointerDown={e => press(e, r)} onPointerUp={() => release(r)} onPointerLeave={() => { if (!moved.current) window.clearTimeout(hold.current); }}
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onEdit(r); } }}>
-                  {r.reservation_no}: {r.agent_name || r.customer_last_name.toUpperCase()}, {code(r.pickup_location_id)}-{code(r.return_location_id)}
+                  {r.reservation_no}: {[r.customer_first_name, r.customer_last_name].filter(Boolean).join(' ') || '—'}, {code(r.pickup_location_id)}-{code(r.return_location_id)}
                 </button>;
               })}
             </div>)}
