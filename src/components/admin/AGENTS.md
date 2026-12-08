@@ -11,3 +11,4 @@
 - Reservation quick search stays in the staff workspace, matches any populated reference/email/surname/rego/mobile field across saved desk records, and keeps search values in memory rather than URLs; imported RCM copies remain read-only and live RCM is untouched.
 - Allocation eligibility requires booking-scoped server evidence, never inferred payment/card state; unknown desk records stay in a separate review queue and card charging remains unavailable until verified staff payment operations exist.
 - Vehicle Status is a presentation-only list/form over fleet records; cleaning/fuel and submitted changes remain labelled in-memory previews until a reviewed status-save operation exists, preventing an apparent live vehicle or booking update.
+- Countries use the existing isolated setup table and staff-checked save/history; imported row numbers are provenance notes, never inferred provider IDs, and tax/culture metadata is not consumed by live pricing.

@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Country setup — 8 December 2026
-- [ ] Import the 194 supplied countries with exact tax/culture settings and New Zealand default, without inferring RCM IDs from row numbers
-- [ ] Add searchable country setup and versioned staff edits; leave live RCM and booking prices unchanged
-- [ ] Verify imported data, validation and staff-only access; real staff browser verification requires an available authorised session
+- [x] Import all 194 supplied countries with exact tax/culture settings and New Zealand default; database checksum matches supplied data, all original IDs/codes remain unset rather than inferred from row numbers, and 194 import history records are saved
+- [x] Add searchable country setup and existing versioned staff edits; live RCM and booking prices unchanged
+- [x] 22 country/setup tests pass, including anonymous denial; synthetic desktop/phone list/search/edit-field checks pass without runtime errors or horizontal overflow; preview build OK; 11 pre-existing security warnings unchanged
+- [ ] Real staff browser save/readback — blocked: external Supabase cannot mint an authorised session; synthetic checks are not live staff verification
 
 ## Vehicle Status screens — 8 December 2026
 - [x] Match supplied searchable vehicle grid and update form, with registration/fleet/model, cleaning, fuel/charge, mileage and current location; add staff navigation and dashboard shortcut
