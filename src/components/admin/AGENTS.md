@@ -15,3 +15,4 @@
 - Vehicle Status is a presentation-only list/form over fleet records; cleaning/fuel and submitted changes remain labelled in-memory previews until a reviewed status-save operation exists, preventing an apparent live vehicle or booking update.
 - Countries use the existing isolated setup table and staff-checked save/history; imported row numbers are provenance notes, never inferred provider IDs, and tax/culture metadata is not consumed by live pricing.
 - Extra-fee imports preserve duplicate rows, signed credits and unresolved category labels; unknown options remain nullable and group edits use the versioned staff save, keeping configuration separate from live pricing and trackable inventory.
+- The reservation sheet renders only the grid; its colour key is owned by the desk and shown on the date row, and the standing window comes from sheetDefaultWindow so paging and "Today" stay consistent.

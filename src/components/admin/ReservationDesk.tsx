@@ -12,13 +12,13 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { CalendarDays, ListFilter, Car, FileText, Plus, Search, RefreshCw, ChevronLeft, ChevronRight, History, Pencil, Loader2, Users } from 'lucide-react';
 import ReservationDraftEditor from './ReservationDraftEditor';
-import ReservationSheet from './ReservationSheet';
+import ReservationSheet, { SheetLegend, sheetLegend, type LegendKey } from './ReservationSheet';
 import ReservationSearchResults from './ReservationSearchResults';
 import ReservationAllocation from './ReservationAllocation';
 import { hasReservationSearch, matchesReservationSearch, reservationSearchFields, type ReservationSearch } from '@/lib/reservation-search';
 import { deskStatuses, deskDate, localTime, instant, draftVehicles, categoryMatches, DESK_SYNC_KEY, openDeskFormWindow, deskFormPreset, type DeskReservation, type DeskLocation, type DeskCategory, type DeskVehicle } from '@/lib/reservation-desk';
 import type { Tables } from '@/integrations/supabase/types';
-import { reservationSheetDays, shiftSheetDate } from '@/lib/reservation-sheet-dates';
+import { reservationSheetDays, shiftSheetDate, sheetDefaultWindow } from '@/lib/reservation-sheet-dates';
 
 type Props = { userId: string; locations: DeskLocation[]; categories: DeskCategory[]; vehicles: DeskVehicle[]; search: ReservationSearch; onSearch: (search: ReservationSearch) => void; onQuickSearch: () => void };
 const views = [{ id: 'enquiry', label: 'Enquiry & update', icon: Search }, { id: 'sheet', label: 'Reservation sheet', icon: CalendarDays }, { id: 'unallocated', label: 'Allocate reservation', icon: Users }, { id: 'quotes', label: 'Quotation drafts', icon: FileText }, { id: 'vehicle-check', label: 'Draft vehicle check', icon: Car }];
@@ -36,10 +36,12 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
   const client = useQueryClient(); const [params, setParams] = useSearchParams();
   const view = views.some(v => v.id === params.get('desk')) ? params.get('desk') : 'enquiry';
   const location = params.get('desk-location') || ''; const category = params.get('desk-category') || ''; const query = params.get('desk-search') || ''; const status = params.get('desk-status') || 'all';
-  const start = params.get('desk-from') || day(); const finish = params.get('desk-until') || daysFrom(start, view === 'sheet' ? 35 : 14).at(-1) || start;
+  const start = params.get('desk-from') || (view === 'sheet' ? sheetDefaultWindow(day()).from : day()); const finish = params.get('desk-until') || (view === 'sheet' ? sheetDefaultWindow(day()).to : daysFrom(start, 14).at(-1) || start);
   const dateBasis = params.get('desk-basis') || 'pickup'; const page = Number(params.get('desk-page') || 0);
   const set = (key: string, value: string) => setParams(p => { const n = new URLSearchParams(p); if (value) n.set(key, value); else n.delete(key); if (key !== 'desk-page') n.delete('desk-page'); return n; });
   const [history, setHistory] = useState<DeskReservation | null>(null);
+  const [shown, setShown] = useState<Record<string, boolean>>(() => Object.fromEntries(sheetLegend.map(l => [l.key, true])));
+  const onShown = (key: LegendKey, value: boolean) => setShown(s => ({ ...s, [key]: value }));
   const [checkStart, setCheckStart] = useState(start + 'T09:00'); const [checkEnd, setCheckEnd] = useState(finish + 'T09:00');
   const { data, isLoading, error, isFetching } = useQuery({ queryKey: ['reservation-desk', userId], queryFn: async () => {
     const rows: DeskReservation[] = [];
@@ -85,6 +87,15 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
     n.delete('desk-page');
     return n;
   });
+  // "Today" returns to the standing window: three days behind, thirty-five ahead.
+  const resetSheet = () => setParams(p => {
+    const n = new URLSearchParams(p);
+    const w = sheetDefaultWindow(day());
+    n.set('desk-from', w.from);
+    n.set('desk-until', w.to);
+    n.delete('desk-page');
+    return n;
+  });
   let checks: DeskVehicle[] = []; let checkError = '';
   if (view === 'vehicle-check' && location && category) {
     const l = locations.find(l => l.id === location); const c = categories.find(c => c.id === category);
@@ -115,8 +126,17 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
       {view === 'vehicle-check' && <><div className="space-y-2"><Label htmlFor="check-start">Pickup date & time</Label><Input id="check-start" type="datetime-local" value={checkStart} onChange={e => setCheckStart(e.target.value)} /></div><div className="space-y-2"><Label htmlFor="check-end">Return date & time</Label><Input id="check-end" type="datetime-local" value={checkEnd} onChange={e => setCheckEnd(e.target.value)} /></div></>}
     </div>}
     {isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : error ? <div role="alert" className="text-destructive border p-5">{error.message}<Button variant="outline" onClick={refresh} className="ml-3">Try again</Button></div> : view === 'unallocated' ? <ReservationAllocation rows={rows} locations={locations} categories={categories} zone={zone} onReview={edit} /> : view === 'sheet' ? <>
-      <div className="flex flex-wrap gap-2 justify-between items-center"><p className="text-sm text-muted-foreground">{sheetDays.length} days · {start} – {finish}</p><div className="flex gap-1"><Button variant="outline" size="sm" onClick={() => moveSheet(day())}>Today</Button><Button variant="outline" size="icon" aria-label="Previous fortnight" onClick={() => moveSheet(shiftSheetDate(start, -14))}><ChevronLeft className="h-4 w-4" /></Button><Button variant="outline" size="icon" aria-label="Next fortnight" onClick={() => moveSheet(shiftSheetDate(start, 14))}><ChevronRight className="h-4 w-4" /></Button></div></div>
-      {!sheetDays.length ? <p role="alert" className="text-destructive">Choose a to date on or after the from date.</p> : <ReservationSheet rows={rows} userId={userId} locations={locations} categories={category ? categories.filter(c => c.id === category) : categories} vehicles={vehicles.filter(v => !location || v.branch === locations.find(l => l.id === location)?.code)} days={sheetDays} turnaround={Math.max(0,...settings.map(s => s.turnaround_hours || 0))} onEdit={edit} onCreate={(v, d) => { const loc = locations.find(l => l.code === v.branch); const cat = categories.find(c => categoryMatches(v, c)); const tz = zone(loc?.id || ''); const next = daysFrom(d, 2)[1]; let pickup_at: string | undefined, return_at: string | undefined; try { pickup_at = instant(d + 'T09:00', tz); return_at = instant(next + 'T09:00', tz); } catch { /* staff can enter times */ } create('reservation', { status: 'reservation', vehicle_id: v.id, category_id: cat?.id, pickup_location_id: loc?.id, return_location_id: loc?.id, pickup_at, return_at }); }} />}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <SheetLegend shown={shown} onShown={onShown} />
+          <p className="text-sm text-muted-foreground">{sheetDays.length} days · {start} – {finish}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="text-[11px] text-muted-foreground">Empty day: new booking · Booking: edit · Press and hold: change vehicle</span>
+          <div className="flex gap-1"><Button variant="outline" size="sm" onClick={resetSheet}>Today</Button><Button variant="outline" size="icon" aria-label="Previous fortnight" onClick={() => moveSheet(shiftSheetDate(start, -14))}><ChevronLeft className="h-4 w-4" /></Button><Button variant="outline" size="icon" aria-label="Next fortnight" onClick={() => moveSheet(shiftSheetDate(start, 14))}><ChevronRight className="h-4 w-4" /></Button></div>
+        </div>
+      </div>
+      {!sheetDays.length ? <p role="alert" className="text-destructive">Choose a to date on or after the from date.</p> : <ReservationSheet rows={rows} userId={userId} locations={locations} categories={category ? categories.filter(c => c.id === category) : categories} vehicles={vehicles.filter(v => !location || v.branch === locations.find(l => l.id === location)?.code)} days={sheetDays} shown={shown} onShown={onShown} turnaround={Math.max(0,...settings.map(s => s.turnaround_hours || 0))} onEdit={edit} onCreate={(v, d) => { const loc = locations.find(l => l.code === v.branch); const cat = categories.find(c => categoryMatches(v, c)); const tz = zone(loc?.id || ''); const next = daysFrom(d, 2)[1]; let pickup_at: string | undefined, return_at: string | undefined; try { pickup_at = instant(d + 'T09:00', tz); return_at = instant(next + 'T09:00', tz); } catch { /* staff can enter times */ } create('reservation', { status: 'reservation', vehicle_id: v.id, category_id: cat?.id, pickup_location_id: loc?.id, return_location_id: loc?.id, pickup_at, return_at }); }} />}
     </> : view === 'vehicle-check' ? <div className="space-y-4">{checkError && <p role="alert" className="text-destructive">{checkError}</p>}<p className="text-sm text-muted-foreground">{checks.length} vehicles without a draft conflict · {unallocated.length} unallocated drafts in selected categories</p><div className="management-table border rounded-md overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Registration</TableHead><TableHead>Vehicle</TableHead><TableHead>Category</TableHead><TableHead>Draft</TableHead></TableRow></TableHeader><TableBody>{checks.map(v => <TableRow key={v.id}><TableCell className="font-semibold">{v.rego}</TableCell><TableCell>{[v.make,v.model].join(' ')}</TableCell><TableCell>{v.category}</TableCell><TableCell><Button variant="outline" size="sm" onClick={() => create('reservation',{ vehicle_id:v.id,category_id:category,pickup_location_id:location,return_location_id:location,pickup_at:instant(checkStart,zone(location)),return_at:instant(checkEnd,zone(location)) })}>Select vehicle</Button></TableCell></TableRow>)}</TableBody></Table>{!checks.length && <p className="text-muted-foreground text-center p-10">{!location || !category ? 'Choose a location and category.' : 'No vehicles match these draft dates.'}</p>}</div></div> : <>
       {query.trim() && <p className="text-xs text-muted-foreground">Search across all dates, locations and statuses</p>}
       <ReservationSearchResults key={JSON.stringify(search)} rows={filtered} locations={locations} categories={categories} vehicles={vehicles} zone={zone} onEdit={edit} onHistory={setHistory} />

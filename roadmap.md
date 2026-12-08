@@ -1,3 +1,7 @@
+## Reservation sheet header and default window
+- [x] Move the colour key onto the date row and open the sheet three days back / thirty-five days forward.
+- [x] Date-window tests and a simulated staff check pass (legend on the date line, tick boxes control the bars, Today restores the window, mobile wraps); preview build OK. Real staff sign-in unavailable.
+
 ## Standalone reservation sheet and category sequence
 - [x] Open the reservation sheet in a menu-free new tab.
 - [x] Use the supplied 45-category sequence and saved category/type display orders across booking management.

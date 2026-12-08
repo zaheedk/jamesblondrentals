@@ -14,20 +14,25 @@ export const sheetLegend = [
   { key: 'returned', label: 'Returned', bg: 'hsl(var(--management-returned))', fg: 'hsl(var(--management-status-foreground))' },
   { key: 'maintenance', label: 'Maintenance', bg: 'hsl(var(--management-maintenance))', fg: 'hsl(var(--management-status-dark-foreground))' },
 ] as const;
-type LegendKey = typeof sheetLegend[number]['key'];
+export type LegendKey = typeof sheetLegend[number]['key'];
 export function sheetKind(r: DeskReservation): LegendKey {
   if (r.status === 'on_hire') return 'on_hire';
   if (r.status === 'returned' || r.status === 'closed') return 'returned';
   if (r.status === 'maintenance') return 'maintenance';
   return r.pickup_location_id !== r.return_location_id ? 'oneway' : 'reservation';
 }
+// The colour key lives beside the sheet's date row, so its state is owned by the desk.
+export function SheetLegend({ shown, onShown }: { shown: Record<string, boolean>; onShown: (key: LegendKey, value: boolean) => void }) {
+  return <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+    {sheetLegend.map(l => <label key={l.key} className="flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" checked={!!shown[l.key]} onChange={e => onShown(l.key, e.target.checked)} /><span className="px-2 py-0.5 rounded-sm text-[10px] font-semibold" style={{ background: l.bg, color: l.fg }}>{l.label}</span></label>)}
+  </div>;
+}
 const DAY_W = 54; const ROW_H = 22; const LEFT_W = 250; const DAY = 86400000;
 
-type Props = { rows: DeskReservation[]; vehicles: DeskVehicle[]; categories: DeskCategory[]; locations: DeskLocation[]; days: string[]; turnaround: number; onEdit: (r: DeskReservation) => void; onCreate: (v: DeskVehicle, day: string) => void; userId: string };
+type Props = { rows: DeskReservation[]; vehicles: DeskVehicle[]; categories: DeskCategory[]; locations: DeskLocation[]; days: string[]; turnaround: number; onEdit: (r: DeskReservation) => void; onCreate: (v: DeskVehicle, day: string) => void; userId: string; shown: Record<string, boolean>; onShown: (key: LegendKey, value: boolean) => void };
 
-export default function ReservationSheet({ rows, vehicles, categories, locations, days, turnaround, onEdit, onCreate, userId }: Props) {
+export default function ReservationSheet({ rows, vehicles, categories, locations, days, turnaround, onEdit, onCreate, userId, shown, onShown }: Props) {
   const client = useQueryClient();
-  const [shown, setShown] = useState<Record<string, boolean>>(() => Object.fromEntries(sheetLegend.map(l => [l.key, true])));
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [drag, setDrag] = useState<{ r: DeskReservation; y0: number; dy: number; target?: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -76,14 +81,7 @@ export default function ReservationSheet({ rows, vehicles, categories, locations
   const release = (r: DeskReservation) => { window.clearTimeout(hold.current); if (!moved.current || isReadOnlyReservation(r)) onEdit(r); };
   const width = days.length * DAY_W;
 
-  return <div className="space-y-3">
-    <div className="management-commandbar">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        {sheetLegend.map(l => <label key={l.key} className="flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" checked={shown[l.key]} onChange={e => setShown(s => ({ ...s, [l.key]: e.target.checked }))} /><span className="px-2 py-0.5 rounded-sm text-[10px] font-semibold" style={{ background: l.bg, color: l.fg }}>{l.label}</span></label>)}
-      </div>
-      <span className="text-[11px] text-muted-foreground">Empty day: new booking · Booking: edit · Press and hold: change vehicle</span>
-    </div>
-    <div className="management-table-frame overflow-auto max-h-[75dvh] text-[11px] bg-card select-none" style={{ touchAction: drag ? 'none' : undefined }}>
+  return <div className="management-table-frame overflow-auto max-h-[75dvh] text-[11px] bg-card select-none" style={{ touchAction: drag ? 'none' : undefined }}>
       <div style={{ width: LEFT_W + width }} className="relative">
         <div className="management-sheet-header flex sticky top-0 z-30">
           <div className="management-sheet-header sticky left-0 z-40 flex items-center px-3 font-semibold" style={{ width: LEFT_W, minWidth: LEFT_W }}>Vehicle / registration</div>
@@ -114,6 +112,5 @@ export default function ReservationSheet({ rows, vehicles, categories, locations
         </div>
         {!layout.length && <p className="p-10 text-center text-muted-foreground">No vehicles in the new register.</p>}
       </div>
-    </div>
-  </div>;
+    </div>;
 }
