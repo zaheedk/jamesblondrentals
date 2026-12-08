@@ -16,6 +16,7 @@ export const systemSetupModules: ConfigModule[] = [
  { key: 'mileage', label: 'Free kilometres per day', group: 'Pricing', source: 'free-kms-per-day', fields: [location,category,amount('daily_rate', 'Daily option charge', true),field('included_km', 'Included km per day (0 = unlimited)', 'number', { required: true, min: 0, max: 1000000, integer: true }),amount('additional_per_km', 'Additional charge per km', true),field('from_day', 'Rental days from', 'number', { required: true, min: 1, max: 36500, integer: true }),field('to_day', 'Rental days to (0 = or more)', 'number', { required: true, min: 0, max: 36500, integer: true }),flag('is_default', 'Default option'),field('online', 'Available online', 'boolean', { default: true }),flag('date_range', 'Apply date eligibility'),field('pickup_from', 'Pickup date from', 'date'),field('dropoff_to', 'Drop-off date to', 'date'),field('booking_from', 'Booking date from', 'date'),field('booking_to', 'Booking date to', 'date')] },
  { key: 'tender', label: 'Tender types', group: 'Payments', source: 'tender-type', fields: [flag('bond', 'Bond tender'),flag('on_account', 'On account'),flag('apply_merchant_fee', 'Apply merchant fee'),field('merchant_fee_id', 'Merchant extra fee', 'fee'),flag('online_default', 'Online payment default')] },
  { key: 'card_type', label: 'Payment card types', group: 'Payments', source: 'payment-card-type', fields: [field('digits', 'Card digit length', 'number', { required: true, min: 12, max: 19, integer: true }),field('online', 'Available online', 'boolean', { default: true })] },
+ { key: 'country', label: 'Countries', group: 'Reference lists', source: 'country-list', fields: [field('tax_name', 'Sales tax name'),field('tax_rate', 'Sales tax rate %', 'number', { required: true, min: 0, max: 100, default: 0 }),field('documents_culture', 'Documents culture'),field('system_culture', 'System culture'),flag('is_default', 'Default country')] },
  { key: 'state', label: 'States / provinces', group: 'Reference lists', source: 'states-provinces', codeRequired: true, fields: [field('country', 'Country code', 'text', { required: true, default: 'NZ' }),field('tax_name', 'State tax name'),field('tax_rate', 'State tax percentage', 'number', { min: 0, max: 100 })] },
  { key: 'rental_source', label: 'Rental sources', group: 'Reference lists', source: 'rental-source', fields: [] },
  { key: 'referral', label: 'Referrals', group: 'Reference lists', source: 'referrals', codeRequired: true, fields: [location,field('commission', 'Referral commission %', 'number', { min: 0, max: 100 }),...contactFields] },
@@ -47,6 +48,10 @@ export function validateConfig(kind: string, value: { name: string; code: string
   if (f.type === 'date' && !validDate(String(v))) throw new Error('Check ' + f.label);
  }
  const d = value.data;
+ if (kind === 'country') {
+  if (Number(d.tax_rate) > 0 && !String(d.tax_name || '').trim()) throw new Error('Set a sales tax name for a non-zero tax rate');
+  if (d.is_default && !value.active) throw new Error('The default country must be active');
+ }
  if (kind === 'season' && (String(d.end_date) <= String(d.start_date) || value.name.trim().toLowerCase() === 'default')) throw new Error('Use a named season with an end date after its start date');
  if (['rate_band','mileage'].includes(kind) && Number(d.to_day) !== 0 && Number(d.to_day) < Number(d.from_day)) throw new Error('To day must be 0 or at least From day');
  if (kind === 'rate' && d.currency !== 'NZD') throw new Error('Rental rate currency must be NZD');

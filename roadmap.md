@@ -1,5 +1,10 @@
 # Roadmap
 
+## Country setup — 8 December 2026
+- [ ] Import the 194 supplied countries with exact tax/culture settings and New Zealand default, without inferring RCM IDs from row numbers
+- [ ] Add searchable country setup and versioned staff edits; leave live RCM and booking prices unchanged
+- [ ] Verify imported data, validation and staff-only access; real staff browser verification requires an available authorised session
+
 ## Vehicle Status screens — 8 December 2026
 - [x] Match supplied searchable vehicle grid and update form, with registration/fleet/model, cleaning, fuel/charge, mileage and current location; add staff navigation and dashboard shortcut
 - [x] Keep submitted changes as explicitly labelled in-memory previews; no live booking or vehicle writes
