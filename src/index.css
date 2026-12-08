@@ -258,6 +258,34 @@
 .management-module-link:hover { background: hsl(var(--secondary) / 0.45); color: hsl(var(--primary)); }
 .management-module-link[aria-current="page"] { background: hsl(var(--secondary)); color: hsl(var(--primary)); box-shadow: inset 0 -3px hsl(var(--primary)); }
 .management-dashboard-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 12px; }
+.vehicle-status-page { width: 100%; margin: 0 auto; }
+.vehicle-status-title { margin: 4px 0 20px; text-align: center; font-size: 28px; font-weight: 600; color: hsl(var(--foreground)); }
+.vehicle-status-search { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-bottom: 18px; }
+.vehicle-status-search input { width: 140px; height: 32px; }
+.vehicle-status-search select { height: 32px; min-height: 32px; width: 180px; }
+.vehicle-status-search label { white-space: nowrap; font-size: 12px; font-weight: 700; }
+.vehicle-status-filter { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-bottom: 3px; }
+.vehicle-status-filter input { width: 120px; height: 32px; }
+.vehicle-status-filter button { width: 30px; height: 32px; }
+.vehicle-status-page .management-table th { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.vehicle-status-form button[role="radio"] { border-radius: 50%; }
+.management-theme .vehicle-status-sort { height: auto; width: 100%; justify-content: space-between; gap: 5px; padding: 0; border: 0; font-size: 11px; white-space: nowrap; color: inherit; }
+.vehicle-status-form { width: 100%; max-width: 600px; margin: 0 auto; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); }
+.vehicle-status-actions { display: flex; align-items: center; justify-content: space-between; padding: 3px; }
+.vehicle-status-band { display: flex; align-items: center; gap: 4px; padding: 3px; min-height: 24px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 12px; font-weight: 700; }
+.vehicle-status-fields { display: grid; gap: 8px; padding: 10px 3px 6px; }
+.vehicle-status-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: center; gap: 6px; min-height: 28px; font-size: 16px; }
+.vehicle-status-row > label { text-align: right; font-size: 16px; font-weight: 400; }
+.vehicle-status-row > strong { font-weight: 500; }
+.vehicle-status-row input { max-width: 172px; height: 32px; }
+.vehicle-status-row select { max-width: 220px; height: 32px; min-height: 32px; }
+.vehicle-status-note { margin: 12px auto 0; max-width: 600px; text-align: center; font-size: 12px; color: hsl(var(--muted-foreground)); }
+@media (max-width: 640px) {
+  .vehicle-status-row { grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 4px 10px; }
+  .vehicle-status-row > label { text-align: left; font-size: 14px; }
+  .vehicle-status-row input, .vehicle-status-row select { width: 100%; max-width: none; }
+  .vehicle-status-search { justify-content: flex-start; gap: 10px; }
+}
 .management-dashboard-column { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
 .management-dashboard-panel { min-width: 0; overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: 2px; background: hsl(var(--card)); }
 .management-dashboard-panel-header { display: flex; min-height: 42px; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--management-grid-header)); }

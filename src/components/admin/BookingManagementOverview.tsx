@@ -107,6 +107,7 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
     { label: 'Unallocated reservations', icon: ClipboardCheck, action: () => onDesk('unallocated') },
     { label: 'New quotation draft', icon: FileText, action: () => openForm('quotation') },
     { label: 'Vehicle register', icon: Car, action: () => onNavigate('vehicles') },
+    { label: 'Vehicle status', icon: ClipboardCheck, action: () => onNavigate('vehicle-status') },
     { label: 'Add vehicle', icon: Plus, action: onAddVehicle },
     { label: 'Compliance due', icon: ShieldCheck, action: () => onNavigate('compliance') },
   ];

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Vehicle Status screens — 8 December 2026
+- [x] Match supplied searchable vehicle grid and update form, with registration/fleet/model, cleaning, fuel/charge, mileage and current location; add staff navigation and dashboard shortcut
+- [x] Keep submitted changes as explicitly labelled in-memory previews; no live booking or vehicle writes
+- [x] Nine fleet/dashboard regression tests pass; synthetic desktop/phone checks pass for registration/fleet search, table filter/sort, CSV/copy, opening/back and preview submission; no saved-record writes, runtime errors or horizontal overflow; preview build OK
+- [ ] Persist vehicle cleaning/fuel status — outside this presentation request; needs a reviewed status-save operation; real staff readback remains unverified because an authorised external Supabase test session is unavailable
+
 ## Dashboard dragging and next-login placement — 8 December 2026
 - [x] Enable dragging from section titles as well as grips; prioritise panel drop targets and allow drops into column whitespace
 - [x] Preserve per-staff browser placement across logins and report storage failures instead of silently losing changes
