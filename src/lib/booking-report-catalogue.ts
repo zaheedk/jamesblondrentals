@@ -1,6 +1,6 @@
 export const reportGroups = ['Daily activity reports', 'Monthly financial reports', 'Hireage and sales reports', 'Other reports'] as const;
 export type ReportGroup = typeof reportGroups[number];
-export type ReportDefinition = { id: string; name: string; group: ReportGroup; mode: 'table' | 'activity' | 'sheet' | 'revenue' | 'pending'; dependency?: string; scope?: string };
+export type ReportDefinition = { id: string; name: string; group: ReportGroup; mode: 'table' | 'activity' | 'sheet' | 'revenue' | 'receipts' | 'pending'; dependency?: string; scope?: string };
 const entries: [ReportGroup, string[]][] = [
   [reportGroups[0], ['Vehicle Activity Report', 'Vehicle Availability Report', 'Vehicle Scheduling and Availability Report', 'Vehicle Overdue Report', 'Daily Receipts', 'Daily Reservation Revenue Schedule', 'Reservations Due Closed Report', 'Fleet Status', 'Vehicles On Hire by Category', 'New Booking Report', 'Operator Entry Report', 'Booking Status Report', 'Future Rentals Report', 'Vehicle Maintenance Report', 'Missing Mileage / Km Report', 'Reservation Log Report', 'View Notes', 'Extra Items Report', 'Change Vehicles Report', 'Bond Refund Report', 'Online Booking Payments', 'View SMS Text Message', 'User login Logs', 'Agent Booking List', 'Kms travelled', 'Credit Card Vault Log', 'Packages', 'Bookings w/o Authorisations']],
   [reportGroups[1], ['GL Posting Report', 'Operating Control Report', 'Receipts Audit Report', 'Monthly Receipts Report', 'Agencies Commission Report', 'Referrals Commission Report', 'Monthly Utilization Report', 'Invoice Detail Report', 'Accounts Due Report', 'Daily Hireage and Fees', 'Forward Booking Deposits', 'Historical Forward Bookings', 'Quotation Sales Report', 'Refund Report', 'Balance Due Report', 'CDW Sales Report', 'Credit Card Vault Costs', 'Payment Gateway Authorisation Status']],
@@ -23,6 +23,7 @@ const ready: Record<string, { mode: ReportDefinition['mode']; scope: string }> =
   'Agent Booking List': { mode: 'table', scope: 'Saved agent names/references; no broker financial totals.' },
   'Bookings Summary': { mode: 'table', scope: 'Saved booking counts by status; no financial totals.' },
   'Location Ins and Outs Report': { mode: 'table', scope: 'Scheduled pickups and returns by their own branch and endpoint date.' },
+  'Monthly Receipts Report': { mode: 'receipts', scope: 'RCM payment lines by month and payment type from the supplied booking exports; not bank settlement.' },
   'Forward Bookings Report': { mode: 'revenue', scope: 'Dated export rental-value snapshot; historical comparison is recorded hire value, not advance-booking pace.' },
   'One Way Hire Summary Report': { mode: 'table', scope: 'Non-cancelled rental bookings with different pickup/return locations.' },
   'Customer Age Break Down Report': { mode: 'table', scope: 'Booking counts using saved primary-driver ages, not unique customers or youngest-driver history.' },
