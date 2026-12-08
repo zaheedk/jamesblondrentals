@@ -1,7 +1,7 @@
 ## Confirmed weekday hire discount
 - [x] Remember 50% on hire rates for four hours or more Monday–Thursday, retaining existing category scope.
 - [x] Update the 13 EarlyWeek50 setup records with explicit hour/day/basis fields and history; live pricing stays separate.
-- [ ] Verify saved rules and setup fields.
+- [x] Verify all 13 saved records retain 50%, four hours, Monday–Thursday and hire-rate-only basis; 27 tests passed and simulated staff save/readback rejected a three-hour change. Real signed-in verification remains unavailable; live pricing unchanged.
 
 # Rate discount setup
 - [x] Add an RCM-style discount list and editable setup form with filters, sorting, paging, CSV export and reviewed archiving.
