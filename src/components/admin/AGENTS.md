@@ -7,3 +7,5 @@
 - Dashboard revenue uses staff-only dated export aggregates, never customer data in the app bundle; distinguish outstanding rental value from historical recorded value and payments, preserve supplied GST treatment, and leave incomplete comparisons unavailable.
 - Reports use the independent desk's existing staff-only records with explicit date/location basis and source limitations; catalogue entries without required ledgers/events remain awaiting setup, never fabricated zero totals. Export only filtered rows through safeCsvCell, preserving booking numbers and protecting spreadsheets from formulas.
 - Monthly Receipts reads staff-only monthly payment-type aggregates stored in the dated revenue snapshot (receipts_monthly), never per-customer payment lines in the browser; refunds are negative lines and totals are not bank settlement.
+
+- Reservation quick search stays in the staff workspace, matches any populated reference/email/surname/rego/mobile field across saved desk records, and keeps search values in memory rather than URLs; imported RCM copies remain read-only and live RCM is untouched.

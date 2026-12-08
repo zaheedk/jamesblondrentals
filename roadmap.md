@@ -1,5 +1,11 @@
 # Roadmap
 
+## Reservation quick search — 8 December 2026
+- [x] Add staff quick search by reservation/reference, email, surname, rego or mobile, with sortable, filtered and paginated enquiry results over all saved desk records; imported RCM copies remain read-only
+- [x] 28 focused/regression tests pass; synthetic desktop/mobile checks pass for all five fields, historical returned records, no-match results, booking-window links and no page overflow; signed-out access redirects to login; build OK
+- [ ] Real staff search/readback — blocked: user-managed Supabase cannot mint an authorised preview session
+- RCM quote changes are on hold at the owner's request until the API is live again; no quote changes in this task
+
 ## Monitoring findings and rate structures — 8 December 2026
 - [x] Confirm drag payload omits 11 driver fields and reproduce loss by dragging/reopening a synthetic booking; deployed save also resets missing fields
 - [x] Preserve the full whitelisted draft payload on allocation; 31 regression tests and synthetic drag/reopen pass with all 11 driver fields retained; build OK. Real staff-session verification remains unavailable on the external Supabase connection

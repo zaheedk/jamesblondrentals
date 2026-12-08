@@ -19,6 +19,8 @@ import FleetExtraItems from '@/components/admin/FleetExtraItems';
 import BookingSetupDirectory from '@/components/admin/BookingSetupDirectory';
 import BookingCompanySettings from '@/components/admin/BookingCompanySettings';
 import ReservationDesk from '@/components/admin/ReservationDesk';
+import ReservationQuickSearch from '@/components/admin/ReservationQuickSearch';
+import type { ReservationSearch } from '@/lib/reservation-search';
 import BookingSystemSetup from '@/components/admin/BookingSystemSetup';
 import { dueState, kmState, dueLabels } from '@/lib/fleet-management';
 import type { Tables } from '@/integrations/supabase/types';
@@ -59,6 +61,13 @@ export default function AdminBookingManagement() {
   const [params, setParams] = useSearchParams();
   const tab = sections.some(s => s.id === params.get('view')) ? params.get('view') : 'overview';
   const [collapsed, setCollapsed] = useState(false);
+  const [quickSearchOpen, setQuickSearchOpen] = useState(false);
+  const [reservationSearch, setReservationSearch] = useState<ReservationSearch>({});
+  const searchBookings = (search: ReservationSearch) => {
+    setReservationSearch(search);
+    setQuickSearchOpen(false);
+    setParams({ view: 'reservations', desk: 'enquiry' });
+  };
   const [query, setQuery] = useState('');
   const [branch, setBranch] = useState('');
   const [status, setStatus] = useState('all');
@@ -103,7 +112,7 @@ export default function AdminBookingManagement() {
         <Link to="/admin/management" className="management-product flex min-w-0 items-center gap-3"><span className="management-brand-mark"><Car className="h-5 w-5" /></span><span className="min-w-0"><span className="block truncate text-sm font-semibold">James Blond Rentals</span><span className="management-product-subtitle hidden sm:block">Booking Management</span></span></Link>
       </div>
       <div className="hidden lg:flex items-center text-xs"><span>Operations</span><ChevronRight className="mx-2 h-3.5 w-3.5" /><span className="font-semibold">{activeSection.label}</span></div>
-      <div className="flex items-center gap-2"><Badge className="management-shell-badge hidden sm:inline-flex" variant="outline"><ShieldCheck className="mr-1.5 h-3 w-3" />Staff workspace</Badge><Button asChild variant="ghost" size="sm" className="management-shell-button"><Link to="/member-dashboard"><ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Admin dashboard</span></Link></Button></div>
+      <div className="flex items-center gap-2"><Button variant="ghost" size="sm" className="management-shell-button" aria-label="Reservation quick search" onClick={() => setQuickSearchOpen(true)}><Search className="h-4 w-4" /><span className="hidden sm:inline">Reservation quick search</span></Button><Badge className="management-shell-badge hidden sm:inline-flex" variant="outline"><ShieldCheck className="mr-1.5 h-3 w-3" />Staff workspace</Badge><Button asChild variant="ghost" size="sm" className="management-shell-button"><Link to="/member-dashboard"><ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Admin dashboard</span></Link></Button></div>
     </header>
     <nav className="management-module-strip sticky top-14 z-40" aria-label="Booking management modules">
       <div className="management-module-strip-inner">{moduleLinks.map(module => {
@@ -139,7 +148,7 @@ export default function AdminBookingManagement() {
             {(tab === 'vehicles' || tab === 'compliance') && <section><div className="management-toolbar flex flex-wrap gap-3"><div className="w-full sm:w-72"><label htmlFor="fleet-search" className="management-filter-label">Search fleet</label><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input id="fleet-search" className="pl-9" aria-label="Search fleet" placeholder="Registration, model or fleet number" value={query} onChange={e => setQuery(e.target.value)} /></div></div><div><label htmlFor="fleet-location-filter" className="management-filter-label">Location</label><select id="fleet-location-filter" aria-label="Filter location" className="management-native-select max-w-full" value={branch} onChange={e => setBranch(e.target.value)}><option value="">All locations</option>{branches.map(b => <option key={b.id} value={b.code}>{b.name}</option>)}</select></div><div><label htmlFor="fleet-status-filter" className="management-filter-label">Register status</label><select id="fleet-status-filter" aria-label="Filter fleet status" className="management-native-select" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div><span className="management-record-count">{filtered.length} vehicles</span></div>{fleetTable(filtered, tab === 'compliance')}</section>}
             {tab === 'company' && <BookingCompanySettings userId={user.id} />}
             {tab === 'system-setup' && <BookingSystemSetup userId={user.id} selected={params.get('setup')} onSelect={key => setParams(key ? { view: 'system-setup', setup: key } : { view: 'system-setup' })} />}
-            {tab === 'reservations' && <ReservationDesk userId={user.id} locations={branches} categories={categories} vehicles={vehicles} />}
+            {tab === 'reservations' && <ReservationDesk userId={user.id} locations={branches} categories={categories} vehicles={vehicles} search={reservationSearch} onSearch={searchBookings} onQuickSearch={() => setQuickSearchOpen(true)} />}
             {tab === 'daily-activity' && <BookingDailyActivity userId={user.id} branches={branches} categories={categories} vehicles={vehicles} />}
             {tab === 'reports' && <BookingReports userId={user.id} branches={branches} categories={categories} vehicles={vehicles} />}
             {tab === 'locations' && <BookingSetupDirectory kind="location" userId={user.id} onSaved={refresh} />}
@@ -151,5 +160,6 @@ export default function AdminBookingManagement() {
       </div>
     </div>
     {editing !== undefined && <FleetVehicleEditor vehicle={editing} branches={branches} categories={categories} onClose={() => setEditing(undefined)} onSaved={refresh} />}
+    {quickSearchOpen && <ReservationQuickSearch onClose={() => setQuickSearchOpen(false)} onSearch={searchBookings} />}
   </div>;
 }
