@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { createClient } from '@supabase/supabase-js';
-import { instant, localTime, draftConflict, draftAllocationPayload, categoryMatches, draftVehicles, draftSchema, isReadOnlyReservation, type DeskReservation, type DeskVehicle, type DeskLocation, type DeskCategory } from '../src/lib/reservation-desk';
+import { instant, localTime, draftConflict, draftAllocationPayload, categoryMatches, draftVehicles, draftSchema, isReadOnlyReservation, formDataDefaults, emptyAdditionalDriver, type DeskReservation, type DeskVehicle, type DeskLocation, type DeskCategory } from '../src/lib/reservation-desk';
 
 const id = '00000000-0000-4000-8000-000000000001';
 const other = '00000000-0000-4000-8000-000000000002';

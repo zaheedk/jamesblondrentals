@@ -48,6 +48,43 @@ export function instant(value: string, zone = 'Pacific/Auckland') {
   return date.toISOString();
 }
 export const deskDate = (value: string, zone = 'Pacific/Auckland') => formatInTimeZone(value, zone, 'dd MMM yyyy, HH:mm');
+
+const optionalEmail = z.union([z.literal(''), z.string().email('Enter a valid email')]);
+const optionalDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid date').nullable();
+export const licenceClasses = ['Full Class-1', 'Restricted Class-1', 'Learner Class-1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'International / overseas'];
+export const fuelLevels = ['Empty', '1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8', 'Full'];
+export const formDataSchema = z.object({
+  customer_company: z.string().max(120), customer_fax: z.string().max(30), customer_local_address: z.string().max(200), customer_occupation: z.string().max(80), customer_mailing_list: z.boolean(),
+  payment_type: z.string().max(60), invoicing_method: z.string().max(60), licence_class: z.string().max(40), licence_lifetime: z.boolean(),
+  do_not_move: z.boolean(), reverse_booking: z.boolean(), brand: z.string().max(120), departure_flight_number: z.string().max(20), collection_point: z.string().max(200), return_point: z.string().max(200),
+  campaign_code: z.string().max(60), agency: z.string().max(120), agent_email: optionalEmail, rental_source: z.string().max(80), transmission: z.string().max(30), travellers: z.number().int().min(1).max(30).nullable(),
+  current_location_id: z.string().uuid().nullable(), kms_out: z.number().int().min(0).max(10000000).nullable(), kms_in: z.number().int().min(0).max(10000000).nullable(), fuel_out: z.string().max(30), fuel_in: z.string().max(30),
+});
+export type ReservationFormData = z.infer<typeof formDataSchema>;
+export const formDataDefaults: ReservationFormData = {
+  customer_company: '', customer_fax: '', customer_local_address: '', customer_occupation: '', customer_mailing_list: false,
+  payment_type: '', invoicing_method: '', licence_class: '', licence_lifetime: false,
+  do_not_move: false, reverse_booking: false, brand: 'James Blond Rentals', departure_flight_number: '', collection_point: '', return_point: '',
+  campaign_code: '', agency: '', agent_email: '', rental_source: '', transmission: '', travellers: 1,
+  current_location_id: null, kms_out: null, kms_in: null, fuel_out: '', fuel_in: '',
+};
+export const additionalDriverSchema = z.object({
+  id: z.string().uuid(), last_name: z.string().trim().min(1, 'Enter the additional driver surname').max(80), first_name: z.string().max(80), email: optionalEmail,
+  dob: optionalDate, licence_number: z.string().max(40), licence_issued_in: z.string().max(60), licence_expiry: optionalDate, licence_lifetime: z.boolean(), licence_class: z.string().max(40),
+  local_address: z.string().max(200), address: z.string().max(200), city: z.string().max(80), state: z.string().max(80), postcode: z.string().max(12), country: z.string().max(60),
+  phone: z.string().max(30), mobile: z.string().max(30), fax: z.string().max(30), occupation: z.string().max(80), mailing_list: z.boolean(),
+});
+export type AdditionalDriver = z.infer<typeof additionalDriverSchema>;
+export const emptyAdditionalDriver = (): AdditionalDriver => ({ id: crypto.randomUUID(), last_name: '', first_name: '', email: '', dob: null, licence_number: '', licence_issued_in: '', licence_expiry: null, licence_lifetime: false, licence_class: '', local_address: '', address: '', city: '', state: '', postcode: '', country: 'New Zealand', phone: '', mobile: '', fax: '', occupation: '', mailing_list: false });
+export function savedFormData(value: unknown): ReservationFormData {
+  const parsed = formDataSchema.safeParse({ ...formDataDefaults, ...(value && typeof value === 'object' && !Array.isArray(value) ? value : {}) });
+  return parsed.success ? parsed.data : { ...formDataDefaults };
+}
+export function savedAdditionalDrivers(value: unknown): AdditionalDriver[] {
+  const parsed = z.array(additionalDriverSchema).max(8).safeParse(value || []);
+  return parsed.success ? parsed.data : [];
+}
+
 export const draftSchema = z.object({
   status: z.enum(['reservation', 'quotation', 'cancelled']),
   pickup_location_id: z.string().uuid('Choose a pickup location'), return_location_id: z.string().uuid('Choose a return location'),
@@ -60,6 +97,7 @@ export const draftSchema = z.object({
   customer_id: z.string().uuid().nullable(), customer_mobile: z.string().max(30), customer_dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid date of birth').nullable(),
   customer_address: z.string().max(200), customer_city: z.string().max(80), customer_state: z.string().max(80), customer_postcode: z.string().max(12), customer_country: z.string().max(60),
   licence_number: z.string().max(40), licence_issued_in: z.string().max(60), licence_expiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid licence expiry').nullable(),
+  form_data: formDataSchema.default(formDataDefaults), additional_drivers: z.array(additionalDriverSchema).max(8, 'A booking can have up to eight additional drivers').default([]),
   notes: z.string().max(4000), cancel_reason: z.string().max(500), request_id: z.string().uuid(), revision: z.number().int().positive(),
 }).superRefine((v, ctx) => {
   if (Date.parse(v.return_at) <= Date.parse(v.pickup_at)) ctx.addIssue({ code: 'custom', message: 'Return must be after pickup', path: ['return_at'] });

@@ -763,6 +763,7 @@ export type Database = {
       }
       booking_reservations: {
         Row: {
+          additional_drivers: NonNullable<Json>
           agent_name: string
           agent_reference: string
           cancel_reason: string
@@ -783,6 +784,7 @@ export type Database = {
           customer_state: string
           driver_age: number | null
           flight_number: string
+          form_data: NonNullable<Json>
           id: string
           licence_expiry: string | null
           licence_issued_in: string
@@ -803,6 +805,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          additional_drivers?: NonNullable<Json>
           agent_name?: string
           agent_reference?: string
           cancel_reason?: string
@@ -823,6 +826,7 @@ export type Database = {
           customer_state?: string
           driver_age?: number | null
           flight_number?: string
+          form_data?: NonNullable<Json>
           id?: string
           licence_expiry?: string | null
           licence_issued_in?: string
@@ -842,6 +846,7 @@ export type Database = {
           vehicle_id?: string | null
         }
         Update: {
+          additional_drivers?: NonNullable<Json>
           agent_name?: string
           agent_reference?: string
           cancel_reason?: string
@@ -862,6 +867,7 @@ export type Database = {
           customer_state?: string
           driver_age?: number | null
           flight_number?: string
+          form_data?: NonNullable<Json>
           id?: string
           licence_expiry?: string | null
           licence_issued_in?: string
@@ -2672,6 +2678,10 @@ export type Database = {
       booking_system_setup_save: {
         Args: { _id: string; _kind: string; _payload: Json; _revision: number }
         Returns: string
+      }
+      booking_validate_reservation_json: {
+        Args: { _drivers: Json; _form: Json }
+        Returns: undefined
       }
       can_read_booking_file: { Args: { _name: string }; Returns: boolean }
       customer_has_booking: { Args: { _user_id: string }; Returns: boolean }
