@@ -33,7 +33,9 @@
 - [ ] Verify new setup with a real staff browser session — blocked: external Supabase cannot mint a test session; synthetic browser checks and database role tests are not real signed-in UI verification
 - [ ] Complete and activate the independent booking replacement (company/fleet directories, rates/seasons, fees/insurance, reservations, counter, payments/documents/reports) — blocked: approved actual rates, fee/excess rules, cancellation/refund and bond policies, legal terms, accounting mappings and cutover scope required; advanced module manuals remain to be reviewed before each implementation
 
-## Booking management workspace — 7 December 2026
+## Booking management workspace — 8 December 2026
+- [x] Replace the generic corporate styling with a SAP/Dynamics AX-like application shell, grouped navigation, compact record grids and structured forms across Booking Management; presentation only, with live booking behaviour unchanged
+- [x] Verify the enterprise redesign on desktop/mobile synthetic staff screens and with 24 focused reservation tests/build; empty-day booking-window flow passes with no runtime errors or mobile body overflow; real staff-session verification remains blocked below
 - [x] Refine the workspace with a scoped corporate theme, charcoal navigation, restrained teal actions, denser fleet tables and grouped vehicle forms with fixed action footers; desktop/mobile synthetic edit flows pass without overflow or runtime errors, 5 fleet tests pass; real staff-session verification remains blocked below
 - [x] Add a separate staff management workspace with fleet, compliance, locations, categories and extra items
 - [x] Add secure vehicle details and extra-item records without changing live booking availability or RCM

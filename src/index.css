@@ -3,141 +3,247 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Fleet operations: scoped corporate theme; public website remains unchanged. */
+/* Booking Management: scoped SAP/AX-inspired enterprise application theme. */
 .management-theme {
-  --background: 220 17% 97%;
-  --foreground: 220 15% 18%;
+  --background: 210 20% 97%;
+  --foreground: 215 25% 20%;
   --card: 0 0% 100%;
-  --card-foreground: 220 15% 18%;
+  --card-foreground: 215 25% 20%;
   --popover: 0 0% 100%;
-  --popover-foreground: 220 15% 18%;
-  --primary: 170 67% 27%;
+  --popover-foreground: 215 25% 20%;
+  --primary: 207 78% 39%;
   --primary-foreground: 0 0% 100%;
-  --cta: 170 67% 27%;
+  --cta: 207 78% 39%;
   --cta-foreground: 0 0% 100%;
-  --secondary: 170 30% 93%;
-  --secondary-foreground: 170 67% 24%;
-  --muted: 220 15% 96%;
-  --muted-foreground: 220 8% 46%;
-  --accent: 220 15% 94%;
-  --accent-foreground: 220 15% 18%;
-  --border: 220 14% 88%;
-  --input: 220 14% 82%;
-  --ring: 170 67% 27%;
-  --radius: 0.375rem;
-  --management-nav: 220 14% 15%;
-  --management-nav-foreground: 220 12% 85%;
-  --management-nav-active: 170 38% 24%;
-  --management-nav-border: 220 10% 24%;
+  --secondary: 207 50% 94%;
+  --secondary-foreground: 207 78% 28%;
+  --muted: 210 20% 96%;
+  --muted-foreground: 215 12% 42%;
+  --accent: 207 45% 94%;
+  --accent-foreground: 207 70% 28%;
+  --border: 214 18% 85%;
+  --input: 214 15% 73%;
+  --ring: 207 78% 39%;
+  --radius: 0.125rem;
+  --management-shell: 215 55% 18%;
+  --management-shell-foreground: 210 30% 96%;
+  --management-shell-muted: 215 25% 72%;
+  --management-nav: 0 0% 100%;
+  --management-nav-foreground: 215 20% 30%;
+  --management-nav-active: 207 55% 94%;
+  --management-nav-border: 214 18% 85%;
+  --management-grid-header: 210 22% 94%;
+  --management-grid-header-foreground: 215 22% 28%;
+  --management-sheet-group: 207 56% 39%;
+  --management-sheet-weekend-header: 207 52% 46%;
+  --management-sheet-vehicle: 210 28% 97%;
+  --management-weekend: 350 45% 98%;
+  --management-target: 45 90% 91%;
+  --management-reservation: 239 82% 72%;
+  --management-oneway: 20 84% 62%;
+  --management-on-hire: 129 37% 50%;
+  --management-returned: 207 9% 64%;
+  --management-maintenance: 52 67% 54%;
+  --management-status-foreground: 0 0% 100%;
+  --management-status-dark-foreground: 215 25% 18%;
+  --management-today: 0 72% 51%;
   --management-warning: 35 80% 33%;
   --management-warning-soft: 40 75% 94%;
-  --management-shadow: 0 20px 80px hsl(220 20% 12% / 0.2);
-  font-family: "DM Sans", "Helvetica Neue", sans-serif;
+  --management-shadow: 0 12px 36px hsl(215 35% 15% / 0.18);
   color: hsl(var(--foreground));
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px;
   letter-spacing: 0;
 }
 .dark .management-theme {
-  --background: 220 12% 12%;
-  --foreground: 220 10% 94%;
-  --card: 220 12% 16%;
-  --card-foreground: 220 10% 94%;
-  --popover: 220 12% 16%;
-  --popover-foreground: 220 10% 94%;
-  --primary: 170 50% 55%;
-  --cta: 170 50% 38%;
-  --secondary: 170 25% 20%;
-  --secondary-foreground: 170 50% 75%;
-  --muted: 220 10% 20%;
-  --muted-foreground: 220 10% 68%;
-  --accent: 220 10% 23%;
-  --accent-foreground: 220 10% 94%;
-  --border: 220 10% 27%;
-  --input: 220 10% 35%;
+  --background: 215 18% 12%;
+  --foreground: 210 20% 92%;
+  --card: 215 17% 16%;
+  --card-foreground: 210 20% 92%;
+  --popover: 215 17% 16%;
+  --popover-foreground: 210 20% 92%;
+  --primary: 207 75% 62%;
+  --primary-foreground: 215 55% 14%;
+  --cta: 207 65% 48%;
+  --cta-foreground: 0 0% 100%;
+  --secondary: 207 30% 23%;
+  --secondary-foreground: 207 65% 78%;
+  --muted: 215 15% 20%;
+  --muted-foreground: 215 12% 68%;
+  --accent: 207 25% 23%;
+  --accent-foreground: 207 60% 80%;
+  --border: 215 13% 29%;
+  --input: 215 12% 40%;
+  --management-shell: 215 45% 10%;
+  --management-shell-foreground: 210 25% 94%;
+  --management-shell-muted: 215 18% 68%;
+  --management-nav: 215 17% 15%;
+  --management-nav-foreground: 210 18% 82%;
+  --management-nav-active: 207 28% 23%;
+  --management-nav-border: 215 13% 27%;
+  --management-grid-header: 215 15% 21%;
+  --management-grid-header-foreground: 210 18% 84%;
+  --management-sheet-group: 207 45% 35%;
+  --management-sheet-vehicle: 215 15% 19%;
+  --management-weekend: 350 18% 17%;
+  --management-target: 45 35% 23%;
   --management-warning: 40 80% 70%;
   --management-warning-soft: 35 35% 20%;
 }
 .management-theme h1, .management-theme h2, .management-theme h3,
-.management-theme button, .management-theme input, .management-theme select {
+.management-theme button, .management-theme input, .management-theme select,
+.management-theme textarea {
   font-family: inherit;
   letter-spacing: 0;
 }
-.management-sidebar {
-  background: hsl(var(--management-nav));
-  color: hsl(var(--management-nav-foreground));
-  border-color: hsl(var(--management-nav-border));
+.management-shell-bar {
+  background: hsl(var(--management-shell));
+  color: hsl(var(--management-shell-foreground));
+  border-bottom: 1px solid hsl(var(--management-shell-muted) / 0.25);
 }
-.management-sidebar > div { border-color: hsl(var(--management-nav-border)); }
-.management-sidebar nav button {
-  color: hsl(var(--management-nav-foreground));
-  font-weight: 500;
-  background: transparent;
-}
-.management-sidebar nav button:hover, .management-sidebar a:hover {
-  background: hsl(var(--management-nav-border));
-  color: hsl(var(--primary-foreground));
-}
-.management-sidebar nav button[aria-current="page"] {
-  background: hsl(var(--management-nav-active));
-  color: hsl(var(--primary-foreground));
-  box-shadow: inset 3px 0 hsl(var(--primary));
-}
+.management-product { color: hsl(var(--management-shell-foreground)); }
+.management-product-subtitle { color: hsl(var(--management-shell-muted)); font-size: 11px; line-height: 1.2; margin-top: 2px; }
+.management-shell-button { color: hsl(var(--management-shell-foreground)); }
+.management-shell-button:hover { background: hsl(var(--management-shell-foreground) / 0.1); color: hsl(var(--management-shell-foreground)); }
+.management-shell-badge { border-color: hsl(var(--management-shell-muted) / 0.45); color: hsl(var(--management-shell-foreground)); background: hsl(var(--management-shell-foreground) / 0.06); }
 .management-brand-mark, .management-editor-icon {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  border-radius: 6px;
+  width: 34px;
+  height: 34px;
+  border-radius: 2px;
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
 }
-.management-editor-icon { width: 48px; height: 48px; background: hsl(var(--secondary)); color: hsl(var(--primary)); }
-.management-theme button { border-radius: 6px; }
-.management-theme input, .management-theme select, .management-theme textarea {
+.management-editor-icon { width: 40px; height: 40px; background: hsl(var(--secondary)); color: hsl(var(--primary)); }
+.management-sidebar {
+  background: hsl(var(--management-nav));
+  color: hsl(var(--management-nav-foreground));
+  border-color: hsl(var(--management-nav-border));
+}
+.management-nav-group { padding: 0 8px 10px; }
+.management-nav-group + .management-nav-group { border-top: 1px solid hsl(var(--management-nav-border)); padding-top: 10px; }
+.management-nav-label { padding: 7px 10px 6px; color: hsl(var(--muted-foreground)); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.management-sidebar .management-nav-item {
+  height: 34px;
+  padding: 7px 10px;
+  color: hsl(var(--management-nav-foreground));
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+}
+.management-sidebar .management-nav-item:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+.management-sidebar .management-nav-item[aria-current="page"] {
+  background: hsl(var(--management-nav-active));
+  color: hsl(var(--primary));
+  box-shadow: inset 3px 0 hsl(var(--primary));
+  font-weight: 650;
+}
+.management-sidebar-footer { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 10px 18px; border-top: 1px solid hsl(var(--management-nav-border)); color: hsl(var(--muted-foreground)); font-size: 11px; }
+.management-environment-dot { width: 7px; height: 7px; border-radius: 50%; background: hsl(var(--primary)); }
+.management-mobile-nav { scrollbar-width: thin; }
+.management-page-header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid hsl(var(--border)); }
+.management-page-kicker { margin-bottom: 6px; color: hsl(var(--muted-foreground)); font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+.management-page-kicker span { margin: 0 5px; color: hsl(var(--border)); }
+.management-page-header h1 { color: hsl(var(--foreground)); font-size: 24px; font-weight: 650; line-height: 1.25; }
+.management-page-description { max-width: 760px; margin-top: 5px; color: hsl(var(--muted-foreground)); font-size: 12px; line-height: 1.5; }
+.management-page-actions { display: flex; align-items: center; gap: 8px; }
+.management-theme button { border-radius: 2px; box-shadow: none; font-weight: 600; }
+.management-theme button.h-12 { height: 36px; padding: 8px 14px; font-size: 12px; }
+.management-theme button.h-10.w-10 { width: 36px; height: 36px; padding: 0; }
+.management-theme button.active { transform: none; }
+.management-theme .rounded-full { border-radius: 2px; }
+.management-theme input:not([type="checkbox"]):not([type="radio"]),
+.management-theme select,
+.management-theme textarea,
+.management-native-select {
+  min-height: 36px;
   background: hsl(var(--card));
   border-color: hsl(var(--input));
-  border-radius: 5px;
-  font-size: 14px;
+  border-radius: 2px;
+  font-size: 12px;
+  box-shadow: none;
 }
-.management-theme label { font-size: 12px; font-weight: 600; color: hsl(var(--muted-foreground)); }
-.management-toolbar {
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  padding: 20px;
-  border-radius: 6px 6px 0 0;
-}
-.management-toolbar + .management-table { border-top: 0; border-radius: 0 0 6px 6px; }
-.management-filter-label { display: block; margin-bottom: 7px; }
-.management-table thead { background: hsl(var(--muted)); }
-.management-table th { height: 44px; font-size: 11px; font-weight: 600; white-space: nowrap; }
-.management-table td { padding: 16px; font-size: 13px; }
-.management-table tbody tr { transition: background 120ms ease; }
-.management-table tbody tr:hover { background: hsl(var(--secondary) / 0.4); }
-.management-table-footer { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid hsl(var(--border)); color: hsl(var(--muted-foreground)); font-size: 11px; }
-.management-rego { display: inline-block; border: 1px solid hsl(var(--border)); border-radius: 4px; padding: 4px 8px; background: hsl(var(--muted)); font-family: ui-monospace, monospace; font-weight: 600; white-space: nowrap; }
-.management-status-active { background: hsl(var(--secondary)); color: hsl(var(--primary)); border-color: hsl(var(--primary) / 0.2); }
-.management-metrics button { border-radius: 0; }
-.management-theme main > div > section h2 { font-size: 18px; font-weight: 600; }
-.management-editor-header { padding: 26px 32px; background: hsl(var(--muted) / 0.6); border-bottom: 1px solid hsl(var(--border)); }
+.management-native-select { height: 36px; padding: 0 28px 0 10px; border: 1px solid hsl(var(--input)); }
+.management-theme input:focus, .management-theme select:focus, .management-theme textarea:focus { border-color: hsl(var(--primary)); }
+.management-theme label { color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 600; }
+.management-theme [role="tablist"] { border-radius: 0; background: hsl(var(--card)); }
+.management-theme [role="tab"] { border-radius: 0; box-shadow: none; font-size: 12px; }
+.management-theme [role="tab"][data-state="active"] { background: hsl(var(--card)); color: hsl(var(--primary)); box-shadow: inset 0 -2px hsl(var(--primary)); }
+.management-theme button[role="combobox"] { height: 36px; font-size: 12px; }
+.management-theme [role="tabpanel"] h3 { color: hsl(var(--foreground)); font-size: 12px; font-weight: 700; letter-spacing: 0.035em; text-transform: uppercase; }
+.management-commandbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 10px 12px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); }
+.management-commandbar-label { color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; }
+.management-toolbar { padding: 12px; border: 1px solid hsl(var(--border)); border-radius: 2px 2px 0 0; background: hsl(var(--card)); }
+.management-toolbar + .management-table { border-top: 0; border-radius: 0 0 2px 2px; }
+.management-filter-label { display: block; margin-bottom: 5px; color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 600; }
+.management-record-count { align-self: flex-end; margin-left: auto; padding-bottom: 9px; color: hsl(var(--muted-foreground)); font-size: 11px; }
+.management-table-frame { border: 1px solid hsl(var(--border)); border-radius: 2px; }
+.management-table thead { background: hsl(var(--management-grid-header)); }
+.management-table thead tr { border-bottom: 1px solid hsl(var(--border)); }
+.management-table th { height: 34px; padding: 7px 12px; color: hsl(var(--management-grid-header-foreground)); font-size: 10px; font-weight: 700; letter-spacing: 0.025em; text-transform: uppercase; white-space: nowrap; }
+.management-table td { padding: 9px 12px; border-right: 1px solid hsl(var(--border) / 0.55); font-size: 12px; }
+.management-table td:last-child, .management-table th:last-child { border-right: 0; }
+.management-table tbody tr { border-color: hsl(var(--border)); transition: background 100ms ease; }
+.management-table tbody tr:hover { background: hsl(var(--secondary) / 0.48); }
+.management-table-footer { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-top: 1px solid hsl(var(--border)); background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font-size: 10px; }
+.management-rego { display: inline-block; padding: 3px 6px; border: 1px solid hsl(var(--border)); border-radius: 2px; background: hsl(var(--card)); color: hsl(var(--foreground)); font-family: "Consolas", ui-monospace, monospace; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.management-code { display: inline-block; padding: 2px 5px; border: 1px solid hsl(var(--border)); border-radius: 2px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font-family: "Consolas", ui-monospace, monospace; font-size: 10px; white-space: nowrap; }
+.management-status-active { background: hsl(var(--secondary)); color: hsl(var(--primary)); border-color: hsl(var(--primary) / 0.3); }
+.management-metrics { gap: 10px; }
+.management-metric { display: flex; height: auto; min-height: 112px; flex-direction: column; align-items: flex-start; gap: 5px; padding: 14px 16px; border: 1px solid hsl(var(--border)); border-top: 3px solid hsl(var(--primary)); background: hsl(var(--card)); text-align: left; }
+.management-metric:hover { border-color: hsl(var(--primary) / 0.55); background: hsl(var(--card)); }
+.management-metric-label { color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 650; }
+.management-metric-value { color: hsl(var(--foreground)); font-size: 26px; font-weight: 650; line-height: 1.2; }
+.management-metric-note { color: hsl(var(--muted-foreground)); font-size: 10px; font-weight: 400; }
+.management-panel { overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: 2px; background: hsl(var(--card)); }
+.management-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 10px 14px; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--card)); }
+.management-panel-header h2 { color: hsl(var(--foreground)); font-size: 13px; font-weight: 650; }
+.management-panel-header p { margin-top: 3px; color: hsl(var(--muted-foreground)); font-size: 11px; line-height: 1.4; }
+.management-panel > .management-table-frame { border: 0; border-radius: 0; }
+.management-panel-note { padding: 9px 14px; border-top: 1px solid hsl(var(--border)); color: hsl(var(--muted-foreground)); font-size: 11px; }
+.management-location-card { display: flex; height: auto; min-height: 72px; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-right: 1px solid hsl(var(--border)); border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--card)); }
+.management-location-card:hover { background: hsl(var(--secondary) / 0.45); }
+.management-location-count { color: hsl(var(--primary)); font-size: 20px; font-weight: 650; }
+.management-alert { padding: 14px; border: 1px solid hsl(var(--destructive)); border-radius: 2px; background: hsl(var(--card)); }
+.management-editor-header { padding: 16px 24px; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--card)); }
+.management-editor-header h2 { font-size: 16px; font-weight: 650; }
 .fleet-editor { box-shadow: var(--management-shadow); }
-.management-editor-tabs button { height: 56px; border-radius: 0; padding: 0 18px; background: transparent; box-shadow: none; border-bottom: 2px solid transparent; color: hsl(var(--muted-foreground)); }
-.management-editor-tabs button[data-state="active"] { border-bottom-color: hsl(var(--primary)); color: hsl(var(--primary)); background: transparent; box-shadow: none; }
-.management-form-section { padding: 26px 0; border-bottom: 1px solid hsl(var(--border)); }
+.management-editor-tabs button { height: 42px; padding: 0 16px; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; box-shadow: none; color: hsl(var(--muted-foreground)); }
+.management-editor-tabs button[data-state="active"] { border-bottom-color: hsl(var(--primary)); background: hsl(var(--secondary) / 0.45); color: hsl(var(--primary)); box-shadow: none; }
+.management-form-section { padding: 20px 0; border-bottom: 1px solid hsl(var(--border)); }
 .management-form-section:last-child { border-bottom: 0; }
-.management-section-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; color: hsl(var(--primary)); }
-.management-section-heading h3 { font-size: 14px; font-weight: 600; color: hsl(var(--foreground)); }
-.management-item-editor { padding: 28px; }
-.management-item-editor > div:first-child { border-bottom: 1px solid hsl(var(--border)); padding-bottom: 18px; }
-.management-item-editor label { display: block; margin-bottom: 7px; }
-.management-theme main .rounded-lg.border.bg-card { border-radius: 6px; box-shadow: none; }
+.management-section-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; color: hsl(var(--primary)); }
+.management-section-heading h3 { color: hsl(var(--foreground)); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.035em; }
+.management-item-editor { padding: 22px; }
+.management-item-editor > div:first-child { padding-bottom: 16px; border-bottom: 1px solid hsl(var(--border)); }
+.management-item-editor label { display: block; margin-bottom: 5px; }
+.management-theme main .rounded-lg.border.bg-card { border-radius: 2px; box-shadow: none; }
+.management-theme .rounded-md, .management-theme .rounded-lg { border-radius: 2px; }
+.management-workspace-tabs { overflow: hidden; border-color: hsl(var(--border)); }
+.management-workspace-tabs [role="tab"] + [role="tab"] { border-left: 1px solid hsl(var(--border)); }
+.management-sheet-header { background: hsl(var(--management-sheet-group)); color: hsl(var(--management-status-foreground)); }
+.management-sheet-header-cell { border-left: 1px solid hsl(var(--management-status-foreground) / 0.25); }
+.management-sheet-weekend-header { background: hsl(var(--management-sheet-weekend-header)); }
+.management-sheet-vehicle { background: hsl(var(--management-sheet-vehicle)); color: hsl(var(--foreground)); }
+.management-sheet-day { border-left: 1px solid hsl(var(--border) / 0.7); }
+.management-sheet-weekend { background: hsl(var(--management-weekend)); }
+.management-sheet-target { background: hsl(var(--management-target)); }
+.management-sheet-today { background: hsl(var(--management-today)); }
 @media (max-width: 640px) {
-  .management-editor-header { padding: 22px 24px; }
-  .management-editor-header h2 { font-size: 20px; }
+  .management-page-header h1 { font-size: 21px; }
+  .management-page-description { font-size: 11px; }
+  .management-editor-header { padding: 16px 18px; }
   .management-editor-icon { display: none; }
-  .management-editor-tabs button { padding: 0 10px; flex: 1; }
-  .management-table-footer span { display: none; }
-  .management-toolbar { padding: 16px; }
+  .management-editor-tabs button { flex: 1; padding: 0 9px; }
+  .management-table-footer span:last-child { display: none; }
+  .management-toolbar { padding: 10px; }
+  .management-record-count { width: 100%; padding-bottom: 0; }
+  .management-metrics { grid-template-columns: 1fr 1fr; }
+  .management-metric { min-height: 104px; padding: 12px; }
+  .management-panel-header { align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .management-theme * { transition: none !important; }
