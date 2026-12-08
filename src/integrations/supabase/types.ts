@@ -2647,6 +2647,14 @@ export type Database = {
           suburb: string
         }[]
       }
+      booking_format_reservation_number: {
+        Args: { _number: number; _prefix: string }
+        Returns: string
+      }
+      booking_next_reservation_number: {
+        Args: { _location: string }
+        Returns: string
+      }
       booking_reservation_save: {
         Args: { _data: Json; _id: string }
         Returns: string

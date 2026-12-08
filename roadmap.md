@@ -2,7 +2,7 @@
 
 ## Reservation numbering and window layout — 8 December 2026
 - [x] Compact menu-free booking window with visible driver fields and a separate saved-record internal reference
-- [ ] Confirm whether location prefixes stay alphabetical or must become numeric before changing saved number generation; existing sequence already exceeds five digits, so it must not be truncated or reused
+- [x] Confirmed PREFIX-04000 format; new server-controlled series begins at 4000, keeps exactly five digits and skips existing matching numbers without renumbering any saved booking; UUID remains the unique internal reference
 - [x] Synthetic staff window checks at 1864×901, 1148×720, 1024×650 and 390×844 show all driver fields above the footer without page or form scrolling; 17 reservation tests pass and build OK
 - [ ] Real staff verification — blocked: external Supabase cannot mint an authorised session
 
