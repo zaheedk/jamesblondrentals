@@ -158,12 +158,22 @@ export function calculateDraftPrice(records: SetupConfigRecord[], context: Draft
   const mileageTotal = mileage ? cents(number(data(mileage).daily_rate) * days) : 0;
   const feeOptions = eligibleFees(records, context);
   const selected = new Map(selection.extra_fees.map(fee => [fee.id, fee.quantity]));
-  const fees = feeOptions.filter(fee => selected.has(fee.id) || fee.data.mandatory === true).map(fee => {
-    const d = data(fee); const quantity = selected.get(fee.id) || 1; const rate = number(d.rate);
-    let total = d.fee_type === 'Daily' ? rate * days * quantity : d.fee_type === 'Percentage' ? (rentalTotal - discountTotal) * rate / 100 * quantity : rate * quantity;
-    if (d.max_price != null && number(d.max_price) > 0) total = Math.sign(total) * Math.min(Math.abs(total), number(d.max_price));
-    return { id: fee.id, name: fee.name, quantity, rate, total: cents(total), type: text(d.fee_type), mandatory: d.mandatory === true };
-  });
+  const fees = feeOptions.filter(fee => selected.has(fee.id) || fee.data.mandatory === true).map(fee => feeLine(fee, selected.get(fee.id) || 1, days, rentalTotal - discountTotal));
   const extrasTotal = cents(fees.reduce((sum, fee) => sum + fee.total, 0) + insuranceTotal + mileageTotal);
   return { days, rental, rentalError: found.error, discounts, discount, discountTotal, insuranceOptions, insurance, insuranceTotal, mileageOptions, mileage, mileageTotal, feeOptions, fees, extrasTotal, grandTotal: rental ? cents(rentalTotal - discountTotal + extrasTotal) : null };
+}
+
+function feeLine(fee: SetupConfigRecord, quantity: number, days: number, base: number) {
+  const d = data(fee); const rate = number(d.rate);
+  let total = d.fee_type === 'Daily' ? rate * days * quantity : d.fee_type === 'Percentage' ? base * rate / 100 * quantity : rate * quantity;
+  if (d.max_price != null && number(d.max_price) > 0) total = Math.sign(total) * Math.min(Math.abs(total), number(d.max_price));
+  return { id: fee.id, name: fee.name, quantity, rate, total: cents(total), type: text(d.fee_type), mandatory: d.mandatory === true };
+}
+
+/** Optional extra fees staff can add to a booking whose RCM charges are kept exactly; mandatory fees are already in the saved RCM charges. */
+export function addedExtraFees(records: SetupConfigRecord[], context: DraftPriceContext, selection: PricingSelection, days: number, rentalTotal: number) {
+  const options = eligibleFees(records, context).filter(fee => fee.data.mandatory !== true);
+  const selected = new Map(selection.extra_fees.map(fee => [fee.id, fee.quantity]));
+  const lines = options.filter(fee => selected.has(fee.id)).map(fee => feeLine(fee, selected.get(fee.id) || 1, days, rentalTotal));
+  return { options, lines, total: cents(lines.reduce((sum, line) => sum + line.total, 0)) };
 }

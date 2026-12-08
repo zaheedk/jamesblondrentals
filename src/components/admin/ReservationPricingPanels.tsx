@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SelectControl } from './ReservationFormFields';
-import { actualBalance, actualFeeLines, actualPayments, calculateDraftPrice, isInsuranceLine, isMileageLine, nzd, type DraftPriceContext, type RcmFinancial } from '@/lib/reservation-pricing';
+import { addedExtraFees, actualBalance, actualFeeLines, actualPayments, calculateDraftPrice, isInsuranceLine, isMileageLine, nzd, type DraftPriceContext, type RcmFinancial } from '@/lib/reservation-pricing';
 import type { ReservationFormData, DeskCategory, DeskLocation } from '@/lib/reservation-desk';
 import type { SetupConfigRecord } from '@/lib/booking-system-setup';
 
@@ -40,7 +40,8 @@ function useContext(props: CommonProps, categoryTypes: { category_id: string; ty
   } satisfies DraftPriceContext;
 }
 
-function ActualFees({ financial }: { financial: RcmFinancial }) {
+function ActualFees(props: CommonProps & { financial: RcmFinancial }) {
+  const { financial } = props;
   const fees = actualFeeLines(financial.extra_fees);
   const insurance = fees.filter(isInsuranceLine);
   const mileage = fees.filter(isMileageLine);
@@ -54,7 +55,31 @@ function ActualFees({ financial }: { financial: RcmFinancial }) {
       <div className="reservation-fee-table"><div><strong>Name</strong><strong>Select</strong><strong>Qty</strong><strong>Total</strong></div>{fees.map((fee, index) => <div key={`${fee.name}-${index}`}><span>{fee.name}</span><span><input type="checkbox" checked disabled aria-label={`${fee.name} selected`} /></span><span>1</span><span>{nzd(fee.amount)}</span></div>)}{!fees.length && <p>No extra fee lines were supplied for this booking.</p>}</div>
       <p className="reservation-price-source">Exact charges from {financial.source_file}. Saved RCM charges are not recalculated.</p>
     </section>
+    <AddExtraFees {...props} />
   </>;
+}
+
+function AddExtraFees(props: CommonProps & { financial: RcmFinancial }) {
+  const query = useSetup(true);
+  const context = useContext(props, query.data?.categoryTypes || []);
+  const selection = props.formData.pricing_selection;
+  const added = useMemo(() => query.data ? addedExtraFees(query.data.records, context, selection, props.financial.days || 1, Number(props.financial.total_rates || 0)) : null, [query.data, context.pickupLocationId, context.categoryId, context.categoryTypeId, selection, props.financial]);
+  if (query.isLoading) return <div className="p-4"><Loader2 className="h-5 w-5 animate-spin" /></div>;
+  if (query.error || !added) return <p role="alert" className="text-destructive p-5">The extra fee list could not be loaded. {query.error?.message}</p>;
+  const quantities = new Map(selection.extra_fees.map(fee => [fee.id, fee.quantity]));
+  const setFee = (id: string, on: boolean, quantity = 1) => {
+    const next = new Map(quantities);
+    if (on) next.set(id, Math.max(1, Math.min(99, quantity))); else next.delete(id);
+    props.onChange({ ...props.formData, pricing_selection: { ...selection, extra_fees: Array.from(next, ([id, quantity]) => ({ id, quantity })) } });
+  };
+  return <section className="reservation-form-section"><h3>Add Extra Fees:</h3>
+    <div className="reservation-fee-table"><div><strong>Name</strong><strong>Select</strong><strong>Qty</strong><strong>Total</strong></div>{added.options.map(fee => {
+      const on = quantities.has(fee.id);
+      const line = added.lines.find(item => item.id === fee.id);
+      return <div key={fee.id}><span>{fee.name}<small>{String(fee.data.fee_type)} · {nzd(Number(fee.data.rate || 0))}{fee.data.bond ? ' · Bond' : ''}</small></span><span><input type="checkbox" aria-label={`Select ${fee.name}`} checked={on} disabled={props.readOnly} onChange={event => setFee(fee.id, event.target.checked)} /></span><span>{on && !props.readOnly ? <Input aria-label={`${fee.name} quantity`} type="number" min={1} max={99} value={quantities.get(fee.id) || 1} onChange={event => setFee(fee.id, true, Number(event.target.value))} /> : 1}</span><span>{nzd(line?.total)}</span></div>;
+    })}{!added.options.length && <p>No supplied extra fees match this booking's location and vehicle.</p>}</div>
+    <p className="reservation-price-source">Added fees: {nzd(added.total)} · estimate on top of the saved RCM total ({nzd(Number(props.financial.booking_total || 0) + added.total)}). Saved with this booking; no RCM charge or payment is made.</p>
+  </section>;
 }
 
 function DraftFees(props: CommonProps) {
@@ -93,7 +118,7 @@ function DraftFees(props: CommonProps) {
 }
 
 export function BookingFeesPanel(props: CommonProps) {
-  return props.financial ? <ActualFees financial={props.financial} /> : <DraftFees {...props} />;
+  return props.financial ? <ActualFees {...props} financial={props.financial} /> : <DraftFees {...props} />;
 }
 
 export function BookingInsurancePanel(props: CommonProps) {
