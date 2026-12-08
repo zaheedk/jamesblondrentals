@@ -11,7 +11,7 @@ export function filterRateDiscounts(records: SetupConfigRecord[], location: stri
   && [r.name, ...Object.values(r.data)].join(' ').toLowerCase().includes(query));
 }
 export const discountColumns = [
- ['source_row','#'],['pickup_location','Pickup location'],['dropoff_location','Dropoff location'],['name','Discount name'],['rate','Rate'],['category_name','Category'],['web_discount','Web rate discount'],['min_days','Apply over or at'],['max_days','Apply under or at'],['booking_from','Booking date'],['pickup_from','Pickup & dropoff date'],['campaign_code','Campaign code'],
+ ['min_hours','Minimum hours'],['hire_weekdays','Hire weekdays'],['discount_basis','Discount applies to'],['source_row','#'],['pickup_location','Pickup location'],['dropoff_location','Dropoff location'],['name','Discount name'],['rate','Rate'],['category_name','Category'],['web_discount','Web rate discount'],['min_days','Apply over or at'],['max_days','Apply under or at'],['booking_from','Booking date'],['pickup_from','Pickup & dropoff date'],['campaign_code','Campaign code'],
 ] as const;
 export function discountCell(r: SetupConfigRecord, key: string): string {
  const d = r.data;

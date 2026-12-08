@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import supplied from './fixtures/rcm-rate-discounts.json';
 import { validateConfig, configDefaults, type SetupConfigRecord } from '../src/lib/booking-system-setup';
 import { filterRateDiscounts, discountCsv } from '../src/lib/rate-discount-setup';
-const records: SetupConfigRecord[] = supplied.map(({row,name,...data})=>({id:String(row),kind:'rate_discount',name,code:'',rcm_id:null,active:true,revision:1,notes:'',data}));
+const records: SetupConfigRecord[] = supplied.map(({row,name,...data})=>({id:String(row),kind:'rate_discount',name,code:'',rcm_id:null,active:true,revision:1,notes:'',data:{...data,...(data.campaign_code==='earlyweekcommercial50'?{min_hours:4,hire_weekdays:'Monday to Thursday',discount_basis:'Hire rates only'}:{})}}));
 const payload=(data:Record<string,unknown>)=>({name:'Test discount',code:'',rcm_id:null,active:true,notes:'',data:{...configDefaults('rate_discount'),category_name:'High Roof Van',rate:25,...data}});
 test('all 751 supplied source rows validate without merging duplicates',()=>{
  expect(records).toHaveLength(751);
@@ -40,4 +40,25 @@ test('discount date ranges must be complete and chronological',()=>{
 test('CSV exports protect spreadsheet formulas in user-entered campaign codes',()=>{
  const csv=discountCsv([{...records[0],data:{...records[0].data,campaign_code:'=1+1'}}]);
  expect(csv).toContain("'=1+1");
+});
+const earlyWeek = () => ({...records[722],data:{...records[722].data}});
+test('EarlyWeek50 preserves the owner-confirmed 50 percent hire-rate discount',()=>{
+ expect(()=>validateConfig('rate_discount',earlyWeek())).not.toThrow();
+ const r=earlyWeek();r.data.rate=25;
+ expect(()=>validateConfig('rate_discount',r)).toThrow('50%');
+});
+test('EarlyWeek50 requires exactly the four-hour minimum, never three hours',()=>{
+ const r=earlyWeek();expect(r.data.min_hours).toBe(4);
+ r.data.min_hours=3;
+ expect(()=>validateConfig('rate_discount',r)).toThrow('4 hours');
+});
+test('EarlyWeek50 retains Monday through Thursday, excluding Friday',()=>{
+ const r=earlyWeek();expect(r.data.hire_weekdays).toBe('Monday to Thursday');
+ r.data.hire_weekdays='Monday to Friday';
+ expect(()=>validateConfig('rate_discount',r)).toThrow();
+});
+test('EarlyWeek50 is restricted to hire rates, not the booking total or extras',()=>{
+ const r=earlyWeek();expect(r.data.discount_basis).toBe('Hire rates only');
+ r.data.discount_basis='Booking total';
+ expect(()=>validateConfig('rate_discount',r)).toThrow();
 });
