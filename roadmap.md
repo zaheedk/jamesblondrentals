@@ -1,5 +1,10 @@
 # Roadmap
 
+## Daily activity — 8 December 2026
+- [x] Link dashboard pickup/drop-off labels to filtered daily activity lists with booking-window links and completed/remaining status bars; live booking operations unchanged
+- [x] 18 focused tests passed; synthetic desktop/phone checks passed for both labels, completed/remaining counts, filters and booking-window links; build OK
+- [ ] Verify Daily Activity using a real staff session — blocked: user-managed Supabase cannot mint a test session; RCM copies show saved/imported statuses, not live RCM updates
+
 ## Fleet details and RCM booking import — 8 December 2026
 - [x] Populate 186 vehicle detail records and years from Report_Fleet_List_3.xlsx, excluding East Auckland
 - [x] Import 249 missing RCM bookings (156 reservations, 18 hired, 75 returned) with original numbers, read-only locally; PZZ969 added from booking #34694

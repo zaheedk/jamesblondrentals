@@ -4,7 +4,8 @@ import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAx
 import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Car, CheckSquare, ChevronRight, CircleDollarSign, ClipboardCheck, Clock3, FileText, Gauge, ListChecks, MapPin, MessageSquare, Plus, Search, ShieldCheck, UserRound, Wrench } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { nzTodayKey } from '@/lib/nz-date-time';
-import { activityByHour, complianceExpiries, dailyActivity, fleetUtilisation, forwardBookings, maintenanceDue, type OverviewReservation } from '@/lib/booking-management-overview';
+import { activityByHour, activityProgress, complianceExpiries, dailyActivity, fleetUtilisation, forwardBookings, maintenanceDue, type OverviewReservation } from '@/lib/booking-management-overview';
+import ActivityProgress from './ActivityProgress';
 import { DESK_SYNC_KEY, deskDate, deskFormUrl, type DeskLocation } from '@/lib/reservation-desk';
 import { dueLabels, dueState, kmState } from '@/lib/fleet-management';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ type Props = {
   branches: DeskLocation[];
   onNavigate: (view: string) => void;
   onDesk: (view: string) => void;
+  onActivity: (kind: 'pickups' | 'dropoffs', location: string, date: string) => void;
   onAddVehicle: () => void;
 };
 
@@ -51,20 +53,22 @@ function ActivityChart({ rows, kind }: { rows: OverviewReservation[]; kind: 'pic
   </div>;
 }
 
-function ActivitySection({ title, rows, kind, onOpen }: { title: string; rows: OverviewReservation[]; kind: 'pickups' | 'dropoffs'; onOpen: () => void }) {
-  const next = rows[0];
+function ActivitySection({ title, rows, kind, onOpen, date }: { title: string; rows: OverviewReservation[]; kind: 'pickups' | 'dropoffs'; onOpen: () => void; date: string }) {
+  const remaining = activityProgress(rows, kind, date).remaining;
+  const next = remaining[0];
   return <div className="management-activity-section">
-    <div className="management-activity-heading"><div><h3>{title}</h3><p>{rows.length} {rows.length === 1 ? 'booking' : 'bookings'} remaining</p></div><Badge variant={rows.length ? 'secondary' : 'outline'}>{rows.length}</Badge></div>
-    <ActivityChart rows={rows} kind={kind} />
-    <button type="button" className="management-next-activity" onClick={onOpen}>
+    <div className="management-activity-heading"><Button variant="link" className="h-auto p-0 text-sm font-semibold" onClick={onOpen}>{title}</Button><Badge variant={remaining.length ? 'secondary' : 'outline'}>{remaining.length}</Badge></div>
+    <ActivityProgress rows={rows} kind={kind} from={date} />
+    <ActivityChart rows={remaining} kind={kind} />
+    <Button variant="ghost" className="management-next-activity" onClick={onOpen}>
       <Clock3 className="h-3.5 w-3.5" />
       <span>{next ? `Next: ${deskDate(kind === 'pickups' ? next.pickup_at : next.return_at)} · ${next.customer_first_name} ${next.customer_last_name}` : `No ${kind} remaining today`}</span>
       <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0" />
-    </button>
+    </Button>
   </div>;
 }
 
-export default function BookingManagementOverview({ userId, displayName, vehicles, branches, onNavigate, onDesk, onAddVehicle }: Props) {
+export default function BookingManagementOverview({ userId, displayName, vehicles, branches, onNavigate, onDesk, onActivity, onAddVehicle }: Props) {
   const client = useQueryClient();
   const today = nzTodayKey();
   const [activityLocation, setActivityLocation] = useState('');
@@ -159,8 +163,8 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
     <div className="management-dashboard-column">
       <Panel title="Daily activity" icon={Gauge} action={<Badge variant="secondary">{today}</Badge>}>
         <LocationFilter value={activityLocation} onChange={setActivityLocation} branches={branches} label="Daily activity location" />
-        <ActivitySection title="Pickups" rows={activity.pickups} kind="pickups" onOpen={() => onDesk('enquiry')} />
-        <ActivitySection title="Drop-offs" rows={activity.dropoffs} kind="dropoffs" onOpen={() => onDesk('enquiry')} />
+        <ActivitySection title="Pickups to go" rows={activityProgress(rows, 'pickups', today, today, activityLocation).rows} kind="pickups" date={today} onOpen={() => onActivity('pickups', activityLocation, today)} />
+        <ActivitySection title="Drop-offs to go" rows={activityProgress(rows, 'dropoffs', today, today, activityLocation).rows} kind="dropoffs" date={today} onOpen={() => onActivity('dropoffs', activityLocation, today)} />
       </Panel>
       <Panel title="Maintenance due" icon={Wrench} action={<Badge variant="outline">{service.length}</Badge>}>
         <LocationFilter value={maintenanceLocation} onChange={setMaintenanceLocation} branches={branches} label="Maintenance location" />

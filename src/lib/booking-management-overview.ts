@@ -5,6 +5,17 @@ import type { FleetVehicle } from '@/components/admin/FleetVehicleEditor';
 export type OverviewReservation = Pick<DeskReservation, 'id' | 'reservation_no' | 'customer_first_name' | 'customer_last_name' | 'status' | 'pickup_at' | 'return_at' | 'pickup_location_id' | 'return_location_id' | 'vehicle_id'>;
 export type ActivityKind = 'pickups' | 'dropoffs';
 
+// Completion reflects saved booking status, not an assumed elapsed pickup time.
+export function activityProgress<T extends OverviewReservation>(rows: T[], kind: ActivityKind, from: string, to = from, location = '') {
+  const eligible = rows.filter(row => {
+    const day = localTime(kind === 'pickups' ? row.pickup_at : row.return_at).slice(0, 10);
+    return ['reservation', 'on_hire', 'returned'].includes(row.status) && day >= from && day <= to && (!location || (kind === 'pickups' ? row.pickup_location_id : row.return_location_id) === location);
+  }).sort((a, b) => Date.parse(kind === 'pickups' ? a.pickup_at : a.return_at) - Date.parse(kind === 'pickups' ? b.pickup_at : b.return_at));
+  const completed = eligible.filter(row => kind === 'pickups' ? ['on_hire', 'returned'].includes(row.status) : row.status === 'returned');
+  const remaining = eligible.filter(row => !completed.some(done => done.id === row.id));
+  return { rows: eligible, completed, remaining, total: eligible.length, percent: eligible.length ? completed.length / eligible.length * 100 : 0 };
+}
+
 export function dailyActivity(rows: OverviewReservation[], today: string, location = '') {
   const onDay = (value: string) => localTime(value).slice(0, 10) === today;
   const pickups = rows.filter(r => r.status === 'reservation' && onDay(r.pickup_at) && (!location || r.pickup_location_id === location));

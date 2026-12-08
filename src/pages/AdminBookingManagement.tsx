@@ -12,6 +12,7 @@ import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@
 import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, ArrowLeft, Plus, Pencil, RefreshCw, Search, CalendarDays, Settings2, Building2, ChevronRight } from 'lucide-react';
 import PageSEO from '@/components/PageSEO';
 import BookingManagementOverview from '@/components/admin/BookingManagementOverview';
+import BookingDailyActivity from '@/components/admin/BookingDailyActivity';
 import { FleetVehicleEditor, type FleetVehicle } from '@/components/admin/FleetVehicleEditor';
 import FleetExtraItems from '@/components/admin/FleetExtraItems';
 import BookingSetupDirectory from '@/components/admin/BookingSetupDirectory';
@@ -24,6 +25,7 @@ import type { Tables } from '@/integrations/supabase/types';
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'Fleet position, compliance workload and operational shortcuts.' },
   { id: 'reservations', label: 'Reservations', icon: CalendarDays, description: 'Search reservations, review the fleet sheet and maintain booking records.' },
+  { id: 'daily-activity', label: 'Daily activity', icon: CalendarDays, description: 'Pickup and drop-off lists.' },
   { id: 'vehicles', label: 'Vehicles', icon: Car, description: 'Maintain vehicle identity, specifications, assignment and register status.' },
   { id: 'compliance', label: 'Compliance', icon: ShieldCheck, description: 'Monitor inspection, registration, road user charges and servicing.' },
   { id: 'system-setup', label: 'System setup', icon: Settings2, description: 'Configure pricing structures, payment classifications and reference data.' },
@@ -34,7 +36,7 @@ const sections = [
   { id: 'extras', label: 'Extra items', icon: Package, description: 'Maintain additional items available to the reservation workflow.' },
 ];
 const sectionGroups = [
-  { label: 'Workspace', items: ['overview', 'reservations'] },
+  { label: 'Workspace', items: ['overview', 'reservations', 'daily-activity'] },
   { label: 'Fleet administration', items: ['vehicles', 'compliance'] },
   { label: 'Booking configuration', items: ['system-setup', 'company', 'locations', 'category-types', 'categories', 'extras'] },
 ];
@@ -77,6 +79,7 @@ export default function AdminBookingManagement() {
   const refresh = () => {
     client.invalidateQueries({ queryKey: ['fleet-management', user?.id] });
     client.invalidateQueries({ queryKey: ['booking-management-overview', user?.id] });
+    client.invalidateQueries({ queryKey: ['booking-daily-activity', user?.id] });
   };
   if (loading || isLoading) return <div className="p-8"><Skeleton className="h-72 w-full" /></div>;
   if (!user) return <Navigate to="/login" replace />;
@@ -125,12 +128,14 @@ export default function AdminBookingManagement() {
               branches={branches}
               onNavigate={switchTab}
               onDesk={view => setParams({ view: 'reservations', desk: view })}
+              onActivity={(kind, location, date) => setParams({ view: 'daily-activity', activity: kind, 'activity-location': location, 'activity-date': date })}
               onAddVehicle={() => setEditing(null)}
             />}
             {(tab === 'vehicles' || tab === 'compliance') && <section><div className="management-toolbar flex flex-wrap gap-3"><div className="w-full sm:w-72"><label htmlFor="fleet-search" className="management-filter-label">Search fleet</label><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input id="fleet-search" className="pl-9" aria-label="Search fleet" placeholder="Registration, model or fleet number" value={query} onChange={e => setQuery(e.target.value)} /></div></div><div><label htmlFor="fleet-location-filter" className="management-filter-label">Location</label><select id="fleet-location-filter" aria-label="Filter location" className="management-native-select max-w-full" value={branch} onChange={e => setBranch(e.target.value)}><option value="">All locations</option>{branches.map(b => <option key={b.id} value={b.code}>{b.name}</option>)}</select></div><div><label htmlFor="fleet-status-filter" className="management-filter-label">Register status</label><select id="fleet-status-filter" aria-label="Filter fleet status" className="management-native-select" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div><span className="management-record-count">{filtered.length} vehicles</span></div>{fleetTable(filtered, tab === 'compliance')}</section>}
             {tab === 'company' && <BookingCompanySettings userId={user.id} />}
             {tab === 'system-setup' && <BookingSystemSetup userId={user.id} selected={params.get('setup')} onSelect={key => setParams(key ? { view: 'system-setup', setup: key } : { view: 'system-setup' })} />}
             {tab === 'reservations' && <ReservationDesk userId={user.id} locations={branches} categories={categories} vehicles={vehicles} />}
+            {tab === 'daily-activity' && <BookingDailyActivity userId={user.id} branches={branches} categories={categories} vehicles={vehicles} />}
             {tab === 'locations' && <BookingSetupDirectory kind="location" userId={user.id} onSaved={refresh} />}
             {tab === 'category-types' && <BookingSetupDirectory kind="type" userId={user.id} onSaved={refresh} />}
             {tab === 'categories' && <BookingSetupDirectory kind="category" userId={user.id} onSaved={refresh} />}
