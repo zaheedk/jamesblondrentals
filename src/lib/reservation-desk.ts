@@ -1,6 +1,9 @@
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { z } from 'zod';
 import type { Tables } from '@/integrations/supabase/types';
+import { rememberBookingWindowSize, resolveBookingWindowSize, saveBookingWindowSize } from './booking-window-size';
+
+export { rememberBookingWindowSize };
 
 export type DeskReservation = Tables<'booking_reservations'>;
 export type DeskVehicle = Tables<'vehicles'>;
@@ -26,10 +29,10 @@ export function deskFormUrl(base: string, q: DeskFormQuery) {
   if (q.back) p.set('return', q.back);
   return `${base}?${p.toString()}`;
 }
-export function openDeskFormWindow(base: string, query: DeskFormQuery) {
-  const width = Math.min(1440, window.screen.availWidth);
-  const height = Math.min(1000, window.screen.availHeight);
-  window.open(deskFormUrl(base, query), '_blank', `popup=yes,noopener,resizable=yes,scrollbars=yes,width=${width},height=${height}`);
+export function openDeskFormWindow(base: string, query: DeskFormQuery, userId: string) {
+  const size = resolveBookingWindowSize(userId, window.screen.availWidth, window.screen.availHeight);
+  try { saveBookingWindowSize(userId, size, window.localStorage); } catch { /* storage unavailable */ }
+  window.open(deskFormUrl(base, query), '_blank', `popup=yes,noopener,resizable=yes,scrollbars=yes,width=${size.width},height=${size.height}`);
 }
 export function deskFormPreset(q: URLSearchParams): Partial<DeskReservation> {
   const preset: Partial<DeskReservation> = { status: q.get('kind') === 'quotation' ? 'quotation' : 'reservation' };

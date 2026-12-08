@@ -98,7 +98,7 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
   const registration = useMemo(() => complianceExpiries(vehicles, 'registration_due', today, branchCode(complianceLocation)), [vehicles, today, complianceLocation, branches]);
   const inspection = useMemo(() => complianceExpiries(vehicles, 'inspection_due', today, branchCode(complianceLocation)), [vehicles, today, complianceLocation, branches]);
   const service = useMemo(() => maintenanceDue(vehicles, branchCode(maintenanceLocation)), [vehicles, maintenanceLocation, branches]);
-  const openForm = (kind: 'reservation' | 'quotation') => openDeskFormWindow(window.location.pathname, { form: 'new', kind });
+  const openForm = (kind: 'reservation' | 'quotation') => openDeskFormWindow(window.location.pathname, { form: 'new', kind }, userId);
   const openSheet = () => window.open(`${window.location.pathname}?view=reservations&desk=sheet`, '_blank', 'noopener');
   const quickLinks = [
     { label: 'Quick reservation', icon: Plus, action: () => openForm('reservation') },

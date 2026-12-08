@@ -16,7 +16,7 @@ import ReservationSheet, { SheetLegend, sheetLegend, type LegendKey } from './Re
 import ReservationSearchResults from './ReservationSearchResults';
 import ReservationAllocation from './ReservationAllocation';
 import { hasReservationSearch, matchesReservationSearch, reservationSearchFields, type ReservationSearch } from '@/lib/reservation-search';
-import { deskStatuses, deskDate, localTime, instant, draftVehicles, categoryMatches, DESK_SYNC_KEY, openDeskFormWindow, deskFormPreset, type DeskReservation, type DeskLocation, type DeskCategory, type DeskVehicle } from '@/lib/reservation-desk';
+import { deskStatuses, deskDate, localTime, instant, draftVehicles, categoryMatches, DESK_SYNC_KEY, openDeskFormWindow, deskFormPreset, rememberBookingWindowSize, type DeskReservation, type DeskLocation, type DeskCategory, type DeskVehicle } from '@/lib/reservation-desk';
 import type { Tables } from '@/integrations/supabase/types';
 import { reservationSheetDays, shiftSheetDate, sheetDefaultWindow } from '@/lib/reservation-sheet-dates';
 
@@ -59,6 +59,11 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, [client, userId]);
+  const isFormWindow = !!params.get('desk-form');
+  useEffect(() => {
+    if (!isFormWindow) return;
+    return rememberBookingWindowSize(userId);
+  }, [isFormWindow, userId]);
   const rows = data?.rows || []; const settings = data?.settings || [];
   const zone = (id: string) => settings.find(s => s.location_id === id)?.timezone || 'Pacific/Auckland';
   const searching = view === 'enquiry' && hasReservationSearch(search);
@@ -74,9 +79,9 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
     return (!location || r.pickup_location_id === location) && (!category || r.category_id === category) && (status === 'all' || status === r.status) && date >= start && date <= finish;
   });
   const create = (type: 'reservation' | 'quotation', preset?: Partial<DeskReservation>) => {
-    openDeskFormWindow(window.location.pathname, { form: 'new', kind: type, vehicle: preset?.vehicle_id || undefined, category: preset?.category_id || undefined, location: preset?.pickup_location_id || undefined, pickup: preset?.pickup_at || undefined, back: preset?.return_at || undefined });
+    openDeskFormWindow(window.location.pathname, { form: 'new', kind: type, vehicle: preset?.vehicle_id || undefined, category: preset?.category_id || undefined, location: preset?.pickup_location_id || undefined, pickup: preset?.pickup_at || undefined, back: preset?.return_at || undefined }, userId);
   };
-  const edit = (r: DeskReservation) => { openDeskFormWindow(window.location.pathname, { form: r.id }); };
+  const edit = (r: DeskReservation) => { openDeskFormWindow(window.location.pathname, { form: r.id }, userId); };
   const refresh = () => client.invalidateQueries({ queryKey: ['reservation-desk', userId] });
   const option = (label: string, key: string, value: string, list: { value: string; label: string }[]) => <div className="min-w-0 space-y-2"><Label htmlFor={key}>{label}</Label><Select value={value || 'all'} onValueChange={v => set(key,v === 'all' ? '' : v)}><SelectTrigger id={key} className="min-w-0"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All {label.toLowerCase()}s</SelectItem>{list.map(x => <SelectItem key={x.value} value={x.value}>{x.label}</SelectItem>)}</SelectContent></Select></div>;
   const sheetDays = useMemo(() => reservationSheetDays(start, finish), [start, finish]);

@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@/components/ui/table';
 import { activityProgress, type ActivityKind } from '@/lib/booking-management-overview';
-import { DESK_SYNC_KEY, deskDate, deskFormUrl, type DeskReservation, type DeskLocation, type DeskCategory, type DeskVehicle } from '@/lib/reservation-desk';
+import { DESK_SYNC_KEY, deskDate, openDeskFormWindow, type DeskReservation, type DeskLocation, type DeskCategory, type DeskVehicle } from '@/lib/reservation-desk';
 import { nzTodayKey } from '@/lib/nz-date-time';
 import { shiftSheetDate } from '@/lib/reservation-sheet-dates';
 import ActivityProgress from './ActivityProgress';
@@ -49,7 +49,7 @@ export default function BookingDailyActivity({ userId, branches, vehicles, categ
   const branch = (id: string) => branches.find(item => item.id === id)?.code || '—';
   const vehicle = (id: string | null) => vehicles.find(item => item.id === id);
   const move = (days: number) => { setFrom(shiftSheetDate(from, days)); setTo(shiftSheetDate(to, days)); };
-  const open = (id: string) => window.open(deskFormUrl(window.location.pathname, { form: id }), '_blank', 'noopener');
+  const open = (id: string) => openDeskFormWindow(window.location.pathname, { form: id }, userId);
   const list = (kind: ActivityKind) => {
     const progress = activityProgress(filtered, kind, from, to, location);
     const visible = (status === 'remaining' ? progress.remaining : status === 'completed' ? progress.completed : progress.rows).filter(row => [row.reservation_no, row.customer_first_name, row.customer_last_name, row.customer_phone, row.customer_mobile, row.agent_reference, vehicle(row.vehicle_id)?.rego].join(' ').toLowerCase().includes(search.toLowerCase()));
