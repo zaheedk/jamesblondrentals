@@ -1,5 +1,6 @@
-export const BOOKING_WINDOW_SCALE = 0.6;
-export const BOOKING_WINDOW_SIZE_KEY = 'booking-form-window-size';
+export const DEFAULT_BOOKING_WINDOW_SIZE = { width: 1276, height: 865 } as const;
+// Start a new preference generation so the superseded 60% default cannot override this chosen size.
+export const BOOKING_WINDOW_SIZE_KEY = 'booking-form-window-size-v2';
 
 export type BookingWindowSize = { width: number; height: number };
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
@@ -13,11 +14,11 @@ const validSize = (value: unknown): value is BookingWindowSize => {
     && typeof size.height === 'number' && Number.isFinite(size.height) && size.height > 0;
 };
 
-/** The former full-size popup dimensions, reduced to the requested 60%. */
+/** The owner-selected popup size, reduced only when the current screen is smaller. */
 export function defaultBookingWindowSize(availableWidth: number, availableHeight: number): BookingWindowSize {
   return {
-    width: bounded(Math.min(1440, availableWidth) * BOOKING_WINDOW_SCALE, availableWidth),
-    height: bounded(Math.min(1000, availableHeight) * BOOKING_WINDOW_SCALE, availableHeight),
+    width: bounded(DEFAULT_BOOKING_WINDOW_SIZE.width, availableWidth),
+    height: bounded(DEFAULT_BOOKING_WINDOW_SIZE.height, availableHeight),
   };
 }
 

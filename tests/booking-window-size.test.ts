@@ -12,12 +12,12 @@ function memoryStorage() {
 }
 
 describe('booking form window size', () => {
-  test('new booking windows use 60 percent of the former width and height', () => {
-    expect(defaultBookingWindowSize(1440, 1000)).toEqual({ width: 864, height: 600 });
-    expect(defaultBookingWindowSize(1200, 800)).toEqual({ width: 720, height: 480 });
+  test('new booking windows use the selected 1276 by 865 dimensions', () => {
+    expect(defaultBookingWindowSize(1440, 1000)).toEqual({ width: 1276, height: 865 });
+    expect(defaultBookingWindowSize(1200, 800)).toEqual({ width: 1200, height: 800 });
   });
 
-  test('the popup opener applies the 60 percent dimensions', () => {
+  test('the popup opener applies the selected dimensions', () => {
     const previousWindow = globalThis.window;
     const previousStorage = globalThis.localStorage;
     const storage = memoryStorage();
@@ -34,8 +34,8 @@ describe('booking form window size', () => {
       globalThis.window = previousWindow;
       globalThis.localStorage = previousStorage;
     }
-    expect(features).toContain('width=864');
-    expect(features).toContain('height=600');
+    expect(features).toContain('width=1276');
+    expect(features).toContain('height=865');
     expect(features).toContain('popup=yes');
   });
 
@@ -43,7 +43,7 @@ describe('booking form window size', () => {
     const storage = memoryStorage();
     expect(saveBookingWindowSize('staff-one', { width: 973, height: 642 }, storage)).toBe(true);
     expect(resolveBookingWindowSize('staff-one', 1440, 1000, storage)).toEqual({ width: 973, height: 642 });
-    expect(resolveBookingWindowSize('staff-two', 1440, 1000, storage)).toEqual({ width: 864, height: 600 });
+    expect(resolveBookingWindowSize('staff-two', 1440, 1000, storage)).toEqual({ width: 1276, height: 865 });
   });
 
   test('a saved size is constrained to a smaller current screen', () => {
@@ -54,8 +54,8 @@ describe('booking form window size', () => {
 
   test('invalid or unavailable preferences fall back safely', () => {
     const storage = memoryStorage();
-    storage.setItem('booking-form-window-size:staff-one', '{bad json');
-    expect(resolveBookingWindowSize('staff-one', 1440, 1000, storage)).toEqual({ width: 864, height: 600 });
+    storage.setItem('booking-form-window-size-v2:staff-one', '{bad json');
+    expect(resolveBookingWindowSize('staff-one', 1440, 1000, storage)).toEqual({ width: 1276, height: 865 });
     expect(saveBookingWindowSize('staff-one', { width: -1, height: 600 }, storage)).toBe(false);
   });
 });
