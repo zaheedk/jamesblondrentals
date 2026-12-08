@@ -11,6 +11,9 @@ export type ReservationSearchField = typeof reservationSearchFields[number]['key
 export type ReservationSearch = Partial<Record<ReservationSearchField, string>>;
 export const hasReservationSearch = (search: ReservationSearch) => Object.values(search).some(value => value?.trim());
 const compact = (value: string) => value.replace(/[^a-z0-9]/gi, '').toLowerCase();
+export function reservationNumberDigits(reference: string) {
+  return reference.trim().match(/^(?:[a-z][a-z0-9]*-)?(\d+)$/i)?.[1] || reference;
+}
 
 export function matchesReservationSearch(row: DeskReservation, search: ReservationSearch, vehicles: DeskVehicle[]) {
   if (!hasReservationSearch(search)) return true;
@@ -24,6 +27,10 @@ export function matchesReservationSearch(row: DeskReservation, search: Reservati
   return reservationSearchFields.some(({ key }) => {
     const term = search[key]?.trim();
     if (!term) return false;
+    if (key === 'reference' && /^\d+$/.test(term)) {
+      const digits = reservationNumberDigits(row.reservation_no);
+      if (/^\d+$/.test(digits) && digits.replace(/^0+(?=\d)/, '') === term.replace(/^0+(?=\d)/, '')) return true;
+    }
     const normalise = key === 'mobile' || key === 'rego' ? compact : (text: string) => text.trim().toLowerCase();
     const needle = normalise(term);
     return needle.length > 0 && values[key].some(value => normalise(value || '').includes(needle));

@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Reservation numbering and window layout — 8 December 2026
+- [x] Search prefixed reservations by booking digits alone (04000 or 4000); booking form shows 04000 without altering the stored location-prefixed number
 - [x] Compact menu-free booking window with visible driver fields and a separate saved-record internal reference
 - [x] Confirmed PREFIX-04000 format; new server-controlled series begins at 4000, keeps exactly five digits and skips existing matching numbers without renumbering any saved booking; UUID remains the unique internal reference
 - [x] Synthetic staff window checks at 1864×901, 1148×720, 1024×650 and 390×844 show all driver fields above the footer without page or form scrolling; 17 reservation tests pass and build OK
