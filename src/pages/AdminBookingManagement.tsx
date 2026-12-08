@@ -9,10 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@/components/ui/table';
-import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, ArrowLeft, Plus, Pencil, RefreshCw, Search, CalendarDays, Settings2, Building2, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, ArrowLeft, Plus, Pencil, RefreshCw, Search, CalendarDays, Settings2, Building2, ChevronRight, BarChart3 } from 'lucide-react';
 import PageSEO from '@/components/PageSEO';
 import BookingManagementOverview from '@/components/admin/BookingManagementOverview';
 import BookingDailyActivity from '@/components/admin/BookingDailyActivity';
+import BookingReports from '@/components/admin/BookingReports';
 import { FleetVehicleEditor, type FleetVehicle } from '@/components/admin/FleetVehicleEditor';
 import FleetExtraItems from '@/components/admin/FleetExtraItems';
 import BookingSetupDirectory from '@/components/admin/BookingSetupDirectory';
@@ -26,6 +27,7 @@ const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'Fleet position, compliance workload and operational shortcuts.' },
   { id: 'reservations', label: 'Reservations', icon: CalendarDays, description: 'Search reservations, review the fleet sheet and maintain booking records.' },
   { id: 'daily-activity', label: 'Daily activity', icon: CalendarDays, description: 'Pickup and drop-off lists.' },
+  { id: 'reports', label: 'Reports', icon: BarChart3, description: 'Daily activity, financial, hireage, sales and customer reports.' },
   { id: 'vehicles', label: 'Vehicles', icon: Car, description: 'Maintain vehicle identity, specifications, assignment and register status.' },
   { id: 'compliance', label: 'Compliance', icon: ShieldCheck, description: 'Monitor inspection, registration, road user charges and servicing.' },
   { id: 'system-setup', label: 'System setup', icon: Settings2, description: 'Configure pricing structures, payment classifications and reference data.' },
@@ -36,13 +38,14 @@ const sections = [
   { id: 'extras', label: 'Extra items', icon: Package, description: 'Maintain additional items available to the reservation workflow.' },
 ];
 const sectionGroups = [
-  { label: 'Workspace', items: ['overview', 'reservations', 'daily-activity'] },
+  { label: 'Workspace', items: ['overview', 'reservations', 'daily-activity', 'reports'] },
   { label: 'Fleet administration', items: ['vehicles', 'compliance'] },
   { label: 'Booking configuration', items: ['system-setup', 'company', 'locations', 'category-types', 'categories', 'extras'] },
 ];
 const moduleLinks = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'reservations', label: 'Reservations', icon: CalendarDays },
+  { id: 'reports', label: 'Reports', icon: BarChart3 },
   { id: 'vehicles', label: 'Vehicle maintenance', icon: Car },
   { id: 'compliance', label: 'Compliance', icon: ShieldCheck },
   { id: 'system-setup', label: 'System setup', icon: Settings2 },
@@ -81,6 +84,7 @@ export default function AdminBookingManagement() {
     client.invalidateQueries({ queryKey: ['booking-management-overview', user?.id] });
     client.invalidateQueries({ queryKey: ['booking-daily-activity', user?.id] });
     client.invalidateQueries({ queryKey: ['booking-dashboard-revenue', user?.id] });
+    client.invalidateQueries({ queryKey: ['booking-reports', user?.id] });
   };
   if (loading || isLoading) return <div className="p-8"><Skeleton className="h-72 w-full" /></div>;
   if (!user) return <Navigate to="/login" replace />;
@@ -137,6 +141,7 @@ export default function AdminBookingManagement() {
             {tab === 'system-setup' && <BookingSystemSetup userId={user.id} selected={params.get('setup')} onSelect={key => setParams(key ? { view: 'system-setup', setup: key } : { view: 'system-setup' })} />}
             {tab === 'reservations' && <ReservationDesk userId={user.id} locations={branches} categories={categories} vehicles={vehicles} />}
             {tab === 'daily-activity' && <BookingDailyActivity userId={user.id} branches={branches} categories={categories} vehicles={vehicles} />}
+            {tab === 'reports' && <BookingReports userId={user.id} branches={branches} categories={categories} vehicles={vehicles} />}
             {tab === 'locations' && <BookingSetupDirectory kind="location" userId={user.id} onSaved={refresh} />}
             {tab === 'category-types' && <BookingSetupDirectory kind="type" userId={user.id} onSaved={refresh} />}
             {tab === 'categories' && <BookingSetupDirectory kind="category" userId={user.id} onSaved={refresh} />}

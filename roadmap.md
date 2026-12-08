@@ -1,5 +1,13 @@
 # Roadmap
 
+## Booking reports — 8 December 2026
+- [x] Add all 75 reports in four searchable groups matching the supplied screenshots
+- [x] Implement 16 saved-record table reports with applicable filters, booking-window links, sorting, pagination and safe CSV exports; link existing activity/sheet/revenue reports (19 available entries)
+- [x] Document actual source coverage, RCM reporting/financial overview references and unavailable article text in docs/booking-management/reports.md; no exact RCM formula parity claimed
+- [x] 30 focused/regression tests pass; synthetic desktop/phone catalogue, pending screens, filters, pagination, booking-popup destination, all tables and 75-row exports pass; private SELECT policies reviewed, signed-out report access redirects to login
+- [ ] Remaining 56 reports — blocked: reviewed report examples and missing financial ledger/mappings, original sales/quote data, operational audit and private customer rules; requested GL Posting filter screen and sample results first
+- [ ] Real staff report readback — blocked: external Supabase cannot mint a preview staff session; synthetic checks are not live signed-in verification
+
 ## Dashboard customisation and revenue — 8 December 2026
 - [x] Add movable, minimisable boxes with per-staff browser layout persistence and reset
 - [x] Show source-backed forward rental revenue versus corresponding last-year recorded pickup-period rental values with comparison chart; private dated aggregates, no live booking changes
