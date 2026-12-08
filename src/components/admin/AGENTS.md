@@ -9,3 +9,4 @@
 - Monthly Receipts reads staff-only monthly payment-type aggregates stored in the dated revenue snapshot (receipts_monthly), never per-customer payment lines in the browser; refunds are negative lines and totals are not bank settlement.
 
 - Reservation quick search stays in the staff workspace, matches any populated reference/email/surname/rego/mobile field across saved desk records, and keeps search values in memory rather than URLs; imported RCM copies remain read-only and live RCM is untouched.
+- Allocation eligibility requires booking-scoped server evidence, never inferred payment/card state; unknown desk records stay in a separate review queue and card charging remains unavailable until verified staff payment operations exist.

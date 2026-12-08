@@ -1,5 +1,11 @@
 # Roadmap
 
+## Allocate reservation — 8 December 2026
+- [x] Record owner eligibility: paid reserved website/agent API bookings without a vehicle, or accepted quotes with a booking-scoped card
+- [x] Design allocation grid with location/category/date filters, booking review, pagination and separate records awaiting payment/card verification
+- [x] 28 focused/regression tests pass; synthetic desktop/mobile eligibility separation, disabled card charging, date/search filters and booking review popup pass; build OK. Real staff readback remains unavailable because user-managed Supabase cannot mint a preview session
+- [ ] Connect verified payment, quote acceptance and booking-card reads, allocation and staff charging — blocked: independent desk lacks these financial records and verified payment operations; RCM quote work remains on hold
+
 ## Reservation quick search — 8 December 2026
 - [x] Add staff quick search by reservation/reference, email, surname, rego or mobile, with sortable, filtered and paginated enquiry results over all saved desk records; imported RCM copies remain read-only
 - [x] 28 focused/regression tests pass; synthetic desktop/mobile checks pass for all five fields, historical returned records, no-match results, booking-window links and no page overflow; signed-out access redirects to login; build OK
