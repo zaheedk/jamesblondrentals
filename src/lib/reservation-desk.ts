@@ -160,3 +160,11 @@ export function draftVehicles(vehicles: DeskVehicle[], reservations: DeskReserva
     return (prior ? prior.return_location_id === pickup.id : v.branch === pickup.code) && (!next || next.pickup_location_id === returnId);
   });
 }
+// Where a vehicle will be at pickup: the drop-off of its latest earlier booking, else its fleet location.
+export function vehicleCurrentLocation(vehicle: DeskVehicle | undefined, reservations: DeskReservation[], locations: DeskLocation[], pickupAt: string | null | undefined, skipId?: string | null) {
+  if (!vehicle) return null;
+  const before = pickupAt ? Date.parse(pickupAt) : Infinity;
+  const prior = reservations.filter(r => r.vehicle_id === vehicle.id && r.id !== skipId && !['quotation', 'cancelled'].includes(r.status) && Date.parse(r.return_at) <= before).sort((a, b) => Date.parse(b.return_at) - Date.parse(a.return_at))[0];
+  return prior?.return_location_id || locations.find(l => l.code === vehicle.branch)?.id || null;
+}
+export const vehicleOdometer = (vehicle: DeskVehicle | undefined) => (vehicle as (DeskVehicle & { details?: { odometer?: number | null } }) | undefined)?.details?.odometer ?? null;
