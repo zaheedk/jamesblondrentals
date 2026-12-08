@@ -39,11 +39,11 @@
   --management-sheet-vehicle: 210 28% 97%;
   --management-weekend: 350 45% 98%;
   --management-target: 45 90% 91%;
-  --management-reservation: 239 82% 72%;
-  --management-oneway: 20 84% 62%;
-  --management-on-hire: 129 37% 50%;
-  --management-returned: 207 9% 64%;
-  --management-maintenance: 52 67% 54%;
+  --management-reservation: 24 92% 52%;
+  --management-oneway: 24 90% 66%;
+  --management-on-hire: 240 78% 62%;
+  --management-returned: 145 52% 45%;
+  --management-maintenance: 60 100% 24%;
   --management-status-foreground: 0 0% 100%;
   --management-status-dark-foreground: 215 25% 18%;
   --management-today: 0 72% 51%;

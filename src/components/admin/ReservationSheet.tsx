@@ -12,7 +12,7 @@ export const sheetLegend = [
   { key: 'oneway', label: 'One-Way', bg: 'hsl(var(--management-oneway))', fg: 'hsl(var(--management-status-foreground))' },
   { key: 'on_hire', label: 'Hired', bg: 'hsl(var(--management-on-hire))', fg: 'hsl(var(--management-status-foreground))' },
   { key: 'returned', label: 'Returned', bg: 'hsl(var(--management-returned))', fg: 'hsl(var(--management-status-foreground))' },
-  { key: 'maintenance', label: 'Maintenance', bg: 'hsl(var(--management-maintenance))', fg: 'hsl(var(--management-status-dark-foreground))' },
+  { key: 'maintenance', label: 'Maintenance', bg: 'hsl(var(--management-maintenance))', fg: 'hsl(var(--management-status-foreground))' },
 ] as const;
 export type LegendKey = typeof sheetLegend[number]['key'];
 export function sheetKind(r: DeskReservation): LegendKey {
