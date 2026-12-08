@@ -1,10 +1,11 @@
 # Roadmap
 
 ## Extra fee groups and fees — 8 December 2026
-- [ ] Add the 13 supplied groups with blank/tied order numbers preserved and import all 98 fee rows without merging duplicates or inferring provider IDs
-- [ ] Capture screenshot fee details, signed discount/refund amounts, group selection and unresolved category scope; unknown exported settings remain unset; live pricing unchanged
-- [ ] Verify import, staff-only saves and desktop/phone fee forms
-- [ ] Populate Trackable Item choices — waiting for the owner’s dropdown options; retain group-name capture meanwhile
+- [x] Add all 13 supplied groups with blank/tied orders preserved and import all 98 fee rows without merging duplicates or inferring provider IDs; database checksum matches exported names, rates, scopes and flags
+- [x] Capture screenshot fee details, signed discounts/refunds, group selection and unresolved category scope; unknown exported settings remain unset; first fee screenshot settings captured; live pricing unchanged
+- [x] 28 fee/country/setup tests pass, including anonymous denial; synthetic desktop/phone group list, 98-fee search, discount edit, group selection and save/readback pass without overflow or runtime errors; build OK
+- [ ] Populate Trackable Item choices — owner will paste the dropdown image; retain group-name capture meanwhile
+- [ ] Real staff browser save/readback — blocked: external Supabase cannot mint an authorised session; 11 pre-existing security warnings unchanged and outside this request
 
 ## Country setup — 8 December 2026
 - [x] Import all 194 supplied countries with exact tax/culture settings and New Zealand default; database checksum matches supplied data, all original IDs/codes remain unset rather than inferred from row numbers, and 194 import history records are saved

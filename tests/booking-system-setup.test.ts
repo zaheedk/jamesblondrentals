@@ -32,8 +32,8 @@ test('GST-inclusive NZD rental amounts are retained exactly, never uplifted', ()
  expect(result.data.daily_rate).toBe(210);
  expect(() => validateConfig('rate',payload('rate',{location_id:location,category_id:location,band_id:location,daily_rate:210,currency:'AUD'}))).toThrow('NZD');
 });
-test('fee rates cannot be negative, percentages cannot exceed 100 and caps remain explicit', () => {
- expect(() => validateConfig('extra_fee',payload('extra_fee',{fee_type:'Fixed',rate:-1}))).toThrow();
+test('fee rates preserve refunds, percentages stay bounded and caps remain explicit', () => {
+ expect(validateConfig('extra_fee',payload('extra_fee',{fee_type:'Fixed',rate:-200})).data.rate).toBe(-200);
  expect(() => validateConfig('extra_fee',payload('extra_fee',{fee_type:'Percentage',rate:101}))).toThrow();
  expect(validateConfig('extra_fee',payload('extra_fee',{fee_type:'Daily',rate:5,max_price:30})).data.max_price).toBe(30);
 });
