@@ -679,6 +679,52 @@ export type Database = {
           },
         ]
       }
+      booking_rcm_financials: {
+        Row: {
+          booking_total: number | null
+          created_at: string
+          customer_name: string
+          payments: NonNullable<Json>
+          pickup_date: string | null
+          pickup_location: string | null
+          reservation_no: string
+          return_date: string | null
+          source_file: string
+          status: string
+          total_rates: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_total?: number | null
+          created_at?: string
+          customer_name?: string
+          payments?: NonNullable<Json>
+          pickup_date?: string | null
+          pickup_location?: string | null
+          reservation_no: string
+          return_date?: string | null
+          source_file: string
+          status: string
+          total_rates?: number | null
+          updated_at?: string
+        }
+        Update: {
+          booking_total?: number | null
+          created_at?: string
+          customer_name?: string
+          payments?: NonNullable<Json>
+          pickup_date?: string | null
+          pickup_location?: string | null
+          reservation_no?: string
+          return_date?: string | null
+          source_file?: string
+          status?: string
+          total_rates?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       booking_reservation_history: {
         Row: {
           action: string
