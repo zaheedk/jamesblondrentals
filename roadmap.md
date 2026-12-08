@@ -1,9 +1,11 @@
 # Roadmap
 
 ## Dashboard customisation and revenue — 8 December 2026
-- [ ] Add movable, minimisable boxes with per-staff browser layout persistence and reset
-- [ ] Show source-backed forward rental revenue versus the corresponding last-year pickup period with comparison chart
-- [ ] Test layout controls, revenue rules and desktop/phone views; document any missing revenue coverage
+- [x] Add movable, minimisable boxes with per-staff browser layout persistence and reset
+- [x] Show source-backed forward rental revenue versus corresponding last-year recorded pickup-period rental values with comparison chart; private dated aggregates, no live booking changes
+- [x] 15 focused tests pass; synthetic desktop/phone move/minimise/persistence/reset and revenue-filter/chart checks pass, no overlap or page overflow; anonymous revenue access returns 401; build OK
+- [ ] Complete annual historical comparison — blocked: full 2026 RCM export through 8 December required; current annual forward value shown, missing comparison remains unavailable
+- [ ] Verify with real staff session — blocked: user-managed Supabase cannot mint a test session
 
 ## Daily activity — 8 December 2026
 - [x] Link dashboard pickup/drop-off labels to filtered daily activity lists with booking-window links and completed/remaining status bars; live booking operations unchanged

@@ -80,6 +80,7 @@ export default function AdminBookingManagement() {
     client.invalidateQueries({ queryKey: ['fleet-management', user?.id] });
     client.invalidateQueries({ queryKey: ['booking-management-overview', user?.id] });
     client.invalidateQueries({ queryKey: ['booking-daily-activity', user?.id] });
+    client.invalidateQueries({ queryKey: ['booking-dashboard-revenue', user?.id] });
   };
   if (loading || isLoading) return <div className="p-8"><Skeleton className="h-72 w-full" /></div>;
   if (!user) return <Navigate to="/login" replace />;

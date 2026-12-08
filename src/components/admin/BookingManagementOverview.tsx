@@ -7,6 +7,7 @@ import { nzTodayKey } from '@/lib/nz-date-time';
 import { activityByHour, activityProgress, complianceExpiries, dailyActivity, fleetUtilisation, forwardBookings, maintenanceDue, type OverviewReservation } from '@/lib/booking-management-overview';
 import ActivityProgress from './ActivityProgress';
 import DashboardLayout, { DashboardPanel as Panel } from './DashboardLayout';
+import ForwardRevenue from './ForwardRevenue';
 import { DESK_SYNC_KEY, deskDate, deskFormUrl, type DeskLocation } from '@/lib/reservation-desk';
 import { dueLabels, dueState, kmState } from '@/lib/fleet-management';
 import { Button } from '@/components/ui/button';
@@ -164,7 +165,7 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
       </Panel>,
     'Forward bookings': <Panel title="Forward bookings" icon={CircleDollarSign}>
         <LocationFilter value={bookingLocation} onChange={setBookingLocation} branches={branches} label="Forward bookings location" />
-        <p className="management-data-note">Reservation counts · revenue reporting is not connected</p>
+        <ForwardRevenue userId={userId} branch={branchCode(bookingLocation)} />
         {[{ label: 'Next 30 days', rows: next30 }, { label: 'Next 365 days', rows: next365 }].map(item => <div className="management-forward-stat" key={item.label}>
           <div><span>{item.label}</span><strong>{item.rows.length}</strong></div>
           <div className="management-forward-bar" aria-hidden="true"><span style={{ width: `${item.rows.length ? Math.max(8, (item.rows.filter(row => row.vehicle_id).length / item.rows.length) * 100) : 0}%` }} /></div>
