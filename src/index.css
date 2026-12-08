@@ -257,7 +257,7 @@
 }
 .management-module-link:hover { background: hsl(var(--secondary) / 0.45); color: hsl(var(--primary)); }
 .management-module-link[aria-current="page"] { background: hsl(var(--secondary)); color: hsl(var(--primary)); box-shadow: inset 0 -3px hsl(var(--primary)); }
-.management-dashboard-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 12px; }
+.management-dashboard-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 12px; }
 .management-dashboard-column { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
 .management-dashboard-panel { min-width: 0; overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: 2px; background: hsl(var(--card)); }
 .management-dashboard-panel-header { display: flex; min-height: 42px; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--management-grid-header)); }
@@ -269,7 +269,7 @@
 .management-panel-title { flex: 1; overflow: hidden; }
 .management-panel-controls { flex-shrink: 0; gap: 1px !important; }
 .management-theme button.management-panel-icon { width: 22px; height: 24px; min-height: 24px; padding: 0; flex-shrink: 0; }
-.management-panel-grip { cursor: grab; touch-action: none; }
+.management-panel-grip { cursor: grab; touch-action: none; user-select: none; }
 .management-panel-grip:active { cursor: grabbing; }
 .management-panel-dragging { position: relative; z-index: 30; opacity: 0.8; outline: 2px solid hsl(var(--primary)); }
 .management-column-target { outline: 1px dashed hsl(var(--primary)); }

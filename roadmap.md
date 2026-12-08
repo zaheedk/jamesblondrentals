@@ -1,5 +1,11 @@
 # Roadmap
 
+## Dashboard dragging and next-login placement — 8 December 2026
+- [x] Enable dragging from section titles as well as grips; prioritise panel drop targets and allow drops into column whitespace
+- [x] Preserve per-staff browser placement across logins and report storage failures instead of silently losing changes
+- [x] Eight focused tests pass; desktop/phone synthetic staff checks confirm title/grip dragging, empty-column drops, sign-out/re-login persistence, staff isolation and expand/minimise without runtime errors or horizontal overflow; preview build OK
+- [ ] Real staff-account verification — blocked: external Supabase cannot mint an authorised test session; saved placement is browser-specific, not cross-device
+
 ## Allocate reservation — 8 December 2026
 - [x] Record owner eligibility: paid reserved website/agent API bookings without a vehicle, or accepted quotes with a booking-scoped card
 - [x] Design allocation grid with location/category/date filters, booking review, pagination and separate records awaiting payment/card verification
