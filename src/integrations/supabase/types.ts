@@ -462,6 +462,37 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_dashboard_revenue_snapshots: {
+        Row: {
+          created_at: string
+          data: NonNullable<Json>
+          id: string
+          methodology: string
+          snapshot_date: string
+          source_files: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data: NonNullable<Json>
+          id: string
+          methodology: string
+          snapshot_date: string
+          source_files: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          methodology?: string
+          snapshot_date?: string
+          source_files?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
       booking_feedback: {
         Row: {
           booking_reference: string | null
