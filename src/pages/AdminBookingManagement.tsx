@@ -102,7 +102,7 @@ export default function AdminBookingManagement() {
   if (!isOfficeAdmin) return <div className="p-12 text-center"><h1 className="text-2xl font-semibold">Access restricted</h1><p className="mt-2 text-muted-foreground">This workspace is only available to office staff.</p><Button asChild variant="outline" className="mt-4"><Link to="/member-dashboard">Back to dashboard</Link></Button></div>;
   if (tab === 'reservations' && params.get('desk-form')) return <div className="management-theme min-h-screen bg-background text-foreground">
     <PageSEO title="Booking form | James Blond Rentals" description="James Blond staff booking form." canonical="/admin/management" noindex />
-    <main className="w-full p-3 sm:p-5">
+    <main className="reservation-form-window w-full p-3 sm:p-5">
       {error ? <div role="alert" className="management-alert"><p className="text-destructive">Fleet records could not be loaded. {error.message}</p><Button variant="outline" className="mt-3" onClick={refresh}>Try again</Button></div> : fetching ? <Skeleton className="h-72 w-full" /> : <ReservationDesk userId={user.id} locations={branches} categories={categories} vehicles={vehicles} search={reservationSearch} onSearch={searchBookings} onQuickSearch={() => setQuickSearchOpen(true)} />}
     </main>
   </div>;

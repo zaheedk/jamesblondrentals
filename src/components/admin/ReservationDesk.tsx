@@ -98,7 +98,6 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
     return rows.find(r => r.id === form);
   }, [form, params, rows]);
   if (form) return <section className="space-y-4">
-    <div className="management-commandbar"><div className="flex gap-2 flex-wrap"><Badge variant="outline">Independent draft desk</Badge><Badge variant="secondary">Unpriced</Badge></div><Button variant="outline" size="sm" onClick={() => window.close()}>Close window</Button></div>
     {formEntry
       ? <ReservationDraftEditor presentation="page" entry={formEntry} kind={formEntry.status === 'quotation' ? 'quotation' : 'reservation'} locations={locations} categories={categories} vehicles={vehicles} reservations={rows} settings={settings} onClose={() => window.close()} onSaved={() => refresh()} />
       : isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : <div role="alert" className="border p-5 text-destructive">This booking could not be found. <Button variant="outline" className="ml-3" onClick={() => setParams({ view: 'reservations' })}>Back to Reservations</Button></div>}

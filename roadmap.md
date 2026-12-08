@@ -1,5 +1,11 @@
 # Roadmap
 
+## Reservation numbering and window layout — 8 December 2026
+- [x] Compact menu-free booking window with visible driver fields and a separate saved-record internal reference
+- [ ] Confirm whether location prefixes stay alphabetical or must become numeric before changing saved number generation; existing sequence already exceeds five digits, so it must not be truncated or reused
+- [x] Synthetic staff window checks at 1864×901, 1148×720, 1024×650 and 390×844 show all driver fields above the footer without page or form scrolling; 17 reservation tests pass and build OK
+- [ ] Real staff verification — blocked: external Supabase cannot mint an authorised session
+
 ## Extra fee groups and fees — 8 December 2026
 - [x] Add all 13 supplied groups with blank/tied orders preserved and import all 98 fee rows without merging duplicates or inferring provider IDs; database checksum matches exported names, rates, scopes and flags
 - [x] Capture screenshot fee details, signed discounts/refunds, group selection and unresolved category scope; unknown exported settings remain unset; first fee screenshot settings captured; live pricing unchanged
