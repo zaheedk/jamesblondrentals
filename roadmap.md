@@ -4,7 +4,7 @@
 - [x] Add all 13 supplied groups with blank/tied orders preserved and import all 98 fee rows without merging duplicates or inferring provider IDs; database checksum matches exported names, rates, scopes and flags
 - [x] Capture screenshot fee details, signed discounts/refunds, group selection and unresolved category scope; unknown exported settings remain unset; first fee screenshot settings captured; live pricing unchanged
 - [x] 28 fee/country/setup tests pass, including anonymous denial; synthetic desktop/phone group list, 98-fee search, discount edit, group selection and save/readback pass without overflow or runtime errors; build OK
-- [ ] Populate Trackable Item choices — owner will paste the dropdown image; retain group-name capture meanwhile
+- [x] Populate Trackable Item dropdown from the supplied image: Baby Seats, Car Transporter Heavy Duty Strops, GPS, Hand Trolley and Ratchet Straps, plus None; verify choices and saved selection
 - [ ] Real staff browser save/readback — blocked: external Supabase cannot mint an authorised session; 11 pre-existing security warnings unchanged and outside this request
 
 ## Country setup — 8 December 2026

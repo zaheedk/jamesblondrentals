@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import fees from './fixtures/rcm-extra-fees.json';
-import { configDefaults, validateConfig } from '../src/lib/booking-system-setup';
+import { configDefaults, validateConfig, setupModule } from '../src/lib/booking-system-setup';
 const payload = (data: Record<string,unknown>) => ({name:'Test fee',code:'',rcm_id:null,active:true,notes:'',data:{...configDefaults('extra_fee'),...data}});
 test('all 98 supplied fee rows remain separate and retain supplied signed amounts',()=>{
  expect(fees).toHaveLength(98);
@@ -27,6 +27,12 @@ test('unexported commission and merchant flags stay unset, never default to no',
  for(const key of ['agency_commission','referral_commission','operator_commission','merchant_service_fee','percentage_on_total','prepaid_fuel','allow_edit_name']) expect(d[key]).toBeNull();
 });
 test('trackable group capture requires a supplied physical item',()=>{
- expect(()=>validateConfig('extra_fee',payload({fee_type:'Fixed',rate:25,trackable_group:'Trailer'}))).toThrow('physical items');
- expect(()=>validateConfig('extra_fee',payload({fee_type:'Fixed',rate:25,trackable_group:'Trailer',item_supplied:true}))).not.toThrow();
+ expect(()=>validateConfig('extra_fee',payload({fee_type:'Fixed',rate:25,trackable_group:'Baby Seats'}))).toThrow('physical items');
+ expect(()=>validateConfig('extra_fee',payload({fee_type:'Fixed',rate:25,trackable_group:'Baby Seats',item_supplied:true}))).not.toThrow();
+});
+test('trackable item selection accepts exactly the five supplied choices or no item',()=>{
+ const choices=['Baby Seats','Car Transporter Heavy Duty Strops','GPS','Hand Trolley','Ratchet Straps'];
+ expect(setupModule('extra_fee')?.fields.find(f=>f.key==='trackable_group')?.options).toEqual(choices);
+ for(const trackable_group of [...choices,null]) expect(()=>validateConfig('extra_fee',payload({fee_type:'Fixed',rate:25,item_supplied:true,trackable_group}))).not.toThrow();
+ expect(()=>validateConfig('extra_fee',payload({fee_type:'Fixed',rate:25,item_supplied:true,trackable_group:'Trailer'}))).toThrow('Choose');
 });
