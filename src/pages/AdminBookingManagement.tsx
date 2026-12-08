@@ -25,6 +25,7 @@ import BookingSystemSetup from '@/components/admin/BookingSystemSetup';
 import VehicleStatus from '@/components/admin/VehicleStatus';
 import { dueState, kmState, dueLabels } from '@/lib/fleet-management';
 import type { Tables } from '@/integrations/supabase/types';
+import { orderBookingCategories } from '@/lib/booking-category-display';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'Fleet position, compliance workload and operational shortcuts.' },
@@ -82,10 +83,10 @@ export default function AdminBookingManagement() {
       vehicles.push(...v.data); details.push(...d.data);
       if (v.data.length < 500 && d.data.length < 500) break;
     }
-    const [b, c] = await Promise.all([supabase.from('branches').select('*').order('name'), supabase.from('vehicle_categories').select('*').order('name')]);
-    if (b.error) throw b.error; if (c.error) throw c.error;
+    const [b, c, s, t] = await Promise.all([supabase.from('branches').select('*').order('name'), supabase.from('vehicle_categories').select('*').order('name'), supabase.from('booking_category_settings').select('*'), supabase.from('booking_category_types').select('*')]);
+    if (b.error) throw b.error; if (c.error) throw c.error; if (s.error) throw s.error; if (t.error) throw t.error;
     const byId = new Map(details.map(d => [d.vehicle_id, d]));
-    return { vehicles: vehicles.map(v => ({ ...v, details: byId.get(v.id) })), branches: b.data, categories: c.data };
+    return { vehicles: vehicles.map(v => ({ ...v, details: byId.get(v.id) })), branches: b.data, categories: orderBookingCategories(c.data, s.data, t.data) };
   } });
   const vehicles = data?.vehicles || []; const branches = data?.branches || []; const categories = data?.categories || [];
   const filtered = vehicles.filter(v => (!branch || v.branch === branch) && (status === 'all' || (status === 'active' ? v.active : !v.active)) && [v.rego, v.make, v.model, v.category, v.details?.fleet_number].join(' ').toLowerCase().includes(query.toLowerCase()));
@@ -103,6 +104,13 @@ export default function AdminBookingManagement() {
   if (tab === 'reservations' && params.get('desk-form')) return <div className="management-theme min-h-screen bg-background text-foreground">
     <PageSEO title="Booking form | James Blond Rentals" description="James Blond staff booking form." canonical="/admin/management" noindex />
     <main className="reservation-form-window w-full p-3 sm:p-5">
+      {error ? <div role="alert" className="management-alert"><p className="text-destructive">Fleet records could not be loaded. {error.message}</p><Button variant="outline" className="mt-3" onClick={refresh}>Try again</Button></div> : fetching ? <Skeleton className="h-72 w-full" /> : <ReservationDesk userId={user.id} locations={branches} categories={categories} vehicles={vehicles} search={reservationSearch} onSearch={searchBookings} onQuickSearch={() => setQuickSearchOpen(true)} />}
+    </main>
+  </div>;
+
+  if (tab === 'reservations' && params.get('desk') === 'sheet') return <div className="management-theme min-h-screen bg-background text-foreground">
+    <PageSEO title="Reservation sheet | James Blond Rentals" description="James Blond staff reservation sheet." canonical="/admin/management" noindex />
+    <main className="w-full min-w-0 p-3 sm:p-5">
       {error ? <div role="alert" className="management-alert"><p className="text-destructive">Fleet records could not be loaded. {error.message}</p><Button variant="outline" className="mt-3" onClick={refresh}>Try again</Button></div> : fetching ? <Skeleton className="h-72 w-full" /> : <ReservationDesk userId={user.id} locations={branches} categories={categories} vehicles={vehicles} search={reservationSearch} onSearch={searchBookings} onQuickSearch={() => setQuickSearchOpen(true)} />}
     </main>
   </div>;

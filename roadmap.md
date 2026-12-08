@@ -1,3 +1,8 @@
+## Standalone reservation sheet and category sequence
+- [x] Open the reservation sheet in a menu-free new tab.
+- [x] Use the supplied 45-category sequence and saved category/type display orders across booking management.
+- [x] 12 ordering/date tests pass; simulated staff new-tab opening, menu-free desktop/mobile sheet and date navigation pass; preview build OK. Real staff verification unavailable because external Supabase cannot mint a session.
+
 ## Confirmed weekday hire discount
 - [x] Remember 50% on hire rates for four hours or more Monday–Thursday, retaining existing category scope.
 - [x] Update the 13 EarlyWeek50 setup records with explicit hour/day/basis fields and history; live pricing stays separate.

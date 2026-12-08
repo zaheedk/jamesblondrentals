@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import type { Json } from '@/integrations/supabase/types';
 import { locationDefaults,categoryDefaults,typeDefaults,locationSections,categorySections,typeSections,validateSetup,type SetupKind,type SetupField,type WeeklyHour,type DateException } from '@/lib/booking-setup';
 import BookingHoursEditor from './BookingHoursEditor';
+import { orderBookingCategories } from '@/lib/booking-category-display';
 type Entry={id:string;code?:string;name:string;settings?:Record<string,unknown>};
 const stripRecord=(r:Record<string,unknown>)=>Object.fromEntries(Object.entries(r).filter(([k])=>!['id','location_id','category_id','created_at','updated_at'].includes(k)));
 function SetupEditor({kind,entry,locations,types,onClose,onSaved}:{kind:SetupKind;entry:Entry|null;locations:Entry[];types:Entry[];onClose:()=>void;onSaved:()=>void}) {
@@ -67,7 +68,7 @@ export default function BookingSetupDirectory({kind,userId,onSaved}:{kind:SetupK
   const l=(locations.data||[]).map(x=>({...x,settings:stripRecord((locationSettings.data||[]).find(d=>d.location_id===x.id)||{})}));
   const c=(categories.data||[]).map(x=>({...x,settings:stripRecord((categorySettings.data||[]).find(d=>d.category_id===x.id)||{})}));
   const t=(types.data||[]).map(x=>({...x,settings:stripRecord(x)}));
-  return {locations:l,categories:c,types:t};
+  return {locations:l,categories:orderBookingCategories(c,categorySettings.data||[],types.data||[]),types:t};
  }});
  const rows:Entry[]=kind==='location'?data?.locations||[]:kind==='category'?data?.categories||[]:data?.types||[];
  const filtered=rows.filter(r=>[r.name,r.code,r.settings?.city,r.settings?.email].join(' ').toLowerCase().includes(search.toLowerCase()));
