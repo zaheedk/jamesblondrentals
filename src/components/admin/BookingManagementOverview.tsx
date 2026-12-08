@@ -58,7 +58,7 @@ function ActivitySection({ title, rows, kind, onOpen, date }: { title: string; r
   const next = remaining[0];
   return <div className="management-activity-section">
     <div className="management-activity-heading"><Button variant="link" className="h-auto p-0 text-sm font-semibold" onClick={onOpen}>{title}</Button><Badge variant={remaining.length ? 'secondary' : 'outline'}>{remaining.length}</Badge></div>
-    <ActivityProgress rows={rows} kind={kind} from={date} />
+    <ActivityProgress rows={rows} kind={kind} from={date} onOpen={onOpen} />
     <ActivityChart rows={remaining} kind={kind} />
     <Button variant="ghost" className="management-next-activity" onClick={onOpen}>
       <Clock3 className="h-3.5 w-3.5" />
