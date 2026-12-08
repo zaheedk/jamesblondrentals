@@ -52,6 +52,7 @@ export function validateConfig(kind: string, value: { name: string; code: string
  }
  const d = value.data;
  if (kind === 'rate_discount') {
+  if (['pickup_location','dropoff_location','category_name'].some(k=>!String(d[k] || '').trim())) throw new Error('Discount location and category are required');
   if (d.min_days != null && d.max_days != null && Number(d.max_days) < Number(d.min_days)) throw new Error('Maximum days must be at least minimum days');
   for (const [from,to] of [['booking_from','booking_to'],['pickup_from','dropoff_to']]) {
    if (!!d[from] !== !!d[to]) throw new Error('Complete both dates or leave both blank');

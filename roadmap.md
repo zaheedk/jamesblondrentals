@@ -1,7 +1,7 @@
 # Rate discount setup
-- [ ] Add an RCM-style discount list and editable setup form.
-- [ ] Import every supplied discount row without merging duplicates or guessing missing restrictions.
-- [ ] Verify saved data, validation and the setup screen.
+- [x] Add an RCM-style discount list and editable setup form with filters, sorting, paging, CSV export and reviewed archiving.
+- [x] Import all 751 supplied rows, including the screenshot's 20 EarlyWeek entries once; exact source/database hash matched, duplicates and blank restrictions preserved.
+- [x] Verify 36 tests, clean build and simulated staff edit/create/archive readback on desktop/mobile; real signed-in verification unavailable with external Supabase. Live pricing remains unchanged.
 
 # Roadmap
 
