@@ -1,9 +1,10 @@
 # Roadmap
 
 ## RCM booking form layouts and additional drivers — 8 December 2026
-- [ ] Match the supplied Drivers Details, Booking Details, Booking Fees, Booking Payments and Booking Documents layouts without inventing prices, payments or documents
-- [ ] Add, edit, remove and save additional drivers with the booking draft; preserve all details during vehicle allocation
-- [ ] Run focused tests and synthetic staff desktop/mobile checks, including save/readback and signed-out protection
+- [x] Match the supplied Drivers Details, Booking Details, Booking Fees, Booking Payments and Booking Documents layouts without inventing prices, payments or documents
+- [x] Add, edit, remove and save up to eight additional drivers with the booking draft; preserve all details during vehicle allocation and verify the saved revision/readback
+- [x] 35 focused tests pass; server validation rejects unsupported fields, blank driver surnames and a ninth driver; synthetic desktop/mobile six-tab add/save/readback and signed-out checks pass with no runtime errors or page overflow
+- [ ] Real staff save/readback — blocked: external Supabase cannot mint an authorised preview session; synthetic checks are not live signed-in verification
 
 ## Reservation numbering and window layout — 8 December 2026
 - [x] Search prefixed reservations by booking digits alone (04000 or 4000); booking form shows 04000 without altering the stored location-prefixed number
