@@ -122,7 +122,7 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
     {items.length ? <ul className="management-dashboard-list">{items.slice(0, 7).map(vehicle => {
       const date = vehicle.details?.[field] || '';
       const state = dueState(date, today);
-      return <li key={vehicle.id}><button type="button" onClick={() => onNavigate('compliance')}><span><strong>{vehicle.rego}</strong><small>{[vehicle.make, vehicle.model].filter(Boolean).join(' ')}</small></span><span className={state === 'overdue' ? 'management-overdue' : 'management-due-soon'}>{formatDate(date)}<small>{dueLabels[state]}</small></span></button></li>;
+      return <li key={vehicle.id}><button type="button" onClick={() => onNavigate('compliance')}><span><strong>{vehicle.rego}</strong></span><span className={state === 'overdue' ? 'management-overdue' : 'management-due-soon'}>{formatDate(date)}</span></button></li>;
     })}</ul> : <p className="management-dashboard-empty">No {title.toLowerCase()} due in the next 30 days.</p>}
   </div>;
 
