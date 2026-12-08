@@ -1,5 +1,11 @@
 # Roadmap
 
+## Extra fee groups and fees — 8 December 2026
+- [ ] Add the 13 supplied groups with blank/tied order numbers preserved and import all 98 fee rows without merging duplicates or inferring provider IDs
+- [ ] Capture screenshot fee details, signed discount/refund amounts, group selection and unresolved category scope; unknown exported settings remain unset; live pricing unchanged
+- [ ] Verify import, staff-only saves and desktop/phone fee forms
+- [ ] Populate Trackable Item choices — waiting for the owner’s dropdown options; retain group-name capture meanwhile
+
 ## Country setup — 8 December 2026
 - [x] Import all 194 supplied countries with exact tax/culture settings and New Zealand default; database checksum matches supplied data, all original IDs/codes remain unset rather than inferred from row numbers, and 194 import history records are saved
 - [x] Add searchable country setup and existing versioned staff edits; live RCM and booking prices unchanged
