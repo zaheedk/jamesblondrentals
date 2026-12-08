@@ -63,6 +63,17 @@ export const draftSchema = z.object({
   if (v.status === 'quotation' && v.vehicle_id) ctx.addIssue({ code: 'custom', message: 'Quotation drafts do not allocate vehicles', path: ['vehicle_id'] });
 });
 
+// Allocation is a complete draft save, not a patch. Use the form's whitelist
+// so driver fields survive while server-managed metadata stays out of writes.
+export function draftAllocationPayload(reservation: DeskReservation, vehicleId: string, categoryId: string) {
+  return draftSchema.parse({
+    ...reservation,
+    vehicle_id: vehicleId,
+    category_id: categoryId,
+    request_id: reservation.request_id || crypto.randomUUID(),
+  });
+}
+
 export function draftConflict(vehicleId: string, start: string, end: string, reservations: DeskReservation[], skipId?: string, turnaroundHours = 0) {
   const padding = turnaroundHours * 3600000;
   return reservations.some(r => r.id !== skipId && r.status === 'reservation' && r.vehicle_id === vehicleId && Date.parse(r.pickup_at) < Date.parse(end) + padding && Date.parse(r.return_at) > Date.parse(start) - padding);

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Monitoring findings and rate structures — 8 December 2026
+- [x] Confirm drag payload omits 11 driver fields and reproduce loss by dragging/reopening a synthetic booking; deployed save also resets missing fields
+- [x] Preserve the full whitelisted draft payload on allocation; 31 regression tests and synthetic drag/reopen pass with all 11 driver fields retained; build OK. Real staff-session verification remains unavailable on the external Supabase connection
+- [ ] Restore secure legacy RCM quote-link lookup and payment operations — confirmed deployed 401/403; broad fix requires an approved plan, never reopening generic proxy writes
+- [ ] Add daily/hourly rate structures from the two screenshots — interrupted migration was cancelled before execution; no rate data or schema changed
+
 ## Booking reports — 8 December 2026
 - [x] Add all 75 reports in four searchable groups matching the supplied screenshots
 - [x] Implement 16 saved-record table reports with applicable filters, booking-window links, sorting, pagination and safe CSV exports; link existing activity/sheet/revenue reports (19 available entries)

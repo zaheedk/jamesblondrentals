@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { createClient } from '@supabase/supabase-js';
-import { instant, localTime, draftConflict, categoryMatches, draftVehicles, draftSchema, isReadOnlyReservation, type DeskReservation, type DeskVehicle, type DeskLocation, type DeskCategory } from '../src/lib/reservation-desk';
+import { instant, localTime, draftConflict, draftAllocationPayload, categoryMatches, draftVehicles, draftSchema, isReadOnlyReservation, type DeskReservation, type DeskVehicle, type DeskLocation, type DeskCategory } from '../src/lib/reservation-desk';
 
 const id = '00000000-0000-4000-8000-000000000001';
 const other = '00000000-0000-4000-8000-000000000002';
@@ -9,6 +9,31 @@ const vehicle = { id, active:true, category:'VAN', branch:'AKL' } as DeskVehicle
 const category = { id, code:'VAN', name:'Cargo Van' } as DeskCategory;
 const location = { id, code:'AKL', name:'West Auckland' } as DeskLocation;
 const form = { status:'reservation',pickup_location_id:id,return_location_id:id,category_id:id,vehicle_id:null,pickup_at:row.pickup_at,return_at:row.return_at,customer_first_name:'Test',customer_last_name:'Hirer',customer_email:'',customer_phone:'',driver_age:null,agent_name:'',agent_reference:'',flight_number:'',customer_id:null,customer_mobile:'',customer_dob:null,customer_address:'',customer_city:'',customer_state:'',customer_postcode:'',customer_country:'New Zealand',licence_number:'',licence_issued_in:'',licence_expiry:null,notes:'',cancel_reason:'',request_id:other,revision:1 };
+
+test('moving a booking retains every driver field and its linked customer', () => {
+  const driver = { customer_id: other, customer_mobile: '0211234567', customer_dob: '1985-03-14', customer_address: '123 Test Street', customer_city: 'Auckland', customer_state: 'Auckland', customer_postcode: '0602', customer_country: 'Australia', licence_number: 'TEST1234', licence_issued_in: 'Australia', licence_expiry: '2030-03-14' };
+  const saved = { ...row, ...form, ...driver, vehicle_id: id, source: 'office', pricing_status: 'unpriced' } as DeskReservation;
+  const payload = draftAllocationPayload(saved, other, other);
+  for (const [key, value] of Object.entries(driver)) expect(payload[key as keyof typeof payload]).toBe(value);
+  expect(payload.vehicle_id).toBe(other);
+  expect(payload.category_id).toBe(other);
+  expect(payload.pickup_at).toBe(saved.pickup_at);
+  expect(payload.return_at).toBe(saved.return_at);
+  expect(payload.request_id).toBe(saved.request_id);
+  expect(payload.revision).toBe(1);
+  expect(payload).not.toHaveProperty('source');
+  expect(payload).not.toHaveProperty('id');
+  expect(payload).not.toHaveProperty('pricing_status');
+});
+
+test('moving a booking preserves intentionally empty and nullable driver details', () => {
+  const payload = draftAllocationPayload({ ...row, ...form } as DeskReservation, other, id);
+  expect(payload.customer_id).toBeNull();
+  expect(payload.customer_dob).toBeNull();
+  expect(payload.licence_expiry).toBeNull();
+  expect(payload.customer_mobile).toBe('');
+  expect(payload.customer_address).toBe('');
+});
 
 test('NZ pickup times change offset across daylight saving, rather than using a fixed +13', () => {
   expect(instant('2026-12-11T09:00')).toBe('2026-12-10T20:00:00.000Z');
