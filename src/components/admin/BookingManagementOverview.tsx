@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { nzTodayKey } from '@/lib/nz-date-time';
 import { activityByHour, activityProgress, complianceExpiries, dailyActivity, fleetUtilisation, forwardBookings, maintenanceDue, type OverviewReservation } from '@/lib/booking-management-overview';
 import ActivityProgress from './ActivityProgress';
+import DashboardLayout, { DashboardPanel as Panel } from './DashboardLayout';
 import { DESK_SYNC_KEY, deskDate, deskFormUrl, type DeskLocation } from '@/lib/reservation-desk';
 import { dueLabels, dueState, kmState } from '@/lib/fleet-management';
 import { Button } from '@/components/ui/button';
@@ -24,13 +25,6 @@ type Props = {
   onActivity: (kind: 'pickups' | 'dropoffs', location: string, date: string) => void;
   onAddVehicle: () => void;
 };
-
-function Panel({ title, icon: Icon, children, className = '', action }: { title: string; icon: typeof Car; children: ReactNode; className?: string; action?: ReactNode }) {
-  return <section className={`management-dashboard-panel ${className}`}>
-    <header className="management-dashboard-panel-header"><div><Icon className="h-4 w-4" /><h2>{title}</h2></div>{action}</header>
-    <div className="management-dashboard-panel-body">{children}</div>
-  </section>;
-}
 
 function LocationFilter({ value, onChange, branches, label = 'Dashboard location' }: { value: string; onChange: (value: string) => void; branches: DeskLocation[]; label?: string }) {
   return <Select value={value || 'all'} onValueChange={next => onChange(next === 'all' ? '' : next)}>
@@ -133,40 +127,33 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
   if (isLoading) return <div className="management-dashboard-grid">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-[420px]" />)}</div>;
   if (error) return <div role="alert" className="management-alert"><p className="text-destructive">Dashboard reservation figures could not be loaded. {error.message}</p><Button variant="outline" className="mt-3" onClick={() => client.invalidateQueries({ queryKey: ['booking-management-overview', userId] })}>Try again</Button></div>;
 
-  return <div className="management-dashboard-grid">
-    <div className="management-dashboard-column">
-      <Panel title="My workspace" icon={UserRound} className="management-welcome-panel">
+  const panels: Record<string, ReactNode> = {
+    'My workspace': <Panel title="My workspace" icon={UserRound} className="management-welcome-panel">
         <img src="/lovable-uploads/900107e8-dbcb-44ce-96a9-0588959abf24.png" alt="James Blond Rentals" className="management-dashboard-logo" />
         <div className="management-welcome-copy"><span>Welcome back</span><strong>{displayName}</strong><p>Your fleet and reservation workspace</p></div>
         <Button variant="outline" size="sm" onClick={() => onNavigate('reservations')}>Open reservations <ArrowRight className="ml-2 h-3.5 w-3.5" /></Button>
-      </Panel>
-      <Panel title="Quick menu" icon={ListChecks} className="management-quick-menu">
+      </Panel>,
+    'Quick menu': <Panel title="Quick menu" icon={ListChecks} className="management-quick-menu">
         <nav aria-label="Dashboard quick menu">{quickLinks.map(link => <button type="button" key={link.label} onClick={link.action}><span className="management-quick-icon"><link.icon className="h-4 w-4" /></span><span>{link.label}</span><ChevronRight className="ml-auto h-3.5 w-3.5" /></button>)}</nav>
-      </Panel>
-    </div>
-
-    <div className="management-dashboard-column">
-      <Panel title="Message board" icon={MessageSquare} action={<Badge variant="outline">Later stage</Badge>}>
+      </Panel>,
+    'Message board': <Panel title="Message board" icon={MessageSquare} action={<Badge variant="outline">Later stage</Badge>}>
         <div className="management-dashboard-placeholder"><Bell className="h-5 w-5" /><p>No staff messages.</p><span>Message publishing will be connected in a later stage.</span></div>
-      </Panel>
-      <Panel title="To do list" icon={CheckSquare} action={<Badge variant="outline">Later stage</Badge>}>
+      </Panel>,
+    'To do list': <Panel title="To do list" icon={CheckSquare} action={<Badge variant="outline">Later stage</Badge>}>
         <div className="management-dashboard-placeholder"><CheckSquare className="h-5 w-5" /><p>No to-do items.</p><span>Shared tasks will be connected in a later stage.</span></div>
-      </Panel>
-      <Panel title="Rego / inspection expiry" icon={ShieldCheck} action={<ShieldCheck className="h-4 w-4 text-primary" />}>
+      </Panel>,
+    'Rego / inspection expiry': <Panel title="Rego / inspection expiry" icon={ShieldCheck} action={<ShieldCheck className="h-4 w-4 text-primary" />}>
         <LocationFilter value={complianceLocation} onChange={setComplianceLocation} branches={branches} label="Compliance location" />
         {expiryList('Registration expiry', registration, 'registration_due')}
         {expiryList('Inspection expiry', inspection, 'inspection_due')}
         {(registration.length > 7 || inspection.length > 7) && <Button variant="ghost" size="sm" className="mt-2 w-full" onClick={() => onNavigate('compliance')}>View all compliance items <ArrowUpRight className="ml-2 h-3.5 w-3.5" /></Button>}
-      </Panel>
-    </div>
-
-    <div className="management-dashboard-column">
-      <Panel title="Daily activity" icon={Gauge} action={<Badge variant="secondary">{today}</Badge>}>
+      </Panel>,
+    'Daily activity': <Panel title="Daily activity" icon={Gauge} action={<Badge variant="secondary">{today}</Badge>}>
         <LocationFilter value={activityLocation} onChange={setActivityLocation} branches={branches} label="Daily activity location" />
         <ActivitySection title="Pickups to go" rows={activityProgress(rows, 'pickups', today, today, activityLocation).rows} kind="pickups" date={today} onOpen={() => onActivity('pickups', activityLocation, today)} />
         <ActivitySection title="Drop-offs to go" rows={activityProgress(rows, 'dropoffs', today, today, activityLocation).rows} kind="dropoffs" date={today} onOpen={() => onActivity('dropoffs', activityLocation, today)} />
-      </Panel>
-      <Panel title="Maintenance due" icon={Wrench} action={<Badge variant="outline">{service.length}</Badge>}>
+      </Panel>,
+    'Maintenance due': <Panel title="Maintenance due" icon={Wrench} action={<Badge variant="outline">{service.length}</Badge>}>
         <LocationFilter value={maintenanceLocation} onChange={setMaintenanceLocation} branches={branches} label="Maintenance location" />
         {service.length ? <ul className="management-dashboard-list management-maintenance-list">{service.slice(0, 9).map(vehicle => {
           const remaining = (vehicle.details?.service_due_km || 0) - (vehicle.details?.odometer || 0);
@@ -174,11 +161,8 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
           return <li key={vehicle.id}><button type="button" onClick={() => onNavigate('compliance')}><span><strong>{vehicle.rego}</strong><small>Service at {(vehicle.details?.service_due_km || 0).toLocaleString()} km</small></span><span className={state === 'overdue' ? 'management-overdue' : 'management-due-soon'}>{remaining > 0 ? '+' : ''}{remaining.toLocaleString()} km<small>{dueLabels[state]}</small></span></button></li>;
         })}</ul> : <p className="management-dashboard-empty">No services overdue or due within 1,000 km.</p>}
         {service.length > 9 && <Button variant="ghost" size="sm" className="mt-2 w-full" onClick={() => onNavigate('compliance')}>View all maintenance <ArrowUpRight className="ml-2 h-3.5 w-3.5" /></Button>}
-      </Panel>
-    </div>
-
-    <div className="management-dashboard-column">
-      <Panel title="Forward bookings" icon={CircleDollarSign}>
+      </Panel>,
+    'Forward bookings': <Panel title="Forward bookings" icon={CircleDollarSign}>
         <LocationFilter value={bookingLocation} onChange={setBookingLocation} branches={branches} label="Forward bookings location" />
         <p className="management-data-note">Reservation counts · revenue reporting is not connected</p>
         {[{ label: 'Next 30 days', rows: next30 }, { label: 'Next 365 days', rows: next365 }].map(item => <div className="management-forward-stat" key={item.label}>
@@ -187,8 +171,8 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
           <div className="management-forward-legend"><span>{item.rows.filter(row => row.vehicle_id).length} allocated</span><span>{item.rows.filter(row => !row.vehicle_id).length} unallocated</span></div>
         </div>)}
         <Button variant="outline" size="sm" className="mt-4 w-full" onClick={() => onDesk('unallocated')}>Review unallocated <ArrowRight className="ml-2 h-3.5 w-3.5" /></Button>
-      </Panel>
-      <Panel title="Fleet utilisation" icon={Car} action={<Badge variant="outline">{utilisation.total} vehicles</Badge>}>
+      </Panel>,
+    'Fleet utilisation': <Panel title="Fleet utilisation" icon={Car} action={<Badge variant="outline">{utilisation.total} vehicles</Badge>}>
         <Select value={utilisationLocation || 'all'} onValueChange={next => setUtilisationLocation(next === 'all' ? '' : next)}>
           <SelectTrigger aria-label="Utilisation location" className="management-dashboard-filter"><MapPin className="mr-2 h-3.5 w-3.5" /><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">All locations</SelectItem>{branches.map(branch => <SelectItem key={branch.id} value={branch.id}>{branch.name}</SelectItem>)}</SelectContent>
@@ -203,10 +187,10 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
           { label: 'Off fleet', value: utilisation.offFleet, className: 'management-dot-off-fleet' },
         ].map(item => <li key={item.label}><span className={`management-utilisation-dot ${item.className}`} /><span>{item.label}</span><strong>{item.value}</strong></li>)}</ul>
         <p className="management-data-note mt-3">Based on current register status and imported RCM hired records.</p>
-      </Panel>
-      <Panel title="Fleet at a glance" icon={ClipboardCheck}>
+      </Panel>,
+    'Fleet at a glance': <Panel title="Fleet at a glance" icon={ClipboardCheck}>
         <div className="management-glance-grid"><button type="button" onClick={() => onNavigate('vehicles')}><strong>{vehicles.length}</strong><span>Total vehicles</span></button><button type="button" onClick={() => onNavigate('compliance')}><strong>{registration.length + inspection.length}</strong><span>Expiry items</span></button><button type="button" onClick={() => onDesk('enquiry')}><strong>{activity.pickups.length + activity.dropoffs.length}</strong><span>Today’s activity</span></button><button type="button" onClick={() => onNavigate('locations')}><strong>{branches.length}</strong><span>Locations</span></button></div>
-      </Panel>
-    </div>
-  </div>;
+      </Panel>,
+  };
+  return <DashboardLayout key={userId} userId={userId} panels={panels} />;
 }

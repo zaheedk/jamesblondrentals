@@ -1,5 +1,10 @@
 # Roadmap
 
+## Dashboard customisation and revenue — 8 December 2026
+- [ ] Add movable, minimisable boxes with per-staff browser layout persistence and reset
+- [ ] Show source-backed forward rental revenue versus the corresponding last-year pickup period with comparison chart
+- [ ] Test layout controls, revenue rules and desktop/phone views; document any missing revenue coverage
+
 ## Daily activity — 8 December 2026
 - [x] Link dashboard pickup/drop-off labels to filtered daily activity lists with booking-window links and completed/remaining status bars; live booking operations unchanged
 - [x] 18 focused tests passed; synthetic desktop/phone checks passed for both labels, completed/remaining counts, filters and booking-window links; build OK
