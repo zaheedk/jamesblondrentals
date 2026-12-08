@@ -1,0 +1,2 @@
+ALTER TABLE public.booking_system_setup DROP CONSTRAINT booking_system_setup_kind_check;
+ALTER TABLE public.booking_system_setup ADD CONSTRAINT booking_system_setup_kind_check CHECK (kind = ANY (ARRAY['season','rate_band','rate','extra_fee','mileage','tender','card_type','state','rental_source','referral','area','cancellation_reason','note_subject','quote_status','country','extra_fee_group','rate_discount']::text[]));
