@@ -2228,6 +2228,62 @@ export type Database = {
         }
         Relationships: []
       }
+      rcm_quote_access: {
+        Row: {
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          reservation_ref: string
+          token_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          reservation_ref: string
+          token_hash: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          reservation_ref?: string
+          token_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      rcm_quote_request_limits: {
+        Row: {
+          attempts: number
+          created_at: string
+          key_hash: string
+          updated_at: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          key_hash: string
+          updated_at?: string
+          window_start?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          key_hash?: string
+          updated_at?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       saved_payment_methods: {
         Row: {
           card_brand: string | null
@@ -2691,6 +2747,7 @@ export type Database = {
         Returns: undefined
       }
       is_admin_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      rcm_quote_allow_request: { Args: { _key: string }; Returns: boolean }
       track_quote_reminder: {
         Args: { _event: string; _id: string }
         Returns: undefined
