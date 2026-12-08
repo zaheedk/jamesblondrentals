@@ -3,7 +3,11 @@
 ## Monitoring findings and rate structures — 8 December 2026
 - [x] Confirm drag payload omits 11 driver fields and reproduce loss by dragging/reopening a synthetic booking; deployed save also resets missing fields
 - [x] Preserve the full whitelisted draft payload on allocation; 31 regression tests and synthetic drag/reopen pass with all 11 driver fields retained; build OK. Real staff-session verification remains unavailable on the external Supabase connection
-- [ ] Restore secure legacy RCM quote-link lookup and payment operations — confirmed deployed 401/403; broad fix requires an approved plan, never reopening generic proxy writes
+- [x] Clarify scope: checkout recovery concerns existing RCM quote links, not the independent booking desk or interim Airwallex payments
+- [x] Add server-only hashed expiring quote links and rate-limited email verification; Complete Booking requests a secure email link instead of exposing records from a reference; send-quote-email uses verified recipient-scoped links. Eight policy/security tests, deployed invalid-token/destination rejection and synthetic desktop/phone flows pass; build OK
+- [ ] Verify real quote readback/email delivery — blocked: RCM still returns HTTP 502; no customer email sent during tests
+- [ ] Restore legacy RCM payment initiation, persisted attempts, provider verification, idempotent recording and quote conversion; update remaining reminder/phone senders and provide validated RCM new-booking operation — blocked: current RCM payment/quote-conversion documentation and available RCM service; real paid end-to-end check additionally needs authorised test booking/payment. Generic proxy writes remain denied; legacy quote payment button now directs customers to staff instead of a failing checkout
+- [ ] Review 11 pre-existing database advisory warnings separately — outside this request; new quote tables introduce no remaining warnings
 - [ ] Add daily/hourly rate structures from the two screenshots — interrupted migration was cancelled before execution; no rate data or schema changed
 
 ## Booking reports — 8 December 2026

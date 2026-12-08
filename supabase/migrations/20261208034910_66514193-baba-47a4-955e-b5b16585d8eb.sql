@@ -1,0 +1,2 @@
+CREATE POLICY "Server manages quote access" ON public.rcm_quote_access FOR ALL TO service_role USING (true) WITH CHECK (true);
+CREATE POLICY "Server manages quote request limits" ON public.rcm_quote_request_limits FOR ALL TO service_role USING (true) WITH CHECK (true);

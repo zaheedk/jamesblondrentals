@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { toast } from "sonner";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { Loader2, ShieldCheck, CalendarClock, MapPin, Car, Phone } from "lucide-react";
 import PageSEO from "@/components/PageSEO";
 import TrustGuaranteeBanner from "@/components/booking/TrustGuaranteeBanner";
@@ -9,8 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { rcmApi } from "@/lib/api/rcm-api";
-import { saveBookingData } from "@/lib/booking-session";
+import { supabase } from "@/integrations/supabase/client";
+import type { RCMBookingInfoResponse } from "@/lib/api/rcm-api-types";
 
 type QuoteInfo = {
   reservationRef: string;
@@ -47,7 +46,7 @@ const money = (n: number) =>
   `$${n.toLocaleString("en-NZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const CompleteBooking = () => {
-  const navigate = useNavigate();
+  const location = useLocation();
   const params = useParams();
   const [searchParams] = useSearchParams();
 
@@ -58,9 +57,18 @@ const CompleteBooking = () => {
   const [surname, setSurname] = useState(surnameFromUrl);
   const [quote, setQuote] = useState<QuoteInfo | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [isPaying, setIsPaying] = useState(false);
   const [paymentChoice, setPaymentChoice] = useState<"full" | "deposit">("full");
   const [error, setError] = useState<string | null>(null);
+  const [linkMessage, setLinkMessage] = useState('');
+  const [quoteToken, setQuoteToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('quote_token') || '');
+  // Keep the credential in memory only, out of history, referrers and saved booking data.
+  useEffect(() => {
+    const token = new URLSearchParams(location.hash.slice(1)).get('quote_token');
+    if (token) {
+      setQuoteToken(token);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }, [location.hash]);
 
   const lookup = useCallback(async (ref: string, lastName?: string) => {
     if (!ref.trim()) {
@@ -71,9 +79,15 @@ const CompleteBooking = () => {
     setError(null);
     try {
       const trimmed = ref.trim();
-      const response = trimmed.length > 10
-        ? await rcmApi.getBookingInfoByReference(trimmed)
-        : await rcmApi.getBookingInfoByReservationNo(trimmed, lastName?.trim() || undefined);
+      if (!quoteToken) {
+        const request = await supabase.functions.invoke('rcm-quote-access', { body: { action: 'request_link', reference: trimmed } });
+        if (request.error) throw request.error;
+        setLinkMessage('If this reference matches a booking with an email address, a secure link will be sent to that address.');
+        return;
+      }
+      const request = await supabase.functions.invoke('rcm-quote-access', { body: { action: 'view', reference: trimmed, token: quoteToken } });
+      if (request.error || !request.data) throw new Error('Quote link could not be verified');
+      const response = request.data as RCMBookingInfoResponse;
 
       const info = response.results?.bookinginfo?.[0];
       const customer = response.results?.customerinfo?.[0];
@@ -138,60 +152,16 @@ const CompleteBooking = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [quoteToken]);
 
   useEffect(() => {
-    if (refFromUrl) {
+    if (refFromUrl && quoteToken) {
       lookup(refFromUrl, surnameFromUrl);
     }
-  }, [refFromUrl, surnameFromUrl, lookup]);
+  }, [refFromUrl, surnameFromUrl, quoteToken, lookup]);
 
-  const handlePayNow = () => {
-    if (!quote) return;
-    setIsPaying(true);
-    try {
-      const dueNow = quote.balanceDue > 0 ? quote.balanceDue : quote.totalCost;
-      const amount = paymentChoice === "deposit" ? Math.min(DEPOSIT_AMOUNT, dueNow) : dueNow;
-      saveBookingData({
-        vehicleId: quote.reservationRef,
-        vehicleName: quote.vehicleName,
-        vehicleCategoryTypeId: "",
-        pickupLocationId: "",
-        pickupLocationName: quote.pickupLocation,
-        dropoffLocationId: "",
-        dropoffLocationName: quote.dropoffLocation,
-        pickupDate: quote.pickupDate,
-        pickupTime: quote.pickupTime,
-        dropoffDate: quote.dropoffDate,
-        dropoffTime: quote.dropoffTime,
-        ageId: "",
-        basePrice: quote.totalCost,
-        vehicleImage: quote.vehicleImage,
-        paymentAmount: amount,
-        paymentType: paymentChoice,
-        reservationRef: quote.reservationRef,
-        reservationNo: quote.reservationNo,
-        customerFirstName: quote.firstName,
-        customerLastName: quote.lastName,
-        customerEmail: quote.email,
-        numberofdays: quote.days,
-        dailyrate: quote.dailyRate,
-        totalcost: quote.totalCost,
-        payment: quote.paidToDate,
-        balancedue: quote.balanceDue,
-        totalRateAfterDiscount: quote.totalCost,
-        mandatoryFees: quote.mandatoryFees,
-      });
-      navigate("/payment");
-    } catch (err) {
-      console.error("Failed to start payment:", err);
-      toast.error("We couldn't start the payment. Please try again.");
-      setIsPaying(false);
-    }
-  };
 
   const dueNow = quote ? (quote.balanceDue > 0 ? quote.balanceDue : quote.totalCost) : 0;
-  const amountDueNow = paymentChoice === "deposit" ? Math.min(DEPOSIT_AMOUNT, dueNow) : dueNow;
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -237,13 +207,14 @@ const CompleteBooking = () => {
                 </div>
               </div>
               {error && <p className="text-sm text-destructive">{error}</p>}
+              {linkMessage && <p role="status" className="text-sm text-muted-foreground">{linkMessage}</p>}
               <Button onClick={() => lookup(reference, surname)} disabled={isLoading} size="lg">
                 {isLoading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Looking up your quote
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Checking your reference
                   </>
                 ) : (
-                  "Find my quote"
+                  "Email my secure link"
                 )}
               </Button>
               <p className="text-sm text-muted-foreground flex items-center gap-2">
@@ -360,19 +331,10 @@ const CompleteBooking = () => {
                 </button>
               </div>
 
-              <Button onClick={handlePayNow} disabled={isPaying} size="lg" className="w-full">
-                {isPaying ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Opening secure payment
-                  </>
-                ) : (
-                  `Pay ${money(amountDueNow)} & confirm booking`
-                )}
-              </Button>
+              <Button disabled size="lg" className="w-full">Please call to arrange payment</Button>
 
               <p className="text-sm text-muted-foreground flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4" /> Secure card payment via Windcave. Your booking is
-                confirmed the moment payment succeeds.
+                <ShieldCheck className="h-4 w-4" /> Call 0800 525 663 to arrange payment and confirm your booking.
               </p>
 
               <button
@@ -380,6 +342,8 @@ const CompleteBooking = () => {
                 className="text-sm underline text-muted-foreground"
                 onClick={() => {
                   setQuote(null);
+                  setQuoteToken('');
+                  setLinkMessage('');
                   setError(null);
                 }}
               >

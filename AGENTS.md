@@ -46,4 +46,5 @@
 - Voice-agent booking-system calls retry transient 5xx/network failures with short backoff and cache the branch list, and a final transient failure tells the model to retry once before offering a callback; booking-system edge blips (e.g. 520) otherwise end live quotes.
 - Voice front-desk tools verify callers server-side on every call (booking number + surname + phone on the booking) and only send links to the booking's own email; existing-booking changes become verified staff change requests with a live availability check because our booking API cannot edit bookings.
 
-- RCM browser calls carry no credentials or signatures; rcm-proxy signs server-side, allows only public search reads and authenticated owner/admin customer reads, and denies generic writes. Verify live customer email before returning booking details; restoring RCM must use dedicated validated booking/payment operations rather than reopening the arbitrary relay.
+- RCM proxy signs server-side, permits public search and verified owner/admin reads, and denies generic writes; restoration uses dedicated validated operations, never reopening the relay.
+- RCM quote access uses hashed expiring fragment credentials, live email scope and a summary whitelist; bare references only request fixed-recipient emails. Financial writes await verified provider contracts.

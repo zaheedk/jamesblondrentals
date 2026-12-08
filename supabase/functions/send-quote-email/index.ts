@@ -1,4 +1,5 @@
 import { customerAccess, authorisedBooking, AccessError } from "../_shared/customer-access.ts";
+import { issueQuoteLink } from '../_shared/rcm-quote-access.ts';
 import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { TEMPLATES } from '../_shared/transactional-email-templates/registry.ts'
@@ -47,13 +48,15 @@ Deno.serve(async (req) => {
   const recipientEmail = booking.customer_email;
   if (!recipientEmail) return json({ error: 'Booking has no email' },409);
   const reservationRef = booking.reservation_reference || booking.booking_reference;
-  const siteUrl = 'https://www.jamesblond.co.nz';
+  let completeUrl: string;
+  try { completeUrl = (await issueQuoteLink(access.admin, reservationRef || '', recipientEmail)).url; }
+  catch { return json({ error: 'Quote link could not be verified. Please ask staff to check the booking.' }, 503); }
   const templateData = {
     customerName: [booking.customer_first_name,booking.customer_last_name].filter(Boolean).join(' '),
     reservationRef, reservationNo: booking.booking_reference || '', vehicleName: booking.vehicle_name || '',
     pickupDate: booking.pickup_date, pickupTime: booking.pickup_time, dropoffDate: booking.dropoff_date, dropoffTime: booking.dropoff_time,
     pickupLocation: booking.pickup_location_name || '', dropoffLocation: booking.dropoff_location_name || '',
-    totalCost: String(booking.total_amount ?? ''), completeUrl: `${siteUrl}/complete-booking/${encodeURIComponent(reservationRef || '')}`,
+    totalCost: String(booking.total_amount ?? ''), completeUrl,
   };
 
   const template = TEMPLATES[TEMPLATE_NAME]
