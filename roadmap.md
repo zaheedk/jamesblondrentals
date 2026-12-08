@@ -1,3 +1,8 @@
+# Rate discount setup
+- [ ] Add an RCM-style discount list and editable setup form.
+- [ ] Import every supplied discount row without merging duplicates or guessing missing restrictions.
+- [ ] Verify saved data, validation and the setup screen.
+
 # Roadmap
 
 ## Additional-driver existing-record lookup — 8 December 2026

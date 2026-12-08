@@ -10,6 +10,7 @@ const optionalFlag = (key: string, label: string) => field(key, label, 'boolean'
 const amount = (key: string, label: string, required = false) => field(key, label, 'number', { min: 0, max: 1000000, required });
 const contactFields: ConfigField[] = [field('contact_person', 'Contact person'),field('address', 'Address'),field('suburb', 'Suburb'),field('city', 'City'),field('state', 'State / province'),field('postcode', 'Postcode'),field('phone', 'Phone'),field('email', 'Email'),field('fax', 'Fax')];
 export const systemSetupModules: ConfigModule[] = [
+ { key: 'rate_discount', label: 'Rate discounts', group: 'Pricing', source: 'rate-discounts', fields: [field('pickup_location', 'Pickup location', 'text', { required: true, default: 'All' }),field('dropoff_location', 'Dropoff location', 'text', { required: true, default: 'All' }),field('category_name', 'Category', 'text', { required: true }),field('rate', 'Discount rate %', 'number', { required: true, min: 0, max: 100 }),optionalFlag('web_discount', 'Web rate discount'),field('min_days', 'Apply over or at (days)', 'number', { min: 1, max: 36500, integer: true }),field('max_days', 'Apply under or at (days)', 'number', { min: 1, max: 36500, integer: true }),field('booking_from', 'Booking date from', 'date'),field('booking_to', 'Booking date to', 'date'),field('pickup_from', 'Pickup date from', 'date'),field('dropoff_to', 'Dropoff date to', 'date'),field('campaign_code', 'Campaign code'),field('source_row', 'Imported row number', 'number', { min: 1, max: 1000000, integer: true }),field('source_year', 'Imported pickup year', 'number', { min: 1900, max: 9999, integer: true })] },
  { key: 'season', label: 'Seasons', group: 'Pricing', source: 'seasons', fields: [{ ...location, required: true },field('start_date', 'Start date (inclusive)', 'date', { required: true }),field('end_date', 'End date (exclusive)', 'date', { required: true })] },
  { key: 'rate_band', label: 'Rate structure', group: 'Pricing', source: 'rate-structure', fields: [field('from_day', 'From day', 'number', { required: true, min: 1, max: 36500, integer: true }),field('to_day', 'To day (0 = or more)', 'number', { required: true, min: 0, max: 36500, integer: true })] },
  { key: 'rate', label: 'Rental rates', group: 'Pricing', source: 'rates-by-season', fields: [{ ...location, required: true },field('season_id', 'Season', 'season'),{ ...category, required: true },field('band_id', 'Rate structure', 'band', { required: true }),amount('daily_rate', 'Daily rental rate (GST included)', true),field('currency', 'Currency', 'text', { required: true, default: 'NZD' })] },
@@ -50,6 +51,13 @@ export function validateConfig(kind: string, value: { name: string; code: string
   if (f.type === 'date' && !validDate(String(v))) throw new Error('Check ' + f.label);
  }
  const d = value.data;
+ if (kind === 'rate_discount') {
+  if (d.min_days != null && d.max_days != null && Number(d.max_days) < Number(d.min_days)) throw new Error('Maximum days must be at least minimum days');
+  for (const [from,to] of [['booking_from','booking_to'],['pickup_from','dropoff_to']]) {
+   if (!!d[from] !== !!d[to]) throw new Error('Complete both dates or leave both blank');
+   if (d[from] && String(d[to]) < String(d[from])) throw new Error('Date ranges must end on or after their start');
+  }
+ }
  if (kind === 'country') {
   if (Number(d.tax_rate) > 0 && !String(d.tax_name || '').trim()) throw new Error('Set a sales tax name for a non-zero tax rate');
   if (d.is_default && !value.active) throw new Error('The default country must be active');
