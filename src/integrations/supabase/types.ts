@@ -681,44 +681,71 @@ export type Database = {
       }
       booking_rcm_financials: {
         Row: {
+          agent_collected: number | null
+          agent_commission: number | null
           booking_total: number | null
           created_at: string
           customer_name: string
+          daily_rates: number | null
+          days: number | null
+          extra_fees: NonNullable<Json>
+          extras_total: number | null
+          insurance_total: number | null
           payments: NonNullable<Json>
           pickup_date: string | null
           pickup_location: string | null
           reservation_no: string
           return_date: string | null
+          sales_tax: number | null
           source_file: string
+          state_tax: number | null
           status: string
           total_rates: number | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          agent_collected?: number | null
+          agent_commission?: number | null
           booking_total?: number | null
           created_at?: string
           customer_name?: string
+          daily_rates?: number | null
+          days?: number | null
+          extra_fees?: NonNullable<Json>
+          extras_total?: number | null
+          insurance_total?: number | null
           payments?: NonNullable<Json>
           pickup_date?: string | null
           pickup_location?: string | null
           reservation_no: string
           return_date?: string | null
+          sales_tax?: number | null
           source_file: string
+          state_tax?: number | null
           status: string
           total_rates?: number | null
           updated_at?: string
         }
         Update: {
+          agent_collected?: number | null
+          agent_commission?: number | null
           booking_total?: number | null
           created_at?: string
           customer_name?: string
+          daily_rates?: number | null
+          days?: number | null
+          extra_fees?: NonNullable<Json>
+          extras_total?: number | null
+          insurance_total?: number | null
           payments?: NonNullable<Json>
           pickup_date?: string | null
           pickup_location?: string | null
           reservation_no?: string
           return_date?: string | null
+          sales_tax?: number | null
           source_file?: string
+          state_tax?: number | null
           status?: string
           total_rates?: number | null
           updated_at?: string

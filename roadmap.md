@@ -1,3 +1,9 @@
+## Supplied RCM rates, fees and actual booking charges — 8 December 2026
+- [ ] Import the supplied seasonal rates, duration bands, insurance, kilometre and one-way fee schedules into isolated Booking Management setup.
+- [ ] Attach exact RCM totals, fee lines and payment records to the 250 imported bookings without recalculating saved RCM charges.
+- [ ] Use the imported setup for office-draft estimates, save only option identifiers/quantities, and keep live website/RCM pricing unchanged.
+- [ ] Verify source/database counts and values, pricing rules, desktop/mobile booking fees and payments; real staff verification remains blocked by external Supabase session limits.
+
 ## Reservation sheet header and default window
 - [x] Move the colour key onto the date row and open the sheet three days back / thirty-five days forward.
 - [x] Date-window tests and a simulated staff check pass (legend on the date line, tick boxes control the bars, Today restores the window, mobile wraps); preview build OK. Real staff sign-in unavailable.
