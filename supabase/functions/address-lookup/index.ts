@@ -16,7 +16,7 @@ Deno.serve(async req => {
     await privilegedAccess(req);
     const parsed = Body.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return json({ error: 'Invalid request', fields: parsed.error.flatten().fieldErrors }, 400);
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY'); const GOOGLE_MAPS_API_KEY = Deno.env.get('GOOGLE_MAPS_API_KEY');
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY'); const GOOGLE_MAPS_API_KEY = Deno.env.get('GOOGLE_MAPS_API_KEY_1');
     if (!LOVABLE_API_KEY || !GOOGLE_MAPS_API_KEY) return json({ error: 'Address lookup is not configured' }, 503);
     const headers = { Authorization: `Bearer ${LOVABLE_API_KEY}`, 'X-Connection-Api-Key': GOOGLE_MAPS_API_KEY, 'Content-Type': 'application/json' };
     const b = parsed.data;
