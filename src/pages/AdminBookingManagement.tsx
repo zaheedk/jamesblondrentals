@@ -9,8 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@/components/ui/table';
-import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, ArrowLeft, ArrowUpRight, Plus, Pencil, RefreshCw, Search, CalendarDays, ClipboardCheck, Settings2, Building2, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, ArrowLeft, Plus, Pencil, RefreshCw, Search, CalendarDays, Settings2, Building2, ChevronRight } from 'lucide-react';
 import PageSEO from '@/components/PageSEO';
+import BookingManagementOverview from '@/components/admin/BookingManagementOverview';
 import { FleetVehicleEditor, type FleetVehicle } from '@/components/admin/FleetVehicleEditor';
 import FleetExtraItems from '@/components/admin/FleetExtraItems';
 import BookingSetupDirectory from '@/components/admin/BookingSetupDirectory';
@@ -36,6 +37,14 @@ const sectionGroups = [
   { label: 'Workspace', items: ['overview', 'reservations'] },
   { label: 'Fleet administration', items: ['vehicles', 'compliance'] },
   { label: 'Booking configuration', items: ['system-setup', 'company', 'locations', 'category-types', 'categories', 'extras'] },
+];
+const moduleLinks = [
+  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'reservations', label: 'Reservations', icon: CalendarDays },
+  { id: 'vehicles', label: 'Vehicle maintenance', icon: Car },
+  { id: 'compliance', label: 'Compliance', icon: ShieldCheck },
+  { id: 'system-setup', label: 'System setup', icon: Settings2 },
+  { id: 'company', label: 'Company & locations', icon: Building2 },
 ];
 
 export default function AdminBookingManagement() {
@@ -63,10 +72,12 @@ export default function AdminBookingManagement() {
     return { vehicles: vehicles.map(v => ({ ...v, details: byId.get(v.id) })), branches: b.data, categories: c.data };
   } });
   const vehicles = data?.vehicles || []; const branches = data?.branches || []; const categories = data?.categories || [];
-  const attention = (v: FleetVehicle) => [dueState(v.details?.inspection_due), dueState(v.details?.registration_due), kmState(v.details?.ruc_due_km, v.details?.odometer), kmState(v.details?.service_due_km, v.details?.odometer)].some(s => s === 'overdue' || s === 'soon');
   const filtered = vehicles.filter(v => (!branch || v.branch === branch) && (status === 'all' || (status === 'active' ? v.active : !v.active)) && [v.rego, v.make, v.model, v.category, v.details?.fleet_number].join(' ').toLowerCase().includes(query.toLowerCase()));
   const switchTab = (id: string) => { setParams({ view: id }); setQuery(''); setBranch(''); setStatus('all'); };
-  const refresh = () => client.invalidateQueries({ queryKey: ['fleet-management', user?.id] });
+  const refresh = () => {
+    client.invalidateQueries({ queryKey: ['fleet-management', user?.id] });
+    client.invalidateQueries({ queryKey: ['booking-management-overview', user?.id] });
+  };
   if (loading || isLoading) return <div className="p-8"><Skeleton className="h-72 w-full" /></div>;
   if (!user) return <Navigate to="/login" replace />;
   if (!isOfficeAdmin) return <div className="p-12 text-center"><h1 className="text-2xl font-semibold">Access restricted</h1><p className="mt-2 text-muted-foreground">This workspace is only available to office staff.</p><Button asChild variant="outline" className="mt-4"><Link to="/member-dashboard">Back to dashboard</Link></Button></div>;
@@ -86,8 +97,14 @@ export default function AdminBookingManagement() {
       <div className="hidden lg:flex items-center text-xs"><span>Operations</span><ChevronRight className="mx-2 h-3.5 w-3.5" /><span className="font-semibold">{activeSection.label}</span></div>
       <div className="flex items-center gap-2"><Badge className="management-shell-badge hidden sm:inline-flex" variant="outline"><ShieldCheck className="mr-1.5 h-3 w-3" />Staff workspace</Badge><Button asChild variant="ghost" size="sm" className="management-shell-button"><Link to="/member-dashboard"><ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Admin dashboard</span></Link></Button></div>
     </header>
-    <div className="flex min-h-[calc(100vh-3.5rem)]">
-      <aside className={`${collapsed ? 'w-[68px]' : 'w-[248px]'} management-sidebar sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r transition-[width] md:flex`}>
+    <nav className="management-module-strip sticky top-14 z-40" aria-label="Booking management modules">
+      <div className="management-module-strip-inner">{moduleLinks.map(module => {
+        const active = tab === module.id || (module.id === 'company' && ['locations', 'category-types', 'categories', 'extras'].includes(tab));
+        return <Button key={module.id} variant="ghost" className="management-module-link" aria-current={active ? 'page' : undefined} onClick={() => switchTab(module.id)}><module.icon className="h-5 w-5" /><span>{module.label}</span></Button>;
+      })}</div>
+    </nav>
+    <div className="flex min-h-[calc(100vh-8rem)]">
+      <aside className={`${collapsed ? 'w-[68px]' : 'w-[248px]'} management-sidebar sticky top-32 hidden h-[calc(100vh-8rem)] shrink-0 flex-col border-r transition-[width] md:flex`}>
         <nav aria-label="Management sections" className="management-navigation flex-1 overflow-y-auto py-3">
           {sectionGroups.map(group => <div key={group.label} className="management-nav-group">{!collapsed && <p className="management-nav-label">{group.label}</p>}{group.items.map(id => { const s = sections.find(item => item.id === id)!; return <Button key={s.id} variant="ghost" className={`management-nav-item w-full ${collapsed ? 'justify-center px-0' : 'justify-start'}`} title={s.label} aria-current={tab === s.id ? 'page' : undefined} aria-label={s.label} onClick={() => switchTab(s.id)}><s.icon className="h-4 w-4 shrink-0" />{!collapsed && <span className="ml-3 truncate">{s.label}</span>}</Button>; })}</div>)}
         </nav>
@@ -101,17 +118,15 @@ export default function AdminBookingManagement() {
             <div className="management-page-actions"><Button variant="outline" size="icon" aria-label="Refresh workspace" onClick={refresh} disabled={fetching}><RefreshCw className={`h-4 w-4 ${fetching ? 'animate-spin' : ''}`} /></Button>{(tab === 'overview' || tab === 'vehicles') && <Button onClick={() => setEditing(null)}><Plus className="mr-2 h-4 w-4" />Add vehicle</Button>}</div>
           </div>
           {error ? <div role="alert" className="management-alert"><p className="text-destructive">Fleet records could not be loaded. {error.message}</p><Button variant="outline" className="mt-3" onClick={refresh}>Try again</Button></div> : fetching ? <Skeleton className="h-72 w-full" /> : <>
-            {tab === 'overview' && <div className="space-y-5">
-              <div className="management-metrics grid grid-cols-2 xl:grid-cols-4">{[
-                { label: 'Fleet vehicles', value: vehicles.length, note: 'All registered vehicles', icon: Car, view: 'vehicles' },
-                { label: 'Active in register', value: vehicles.filter(v => v.active).length, note: 'Currently marked active', icon: ClipboardCheck, view: 'vehicles' },
-                { label: 'Need attention', value: vehicles.filter(v => v.active && attention(v)).length, note: 'Compliance or service due', icon: ShieldCheck, view: 'compliance' },
-                { label: 'Locations', value: branches.length, note: 'Operational branches', icon: MapPin, view: 'locations' },
-              ].map(s => <Button key={s.label} variant="ghost" className="management-metric" onClick={() => switchTab(s.view)}><div className="flex w-full items-start justify-between gap-3"><span className="management-metric-label">{s.label}</span><s.icon className="h-4 w-4 text-primary" /></div><span className="management-metric-value">{s.value}</span><span className="management-metric-note">{s.note}</span></Button>)}</div>
-              <section className="management-panel"><div className="management-panel-header"><div><h2>Compliance attention</h2><p>Active vehicles requiring inspection or service follow-up.</p></div><Button variant="ghost" size="sm" onClick={() => switchTab('compliance')}>View all <ArrowUpRight className="ml-2 h-4 w-4" /></Button></div>{fleetTable(vehicles.filter(v => v.active && attention(v)).slice(0, 5), true)}<p className="management-panel-note">{vehicles.filter(v => v.active && !v.details).length} active vehicles have no compliance details recorded.</p></section>
-              <section className="management-panel"><div className="management-panel-header"><div><h2>Fleet by location</h2><p>Active vehicles assigned to each operational branch.</p></div></div><div className="grid sm:grid-cols-2 xl:grid-cols-3">{branches.map(b => <Button key={b.id} variant="ghost" className="management-location-card" onClick={() => { switchTab('vehicles'); setBranch(b.code); }}><span className="min-w-0 text-left"><span className="block truncate font-semibold">{b.name}</span><span className="management-code mt-1">{b.code}</span></span><span className="management-location-count">{vehicles.filter(v => v.branch === b.code && v.active).length}</span></Button>)}</div></section>
-              <section className="management-commandbar"><span className="management-commandbar-label">Related workspaces</span><div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="sm"><Link to="/admin/temporary-bookings"><CalendarDays className="mr-2 h-4 w-4" />Reservation planner</Link></Button><Button asChild variant="outline" size="sm"><Link to="/admin/groom-checklists"><ClipboardCheck className="mr-2 h-4 w-4" />Inspection records</Link></Button><Button asChild variant="outline" size="sm"><Link to="/photo-gallery">Vehicle photos <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button></div></section>
-            </div>}
+            {tab === 'overview' && <BookingManagementOverview
+              userId={user.id}
+              displayName={user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Staff member'}
+              vehicles={vehicles}
+              branches={branches}
+              onNavigate={switchTab}
+              onDesk={view => setParams({ view: 'reservations', desk: view })}
+              onAddVehicle={() => setEditing(null)}
+            />}
             {(tab === 'vehicles' || tab === 'compliance') && <section><div className="management-toolbar flex flex-wrap gap-3"><div className="w-full sm:w-72"><label htmlFor="fleet-search" className="management-filter-label">Search fleet</label><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input id="fleet-search" className="pl-9" aria-label="Search fleet" placeholder="Registration, model or fleet number" value={query} onChange={e => setQuery(e.target.value)} /></div></div><div><label htmlFor="fleet-location-filter" className="management-filter-label">Location</label><select id="fleet-location-filter" aria-label="Filter location" className="management-native-select max-w-full" value={branch} onChange={e => setBranch(e.target.value)}><option value="">All locations</option>{branches.map(b => <option key={b.id} value={b.code}>{b.name}</option>)}</select></div><div><label htmlFor="fleet-status-filter" className="management-filter-label">Register status</label><select id="fleet-status-filter" aria-label="Filter fleet status" className="management-native-select" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div><span className="management-record-count">{filtered.length} vehicles</span></div>{fleetTable(filtered, tab === 'compliance')}</section>}
             {tab === 'company' && <BookingCompanySettings userId={user.id} />}
             {tab === 'system-setup' && <BookingSystemSetup userId={user.id} selected={params.get('setup')} onSelect={key => setParams(key ? { view: 'system-setup', setup: key } : { view: 'system-setup' })} />}
