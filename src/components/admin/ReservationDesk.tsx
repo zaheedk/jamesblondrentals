@@ -18,6 +18,7 @@ import ReservationAllocation from './ReservationAllocation';
 import { hasReservationSearch, matchesReservationSearch, reservationSearchFields, type ReservationSearch } from '@/lib/reservation-search';
 import { deskStatuses, deskDate, localTime, instant, draftVehicles, categoryMatches, DESK_SYNC_KEY, openDeskFormWindow, deskFormPreset, rememberBookingWindowSize, type DeskReservation, type DeskLocation, type DeskCategory, type DeskVehicle } from '@/lib/reservation-desk';
 import type { Tables } from '@/integrations/supabase/types';
+import type { RcmFinancial } from '@/lib/reservation-pricing';
 import { reservationSheetDays, shiftSheetDate, sheetDefaultWindow } from '@/lib/reservation-sheet-dates';
 
 type Props = { userId: string; locations: DeskLocation[]; categories: DeskCategory[]; vehicles: DeskVehicle[]; search: ReservationSearch; onSearch: (search: ReservationSearch) => void; onQuickSearch: () => void };
@@ -49,9 +50,14 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
       const r = await supabase.from('booking_reservations').select('*').order('pickup_at').order('id').range(offset,offset+499);
       if (r.error) throw r.error; rows.push(...r.data); if (r.data.length < 500) break;
     }
+    const financials: RcmFinancial[] = [];
+    for (let offset = 0; ; offset += 500) {
+      const r = await supabase.from('booking_rcm_financials').select('*').order('reservation_no').range(offset, offset + 499);
+      if (r.error) throw r.error; financials.push(...r.data); if (r.data.length < 500) break;
+    }
     const [s, c] = await Promise.all([supabase.from('booking_location_settings').select('*'), supabase.from('booking_system_setup').select('name').eq('kind', 'country').eq('active', true).order('name')]);
     if (s.error) throw s.error; if (c.error) throw c.error;
-    return { rows, settings: s.data, countries: c.data.map(country => country.name) };
+    return { rows, settings: s.data, countries: c.data.map(country => country.name), financials };
   } });
   // A booking form lives in its own window, so a save there has to refresh this one.
   useEffect(() => {
@@ -116,11 +122,11 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
   }, [form, params, rows]);
   if (form) return <section className="space-y-4">
     {formEntry
-      ? <ReservationDraftEditor entry={formEntry} kind={formEntry.status === 'quotation' ? 'quotation' : 'reservation'} locations={locations} categories={categories} vehicles={vehicles} reservations={rows} settings={settings} countries={data?.countries || []} onClose={() => window.close()} onSaved={() => refresh()} />
+      ? <ReservationDraftEditor entry={formEntry} kind={formEntry.status === 'quotation' ? 'quotation' : 'reservation'} locations={locations} categories={categories} vehicles={vehicles} reservations={rows} settings={settings} countries={data?.countries || []} financial={formEntry.reservation_no ? data?.financials.find(item => item.reservation_no === formEntry.reservation_no) || null : null} onClose={() => window.close()} onSaved={() => refresh()} />
       : isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : <div role="alert" className="border p-5 text-destructive">This booking could not be found. <Button variant="outline" className="ml-3" onClick={() => setParams({ view: 'reservations' })}>Back to Reservations</Button></div>}
   </section>;
   return <section className={view === 'sheet' ? 'space-y-2 [&_.management-toolbar]:p-2 [&_.management-toolbar]:gap-2 [&_.management-toolbar_.space-y-2]:space-y-1 [&_.management-toolbar_input]:h-8 [&_.management-toolbar_button]:h-8' : 'space-y-4'}>
-    {view !== 'sheet' && <div className="management-commandbar"><div className="flex gap-2 flex-wrap"><Badge variant="secondary">Unpriced</Badge></div><div className="flex gap-2 flex-wrap"><Button variant="outline" size="icon" title="Refresh drafts" aria-label="Refresh drafts" disabled={isFetching} onClick={refresh}><RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} /></Button><Button variant="outline" size="sm" disabled={!categories.length} onClick={() => create('quotation')}><FileText className="h-4 w-4 mr-2" />New quotation draft</Button><Button size="sm" disabled={!categories.length} onClick={() => create('reservation')}><Plus className="h-4 w-4 mr-2" />New reservation draft</Button></div></div>}
+    {view !== 'sheet' && <div className="management-commandbar"><div className="flex gap-2 flex-wrap"><Badge variant="secondary">RCM charges · draft estimates</Badge></div><div className="flex gap-2 flex-wrap"><Button variant="outline" size="icon" title="Refresh drafts" aria-label="Refresh drafts" disabled={isFetching} onClick={refresh}><RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} /></Button><Button variant="outline" size="sm" disabled={!categories.length} onClick={() => create('quotation')}><FileText className="h-4 w-4 mr-2" />New quotation draft</Button><Button size="sm" disabled={!categories.length} onClick={() => create('reservation')}><Plus className="h-4 w-4 mr-2" />New reservation draft</Button></div></div>}
     {view !== 'sheet' && <Tabs value={view || 'enquiry'} onValueChange={v => { if (v === 'sheet') { const q = new URLSearchParams(params); q.set('desk','sheet'); window.open(`${window.location.pathname}?${q.toString()}`, '_blank', 'noopener'); return; } set('desk',v); }}><TabsList className="management-workspace-tabs flex flex-wrap h-auto justify-start border rounded-none p-0 gap-0">{views.map(v => <TabsTrigger key={v.id} value={v.id} className="h-10 px-4"><v.icon className="h-4 w-4 mr-2" />{v.label}</TabsTrigger>)}</TabsList></Tabs>}
     {!categories.length && <div className="border-l-4 border-primary bg-muted/30 p-4 flex flex-wrap justify-between gap-3 items-center"><p className="text-sm">No vehicle categories configured.</p><Button variant="outline" onClick={() => setParams({ view: 'categories' })}>Vehicle categories</Button></div>}
     {view === 'enquiry' && <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"><div className="flex flex-wrap gap-2 items-center">{searching ? <><Badge variant="secondary">All dates · All locations · All statuses</Badge>{reservationSearchFields.filter(field => search[field.key]?.trim()).map(field => <Badge key={field.key} variant="outline" className="max-w-full break-all whitespace-normal">{field.label}: {search[field.key]}</Badge>)}</> : <span className="text-xs text-muted-foreground">Saved booking records</span>}</div><div className="flex gap-2">{searching && <Button variant="ghost" size="sm" onClick={() => onSearch({})}>Clear search</Button>}<Button variant="outline" size="sm" onClick={onQuickSearch}><Search className="mr-2 h-4 w-4" />Quick search</Button></div></div>}

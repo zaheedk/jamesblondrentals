@@ -1,0 +1,169 @@
+import { z } from 'zod';
+import type { Tables } from '@/integrations/supabase/types';
+import type { SetupConfigRecord } from './booking-system-setup';
+import type { PricingSelection } from './reservation-desk';
+
+export type RcmFinancial = Tables<'booking_rcm_financials'>;
+export const nzd = (value: number | null | undefined) => value == null || !Number.isFinite(Number(value)) ? '—' : new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD' }).format(Number(value));
+const cents = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+
+export const feeLineSchema = z.object({ name: z.string().max(500), amount: z.number().finite() });
+export const paymentLineSchema = z.object({ date: z.string().nullable(), type: z.string().max(120), reference: z.string().max(500), amount: z.number().finite(), merchant_fee: z.number().finite().default(0) });
+export type RcmFeeLine = z.infer<typeof feeLineSchema>;
+export type RcmPayment = z.infer<typeof paymentLineSchema>;
+export const actualFeeLines = (value: unknown): RcmFeeLine[] => z.array(feeLineSchema).catch([]).parse(value);
+export const actualPayments = (value: unknown): RcmPayment[] => z.array(paymentLineSchema).catch([]).parse(value);
+export const actualPaymentTotal = (payments: RcmPayment[]) => cents(payments.reduce((sum, payment) => sum + payment.amount, 0));
+export const actualBalance = (financial: RcmFinancial) => cents(Number(financial.booking_total || 0) - actualPaymentTotal(actualPayments(financial.payments)));
+export const isInsuranceLine = (line: RcmFeeLine) => /excess|care free|peace of mind|easy rider/i.test(line.name);
+export const isMileageLine = (line: RcmFeeLine) => /\bkms?\b|kilometre|mileage/i.test(line.name);
+
+export type DraftPriceContext = {
+  pickup: string;
+  end: string;
+  pickupLocationId: string;
+  returnLocationId: string;
+  rateLocationId: string;
+  categoryId: string;
+  categoryTypeId: string | null;
+  driverAge: number | null;
+  pickupCode: string;
+  returnCode: string;
+  categoryName: string;
+  today?: string;
+};
+export type RentalRate = { days: number; dailyRate: number; total: number; season: SetupConfigRecord; band: SetupConfigRecord; record: SetupConfigRecord };
+export type DraftFeeLine = { id: string; name: string; quantity: number; rate: number; total: number; type: string; mandatory: boolean };
+export type DraftPrice = {
+  days: number;
+  rental: RentalRate | null;
+  rentalError: string;
+  discounts: SetupConfigRecord[];
+  discount: SetupConfigRecord | null;
+  discountTotal: number;
+  insuranceOptions: SetupConfigRecord[];
+  insurance: SetupConfigRecord | null;
+  insuranceTotal: number;
+  mileageOptions: SetupConfigRecord[];
+  mileage: SetupConfigRecord | null;
+  mileageTotal: number;
+  feeOptions: SetupConfigRecord[];
+  fees: DraftFeeLine[];
+  extrasTotal: number;
+  grandTotal: number | null;
+};
+
+export const rentalDuration = (pickup: string, end: string) => pickup && end ? Math.max(1, Math.ceil((Date.parse(end) - Date.parse(pickup)) / 86400000)) : 0;
+const data = (record: SetupConfigRecord) => record.data;
+const number = (value: unknown, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+const text = (value: unknown) => String(value || '');
+const active = (records: SetupConfigRecord[], kind: string) => records.filter(record => record.kind === kind && record.active);
+const dayMatches = (from: unknown, to: unknown, days: number) => (from == null || number(from) <= days) && (to == null || number(to) === 0 || number(to) >= days);
+const scopeMatches = (record: SetupConfigRecord, context: DraftPriceContext, locationKey = 'location_id') => {
+  const d = data(record);
+  return (!d[locationKey] || d[locationKey] === context.pickupLocationId || d[locationKey] === context.rateLocationId)
+    && (!d.category_id || d.category_id === context.categoryId)
+    && (!d.type_id || d.type_id === context.categoryTypeId);
+};
+const rangeTextMatches = (value: unknown, contextValue: string) => ['', 'All', 'All Locations', 'All Category'].includes(text(value)) || text(value).toLowerCase() === contextValue.toLowerCase();
+
+export function findRentalRate(records: SetupConfigRecord[], context: DraftPriceContext): { rate: RentalRate | null; days: number; error: string } {
+  const days = rentalDuration(context.pickup, context.end);
+  if (!context.pickup || !context.end || !context.pickupLocationId || !context.categoryId) return { rate: null, days, error: 'Choose a category, location and both dates to calculate a rate.' };
+  if (days < 1 || Date.parse(context.end) <= Date.parse(context.pickup)) return { rate: null, days, error: 'Return must be after pickup.' };
+  const band = active(records, 'rate_band').find(record => number(data(record).from_day) <= days && (number(data(record).to_day) === 0 || number(data(record).to_day) >= days));
+  if (!band) return { rate: null, days, error: `No supplied rate band covers ${days} days.` };
+  const pickupDate = context.pickup.slice(0, 10);
+  const seasons = active(records, 'season').filter(record => {
+    const d = data(record);
+    return d.location_id === context.rateLocationId && text(d.start_date) <= pickupDate && text(d.end_date) > pickupDate;
+  });
+  const season = seasons[0];
+  if (!season) return { rate: null, days, error: 'No supplied seasonal rate covers this pickup date and location.' };
+  const finalDate = new Date(Date.parse(context.end) - 1).toISOString().slice(0, 10);
+  if (finalDate >= text(data(season).end_date)) return { rate: null, days, error: 'This hire crosses RCM rate seasons; staff review is required before quoting.' };
+  const matches = active(records, 'rate').filter(record => {
+    const d = data(record);
+    return d.category_id === context.categoryId && d.location_id === context.rateLocationId && d.season_id === season.id && d.band_id === band.id;
+  });
+  const record = matches[0];
+  if (!record) return { rate: null, days, error: 'No supplied RCM rate covers this category, season and duration.' };
+  const dailyRate = number(data(record).daily_rate);
+  return { days, error: '', rate: { days, dailyRate, total: cents(dailyRate * days), season, band, record } };
+}
+
+export function eligibleDiscounts(records: SetupConfigRecord[], context: DraftPriceContext, days: number): SetupConfigRecord[] {
+  const pickupDate = context.pickup.slice(0, 10);
+  const today = context.today || new Date().toISOString().slice(0, 10);
+  return active(records, 'rate_discount').filter(record => {
+    const d = data(record);
+    if (!rangeTextMatches(d.pickup_location, context.pickupCode) && !rangeTextMatches(d.pickup_location, context.pickupLocationId)) return false;
+    if (!rangeTextMatches(d.dropoff_location, context.returnCode) && !rangeTextMatches(d.dropoff_location, context.returnLocationId)) return false;
+    if (!rangeTextMatches(d.category_name, context.categoryName)) return false;
+    if (d.min_days != null && number(d.min_days) > days) return false;
+    if (d.max_days != null && number(d.max_days) < days) return false;
+    if (d.pickup_from && (pickupDate < text(d.pickup_from) || pickupDate > text(d.dropoff_to))) return false;
+    if (d.booking_from && (today < text(d.booking_from) || today > text(d.booking_to))) return false;
+    if (d.campaign_code === 'earlyweekcommercial50') {
+      const hours = (Date.parse(context.end) - Date.parse(context.pickup)) / 3600000;
+      const startDay = new Date(`${context.pickup.slice(0, 10)}T12:00:00Z`).getUTCDay();
+      const final = new Date(Date.parse(context.end) - 1).toISOString().slice(0, 10);
+      const endDay = new Date(`${final}T12:00:00Z`).getUTCDay();
+      if (hours < 4 || startDay < 1 || startDay > 4 || endDay < 1 || endDay > 4) return false;
+    }
+    return true;
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function eligibleInsurance(records: SetupConfigRecord[], context: DraftPriceContext, days: number) {
+  return active(records, 'insurance').filter(record => {
+    const d = data(record);
+    if (!scopeMatches(record, context) || !dayMatches(d.from_day, d.to_day, days)) return false;
+    if (d.age_from != null && (context.driverAge == null || context.driverAge < number(d.age_from))) return false;
+    if (d.age_to != null && (context.driverAge == null || context.driverAge > number(d.age_to))) return false;
+    return true;
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function eligibleMileage(records: SetupConfigRecord[], context: DraftPriceContext, days: number) {
+  return active(records, 'mileage').filter(record => {
+    const d = data(record);
+    return scopeMatches(record, context) && dayMatches(d.from_day, d.to_day, days) && !d.date_range;
+  }).sort((a, b) => Number(b.data.is_default === true) - Number(a.data.is_default === true) || a.name.localeCompare(b.name));
+}
+
+function eligibleFees(records: SetupConfigRecord[], context: DraftPriceContext) {
+  return active(records, 'extra_fee').filter(record => scopeMatches(record, context)).sort((a, b) => Number(b.data.mandatory === true) - Number(a.data.mandatory === true) || a.name.localeCompare(b.name));
+}
+
+export function calculateDraftPrice(records: SetupConfigRecord[], context: DraftPriceContext, selection: PricingSelection): DraftPrice {
+  const found = findRentalRate(records, context);
+  const rental = found.rate;
+  const days = found.days;
+  const rentalTotal = rental?.total || 0;
+  const discounts = eligibleDiscounts(records, context, days);
+  const discount = discounts.find(record => record.id === selection.discount_id) || null;
+  const discountTotal = discount ? cents(rentalTotal * number(data(discount).rate) / 100) : 0;
+  const insuranceOptions = eligibleInsurance(records, context, days);
+  const insurance = insuranceOptions.find(record => record.id === selection.insurance_id) || null;
+  let insuranceTotal = 0;
+  if (insurance) {
+    const d = data(insurance);
+    insuranceTotal = d.fee_type === 'Daily' ? number(d.rate) * days : number(d.rate);
+    if (d.max_price != null && number(d.max_price) > 0) insuranceTotal = Math.min(insuranceTotal, number(d.max_price));
+    insuranceTotal = cents(insuranceTotal);
+  }
+  const mileageOptions = eligibleMileage(records, context, days);
+  const mileage = mileageOptions.find(record => record.id === selection.mileage_id) || null;
+  const mileageTotal = mileage ? cents(number(data(mileage).daily_rate) * days) : 0;
+  const feeOptions = eligibleFees(records, context);
+  const selected = new Map(selection.extra_fees.map(fee => [fee.id, fee.quantity]));
+  const fees = feeOptions.filter(fee => selected.has(fee.id) || fee.data.mandatory === true).map(fee => {
+    const d = data(fee); const quantity = selected.get(fee.id) || 1; const rate = number(d.rate);
+    let total = d.fee_type === 'Daily' ? rate * days * quantity : d.fee_type === 'Percentage' ? (rentalTotal - discountTotal) * rate / 100 * quantity : rate * quantity;
+    if (d.max_price != null && number(d.max_price) > 0) total = Math.sign(total) * Math.min(Math.abs(total), number(d.max_price));
+    return { id: fee.id, name: fee.name, quantity, rate, total: cents(total), type: text(d.fee_type), mandatory: d.mandatory === true };
+  });
+  const extrasTotal = cents(fees.reduce((sum, fee) => sum + fee.total, 0) + insuranceTotal + mileageTotal);
+  return { days, rental, rentalError: found.error, discounts, discount, discountTotal, insuranceOptions, insurance, insuranceTotal, mileageOptions, mileage, mileageTotal, feeOptions, fees, extrasTotal, grandTotal: rental ? cents(rentalTotal - discountTotal + extrasTotal) : null };
+}

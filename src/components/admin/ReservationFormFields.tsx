@@ -12,11 +12,11 @@ export function TextControl({ id, label, value, onChange, disabled = false, type
   return <FormRow id={id} label={label}><Input id={id} type={type} disabled={disabled} maxLength={type === 'number' || type === 'date' ? undefined : maxLength} min={min} max={max} placeholder={placeholder} value={value ?? ''} onChange={event => onChange(event.target.value)} /></FormRow>;
 }
 
-export function SelectControl({ id, label, value, options, onChange, disabled = false, placeholder = 'Please select…' }: {
-  id: string; label: string; value: string | null; options: string[]; onChange: (value: string) => void; disabled?: boolean; placeholder?: string;
+export function SelectControl({ id, label, value, options, onChange, disabled = false, placeholder = 'Please select…', optionLabels = {} }: {
+  id: string; label: string; value: string | null; options: string[]; onChange: (value: string) => void; disabled?: boolean; placeholder?: string; optionLabels?: Record<string, string>;
 }) {
   const choices = value && !options.includes(value) ? [value, ...options] : options;
-  return <FormRow id={id} label={label}><select id={id} className="management-native-select" disabled={disabled} value={value || ''} onChange={event => onChange(event.target.value)}><option value="">{placeholder}</option>{choices.map(option => <option key={option} value={option}>{option}</option>)}</select></FormRow>;
+  return <FormRow id={id} label={label}><select id={id} className="management-native-select" disabled={disabled} value={value || ''} onChange={event => onChange(event.target.value)}><option value="">{placeholder}</option>{choices.map(option => <option key={option} value={option}>{optionLabels[option] || option}</option>)}</select></FormRow>;
 }
 
 export function YesNoControl({ id, label, value, onChange, disabled = false }: { id: string; label: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {

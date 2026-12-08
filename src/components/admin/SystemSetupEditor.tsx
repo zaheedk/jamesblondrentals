@@ -47,7 +47,7 @@ export default function SystemSetupEditor({ module, entry, directories, userId, 
   if (f.type === 'feeGroup') return directories.records.filter(r => r.kind === 'extra_fee_group' && r.active).sort((a,b) => Number(a.data.order_number ?? 1000000) - Number(b.data.order_number ?? 1000000) || a.name.localeCompare(b.name)).map(r => ({ id: r.name, name: r.name }));
   if (f.type === 'select') return (f.options || []).map(name => ({ id: name, name }));
   const kind = f.type === 'band' ? 'rate_band' : f.type === 'fee' ? 'extra_fee' : 'season';
-  return directories.records.filter(r => r.kind === kind && r.active && (f.type !== 'season' || r.data.location_id === data.location_id) && (f.type !== 'fee' || !r.data.bond)).map(r => ({ id: r.id, name: r.name }));
+  return directories.records.filter(r => r.kind === kind && r.active && (f.type !== 'season' || (r.data.location_id === data.location_id && (data.location_id || r.data.source_location === data.source_location))) && (f.type !== 'fee' || !r.data.bond)).map(r => ({ id: r.id, name: r.name }));
  };
  const render = (f: ConfigField) => {
   const key = 'system-' + f.key; const label = f.label + (f.required ? ' *' : '');

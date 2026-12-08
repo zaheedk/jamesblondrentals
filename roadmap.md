@@ -1,8 +1,9 @@
 ## Supplied RCM rates, fees and actual booking charges — 8 December 2026
-- [ ] Import the supplied seasonal rates, duration bands, insurance, kilometre and one-way fee schedules into isolated Booking Management setup.
-- [ ] Attach exact RCM totals, fee lines and payment records to the 250 imported bookings without recalculating saved RCM charges.
-- [ ] Use the imported setup for office-draft estimates, save only option identifiers/quantities, and keep live website/RCM pricing unchanged.
-- [ ] Verify source/database counts and values, pricing rules, desktop/mobile booking fees and payments; real staff verification remains blocked by external Supabase session limits.
+- [x] Import 808 supplied seasonal rate rows as 4,848 duration-band records, plus 26 seasons, 6 bands, 40 insurance, 14 kilometre and 368 one-way fee records; existing 98 extra fees remain intact.
+- [x] Attach exact RCM totals, fee lines and 306 payment entries to all 250 imported bookings without recalculating saved RCM charges; totals and payment sums match the source ($212,680.81 and $58,290.92), and all imported bookings are linked.
+- [x] Use imported setup for office-draft estimates, save only option IDs/quantities, keep existing RCM charges immutable and leave live website/RCM pricing and payment writes unchanged.
+- [x] 56 focused tests pass; synthetic desktop/mobile checks cover actual fees/payments, draft selection save/readback and aligned layouts with no runtime errors or page overflow; temporary import function deleted and preview build OK.
+- [ ] Real staff-session fee/payment readback — blocked: external Supabase cannot mint an authorised preview session.
 
 ## Reservation sheet header and default window
 - [x] Move the colour key onto the date row and open the sheet three days back / thirty-five days forward.
@@ -90,7 +91,7 @@
 - [ ] Verify real quote readback/email delivery — blocked: RCM still returns HTTP 502; no customer email sent during tests
 - [ ] Restore legacy RCM payment initiation, persisted attempts, provider verification, idempotent recording and quote conversion; update remaining reminder/phone senders and provide validated RCM new-booking operation — blocked: current RCM payment/quote-conversion documentation and available RCM service; real paid end-to-end check additionally needs authorised test booking/payment. Generic proxy writes remain denied; legacy quote payment button now directs customers to staff instead of a failing checkout
 - [ ] Review 11 pre-existing database advisory warnings separately — outside this request; new quote tables introduce no remaining warnings
-- [ ] Add daily/hourly rate structures from the two screenshots — interrupted migration was cancelled before execution; no rate data or schema changed
+- [x] Daily structures imported from the supplied export as 1, 2, 3–6, 7–14, 15–21 and 22–90 days; hourly structure values still require their own setup data
 
 ## Booking reports — 8 December 2026
 - [x] Add all 75 reports in four searchable groups matching the supplied screenshots
@@ -123,13 +124,13 @@
 - [x] Add isolated staff-only setup for seasons, duration bands, rates, extra fees, free km, tender/card classifications, states/provinces, rental sources, referrals, areas of use, cancellation reasons, note subjects and quote statuses; original RCM IDs preserved and locked once saved
 - [x] Verify 21 setup unit/anonymous tests and 12 rolled-back server checks (authorised save/read, overlaps, duplicates, stale edits, locked IDs, references, audit, non-staff denial); synthetic desktop/mobile create/read for all 14 forms plus edit/archive/history passes without overflow or runtime errors; build OK
 - [ ] Verify with a real staff browser session — blocked: external Supabase cannot mint a test session
-- [ ] Populate actual setup records — blocked: authoritative RCM exports, IDs, rates/fees and company policies required; no values were invented
-- [ ] Advanced discounts/insurance/agency pricing, templates/emails/SMS, users/permissions, agencies, system parameters, workflows, custom fields, budgets, ID checks and payment/email integrations — require reviewed module specifications and approved settings before implementation
+- [x] Populate supplied actual setup records: 194 countries, 13 fee groups, 98 extra fees, 751 discounts, 808 seasonal rate rows, insurance, kilometre and one-way schedules; unprovided IDs and settings remain unset rather than invented
+- [ ] Advanced agency pricing, hourly/part-day/weekend rates, templates/emails/SMS, users/permissions, agencies, system parameters, workflows, custom fields, budgets, ID checks and payment/email integrations — require reviewed module specifications and approved settings before implementation
 
 ## Reservations — staged build approved 7 December 2026
 - [x] Stage 1: source-backed independent unpriced draft desk, enquiry/update, allocation, 14-day sheet and history; 25 tests pass, synthetic desktop/phone create/read/edit/allocate/history/cancel checks pass, build OK; live RCM/interim unchanged
 - [ ] Stage 1 real staff save/read and allocation verification — blocked: external Supabase cannot mint a staff session; actual categories and vehicles have not been imported, so synthetic browser checks are not live verification
-- [ ] Stage 2 (next review): priced quick quote/new quotation/release quotation, customer and additional-driver records; needs reviewed rate/fee data and templates
+- [ ] Stage 2 (next review): priced quick quote/new quotation/release quotation and customer documents; supplied rate/fee estimates and additional drivers now exist, while release and templates remain pending
 - [ ] Stage 3 (next review): vehicle status, quick return, reopen contract, cash receipts and blank contracts; needs approved financial/contract rules
 - [ ] Stage 4 (next review): infringement processing, maintenance bookings, missing-card/token-expiry report, email history and thank-you exclusions; needs each module's RCM specification and relevant integrations
 - [ ] Verify RCM numeric identifiers, numbering and API contract mapping before any agent-facing launch; internal draft numbers are not RCM reservation numbers

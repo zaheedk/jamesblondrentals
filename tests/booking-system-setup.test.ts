@@ -11,6 +11,15 @@ test('RCM identifiers remain positive original numeric IDs rather than invented 
 test('setup rejects unrelated fields including any separate web-location setting', () => {
  expect(() => validateConfig('season', payload('season', { location_id: location, start_date: '2026-12-01', end_date: '2027-01-01', web_location: true }))).toThrow('Unsupported');
 });
+test('season and rate provenance supports supplied locations without inventing a branch', () => {
+ expect(validateConfig('season', payload('season', { location_id: null, source_location: 'Mt Wellington', start_date: '2026-12-01', end_date: '2027-01-01' })).data.source_location).toBe('Mt Wellington');
+ expect(() => validateConfig('season', payload('season', { location_id: null, source_location: '', start_date: '2026-12-01', end_date: '2027-01-01' }))).toThrow('source name');
+});
+test('insurance and one-way fee date rules reject partial or reversed ranges', () => {
+ expect(validateConfig('insurance', payload('insurance', { fee_type: 'Daily', rate: 30, age_from: 21, age_to: 99 })).data.rate).toBe(30);
+ expect(() => validateConfig('insurance', payload('insurance', { fee_type: 'Daily', rate: 30, age_from: 25, age_to: 21 }))).toThrow('age range');
+ expect(() => validateConfig('relocation_fee', payload('relocation_fee', { rate: 800, pickup_from: '2026-12-01', pickup_to: '' }))).toThrow('relocation date');
+});
 test('seasons use real dates, positive half-open intervals and a protected Default fallback', () => {
  expect(() => validateConfig('season', payload('season', { location_id: location, start_date: '2026-12-01', end_date: '2026-12-01' }))).toThrow();
  expect(() => validateConfig('season', payload('season', { location_id: location, start_date: '2026-02-30', end_date: '2026-03-10' }))).toThrow();
@@ -45,9 +54,10 @@ test('tracked items must also be physical items', () => {
  expect(() => validateConfig('extra_fee',payload('extra_fee',{fee_type:'Fixed',rate:10,trackable_item:true}))).toThrow('physical items');
  expect(() => validateConfig('extra_fee',payload('extra_fee',{fee_type:'Fixed',rate:10,trackable_item:true,item_supplied:true}))).not.toThrow();
 });
-test('unlimited mileage preserves RCM zeros and forbids excess charges', () => {
- expect(validateConfig('mileage',payload('mileage',{daily_rate:0,included_km:0,additional_per_km:0,from_day:1,to_day:0})).data.included_km).toBe(0);
- expect(() => validateConfig('mileage',payload('mileage',{daily_rate:0,included_km:0,additional_per_km:0.1,from_day:1,to_day:0}))).toThrow('zero excess');
+test('unlimited mileage preserves RCM zeros and zero free km retains commercial excess charges', () => {
+ expect(validateConfig('mileage',payload('mileage',{daily_rate:0,included_km:0,unlimited:true,additional_per_km:0,from_day:1,to_day:0})).data.included_km).toBe(0);
+ expect(() => validateConfig('mileage',payload('mileage',{daily_rate:0,included_km:0,unlimited:true,additional_per_km:0.1,from_day:1,to_day:0}))).toThrow('zero excess');
+ expect(validateConfig('mileage',payload('mileage',{daily_rate:0,included_km:0,unlimited:false,additional_per_km:0.44,from_day:1,to_day:0})).data.additional_per_km).toBe(0.44);
 });
 test('mileage date eligibility cannot silently apply partial or reversed ranges', () => {
  const d={daily_rate:0,included_km:100,additional_per_km:0.1,from_day:1,to_day:0,date_range:true,pickup_from:'2026-12-01',dropoff_to:'2027-01-01',booking_from:'2026-11-01',booking_to:'2026-12-01'};

@@ -12,7 +12,8 @@ export type ReservationSearch = Partial<Record<ReservationSearchField, string>>;
 export const hasReservationSearch = (search: ReservationSearch) => Object.values(search).some(value => value?.trim());
 const compact = (value: string) => value.replace(/[^a-z0-9]/gi, '').toLowerCase();
 export function reservationNumberDigits(reference: string) {
-  return reference.trim().match(/^(?:[a-z][a-z0-9]*-)?(\d+)$/i)?.[1] || reference;
+  const value = reference.trim().replace(/^#/, '');
+  return value.match(/^(?:[a-z][a-z0-9]*-)?(\d+)$/i)?.[1] || value;
 }
 
 export function matchesReservationSearch(row: DeskReservation, search: ReservationSearch, vehicles: DeskVehicle[]) {

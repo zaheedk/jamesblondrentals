@@ -56,12 +56,22 @@ const optionalEmail = z.union([z.literal(''), z.string().email('Enter a valid em
 const optionalDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid date').nullable();
 export const licenceClasses = ['Full Class-1', 'Restricted Class-1', 'Learner Class-1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'International / overseas'];
 export const fuelLevels = ['Empty', '1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8', 'Full'];
+const optionalSetupId = z.string().uuid().nullable();
+export const pricingSelectionSchema = z.object({
+  discount_id: optionalSetupId.default(null),
+  insurance_id: optionalSetupId.default(null),
+  mileage_id: optionalSetupId.default(null),
+  extra_fees: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).max(30).default([]),
+}).strict().refine(value => new Set(value.extra_fees.map(fee => fee.id)).size === value.extra_fees.length, 'Selected extra fees must be unique');
+export type PricingSelection = z.infer<typeof pricingSelectionSchema>;
+export const pricingSelectionDefaults: PricingSelection = { discount_id: null, insurance_id: null, mileage_id: null, extra_fees: [] };
 export const formDataSchema = z.object({
   customer_company: z.string().max(120), customer_fax: z.string().max(30), customer_local_address: z.string().max(200), customer_occupation: z.string().max(80), customer_mailing_list: z.boolean(),
   payment_type: z.string().max(60), invoicing_method: z.string().max(60), licence_class: z.string().max(40), licence_lifetime: z.boolean(),
   do_not_move: z.boolean(), reverse_booking: z.boolean(), brand: z.string().max(120), departure_flight_number: z.string().max(20), collection_point: z.string().max(200), return_point: z.string().max(200),
   campaign_code: z.string().max(60), agency: z.string().max(120), agent_email: optionalEmail, rental_source: z.string().max(80), transmission: z.string().max(30), travellers: z.number().int().min(1).max(30).nullable(),
   current_location_id: z.string().uuid().nullable(), kms_out: z.number().int().min(0).max(10000000).nullable(), kms_in: z.number().int().min(0).max(10000000).nullable(), fuel_out: z.string().max(30), fuel_in: z.string().max(30),
+  pricing_selection: pricingSelectionSchema.default(pricingSelectionDefaults),
 });
 export type ReservationFormData = z.infer<typeof formDataSchema>;
 export const formDataDefaults: ReservationFormData = {
@@ -69,7 +79,7 @@ export const formDataDefaults: ReservationFormData = {
   payment_type: '', invoicing_method: '', licence_class: '', licence_lifetime: false,
   do_not_move: false, reverse_booking: false, brand: 'James Blond Rentals', departure_flight_number: '', collection_point: '', return_point: '',
   campaign_code: '', agency: '', agent_email: '', rental_source: '', transmission: '', travellers: 1,
-  current_location_id: null, kms_out: null, kms_in: null, fuel_out: '', fuel_in: '',
+  current_location_id: null, kms_out: null, kms_in: null, fuel_out: '', fuel_in: '', pricing_selection: pricingSelectionDefaults,
 };
 export const additionalDriverSchema = z.object({
   id: z.string().uuid(), last_name: z.string().trim().min(1, 'Enter the additional driver surname').max(80), first_name: z.string().max(80), email: optionalEmail,
