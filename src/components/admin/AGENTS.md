@@ -26,3 +26,4 @@
 - The Booking Fees list offers every active extra fee; only in-scope mandatory fees apply automatically.
 - Invoices are built in the browser from the booking's own displayed charges/payments (lib/booking-invoice, escaped HTML) and emailed by booking-invoice-email, which is staff-only and sends to the staff-confirmed recipient (prefilled with the booking email) plus optional CC and message, logging recipients in booking history.
 - Booking documents read company details from booking_company_settings; card-vault links use hashed 7-day single-use tokens and save the card on the customer record (matched/created by email), so cards are reusable without exposing other bookings.
+- Kms charges: the category's default kms option applies automatically (All Category only when no category option exists, as in RCM); excess = (Kms In − Kms Out − free km/day × days) × per-km rate, capped by max charge.

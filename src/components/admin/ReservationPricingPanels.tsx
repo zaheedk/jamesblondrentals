@@ -46,6 +46,7 @@ function useContext(props: CommonProps, categoryTypes: { category_id: string; ty
     categoryId: props.categoryId, categoryTypeId: categoryTypes.find(setting => setting.category_id === props.categoryId)?.type_id || null,
     driverAge: props.driverAge, pickupCode: pickup?.code || '', returnCode: dropoff?.code || '',
     categoryName: props.categories.find(category => category.id === props.categoryId)?.name || '',
+    kmsDriven: props.formData.kms_in != null && props.formData.kms_out != null && props.formData.kms_in >= props.formData.kms_out ? props.formData.kms_in - props.formData.kms_out : null,
   } satisfies DraftPriceContext;
 }
 
@@ -133,8 +134,8 @@ function DraftFees(props: CommonProps) {
       {price.discount && <p className="reservation-price-source">{price.discount.name} · −{nzd(price.discountTotal)}</p>}
       <SelectControl id="draft-insurance" label="Insurance:" value={selection.insurance_id} options={price.insuranceOptions.map(record => record.id)} optionLabels={Object.fromEntries(price.insuranceOptions.map(record => [record.id, `${record.name} · ${nzd(Number(record.data.rate || 0))}${record.data.fee_type === 'Daily' ? '/day' : ''}`]))} disabled={props.readOnly} onChange={value => change({ insurance_id: value || null })} placeholder="No insurance selected" />
       {price.insurance && <p className="reservation-price-source">{price.insurance.name} · {nzd(price.insuranceTotal)}</p>}
-      <SelectControl id="draft-kms" label="Kms Options:" value={selection.mileage_id} options={price.mileageOptions.map(record => record.id)} optionLabels={Object.fromEntries(price.mileageOptions.map(record => [record.id, record.name]))} disabled={props.readOnly} onChange={value => change({ mileage_id: value || null })} placeholder="No kilometre option selected" />
-      {price.mileage && <p className="reservation-price-source">{price.mileage.data.unlimited ? 'Unlimited kilometres' : `${price.mileage.data.included_km} km/day`} · excess {nzd(Number(price.mileage.data.additional_per_km || 0))}/km · usage charged later</p>}
+      <SelectControl id="draft-kms" label="Kms Options:" value={price.mileage?.id || ''} options={price.mileageOptions.map(record => record.id)} optionLabels={Object.fromEntries(price.mileageOptions.map(record => [record.id, record.name]))} disabled={props.readOnly} onChange={value => change({ mileage_id: value || null })} placeholder="No kilometre option selected" />
+      {price.mileage && <p className="reservation-price-source">{price.mileage.data.unlimited ? 'Unlimited kilometres' : `${Number(price.mileage.data.included_km) ? `${price.mileage.data.included_km} km/day free` : 'No free kms'} · ${nzd(Number(price.mileage.data.additional_per_km || 0))}/km`} · {price.excessKm ? `${price.excessKm.driven} km driven, ${price.excessKm.excess} km charged = ${nzd(price.excessKm.total)}` : price.mileage.data.unlimited ? 'no km charge' : 'charged when Kms In is recorded'}</p>}
       <EditableFeeTable options={price.feeOptions} lines={price.fees} selection={selection.extra_fees} readOnly={props.readOnly} days={price.days || 1} base={(price.rental?.total || 0) - price.discountTotal} onChange={extra_fees => change({ extra_fees })} empty="No extra fees are set up." />
       {props.formData.agency && <fieldset className="reservation-agent-collects"><legend>Collected by agent ({props.formData.agency}):</legend>{AGENT_COLLECTS.map(item => <label key={item}><input type="checkbox" checked={(selection.agent_collects || []).includes(item)} disabled={props.readOnly} onChange={event => change({ agent_collects: event.target.checked ? [...(selection.agent_collects || []), item] : (selection.agent_collects || []).filter(value => value !== item) })} />{agentCollectLabels[item]}</label>)}<span>Paid by agent: <strong>{nzd(agentCollectedAmount(price, selection.agent_collects || []))}</strong> · security bond is always collected at the desk</span></fieldset>}
       <p className="reservation-price-source">Staff estimate from supplied GST-inclusive RCM setup. Selection IDs and quantities are saved with the office draft; this is not an RCM charge or payment.</p>
@@ -214,7 +215,7 @@ export function useInvoiceActions(props: InvoiceProps) {
       if (price.rental) lines.push({ name: price.rental.season.name || 'Rental rate', detail: `${price.days} day${price.days === 1 ? '' : 's'} @ ${money(price.rental.dailyRate)} per day`, total: price.rental.total });
       if (price.discount) lines.push({ name: price.discount.name, total: -price.discountTotal });
       if (price.insurance) lines.push({ name: price.insurance.name, total: price.insuranceTotal });
-      if (price.mileage) lines.push({ name: price.mileage.name, total: price.mileageTotal });
+      if (price.mileage && price.mileageTotal) lines.push({ name: price.mileage.name.replace(' · kilometre option', ''), detail: price.excessKm ? `${price.excessKm.excess} km @ ${money(price.excessKm.rate)}` : undefined, total: price.mileageTotal });
       price.fees.forEach(line => lines.push({ name: line.name, detail: `${line.quantity} × ${money(line.unitPrice)}`, total: line.total }));
       total = price.grandTotal;
       const agentPaid = agentCollectedAmount(price, selection.agent_collects || []);

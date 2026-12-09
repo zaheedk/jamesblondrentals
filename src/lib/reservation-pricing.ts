@@ -31,6 +31,8 @@ export type DraftPriceContext = {
   returnCode: string;
   categoryName: string;
   today?: string;
+  /** Kms In − Kms Out once the vehicle is back; excess kms are charged from it. */
+  kmsDriven?: number | null;
 };
 export type RentalRate = { days: number; dailyRate: number; total: number; season: SetupConfigRecord; band: SetupConfigRecord; record: SetupConfigRecord };
 export type DraftFeeLine = { id: string; name: string; quantity: number; rate: number; unitPrice: number; total: number; type: string; mandatory: boolean };
@@ -47,6 +49,8 @@ export type DraftPrice = {
   mileageOptions: SetupConfigRecord[];
   mileage: SetupConfigRecord | null;
   mileageTotal: number;
+  /** Kms over the allowance × per-km charge (capped by max charge); null until Kms In is recorded. */
+  excessKm: { driven: number; allowance: number; excess: number; rate: number; total: number } | null;
   feeOptions: SetupConfigRecord[];
   fees: DraftFeeLine[];
   extrasTotal: number;
@@ -125,11 +129,15 @@ function eligibleInsurance(records: SetupConfigRecord[], context: DraftPriceCont
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function eligibleMileage(records: SetupConfigRecord[], context: DraftPriceContext, days: number) {
-  return active(records, 'mileage').filter(record => {
+/** Like RCM: "All Location" / "All Category" kms options only apply when no location- / category-specific option exists. */
+export function eligibleMileage(records: SetupConfigRecord[], context: DraftPriceContext, days: number) {
+  let options = active(records, 'mileage').filter(record => {
     const d = data(record);
     return scopeMatches(record, context) && dayMatches(d.from_day, d.to_day, days) && !d.date_range;
-  }).sort((a, b) => Number(b.data.is_default === true) - Number(a.data.is_default === true) || a.name.localeCompare(b.name));
+  });
+  if (options.some(r => r.data.category_id)) options = options.filter(r => r.data.category_id);
+  if (options.some(r => r.data.location_id)) options = options.filter(r => r.data.location_id);
+  return options.sort((a, b) => Number(b.data.is_default === true) - Number(a.data.is_default === true) || a.name.localeCompare(b.name));
 }
 
 /** Every active extra fee is offered so staff can choose any of them; only in-scope mandatory fees apply automatically. */
@@ -155,13 +163,27 @@ export function calculateDraftPrice(records: SetupConfigRecord[], context: Draft
     insuranceTotal = cents(insuranceTotal);
   }
   const mileageOptions = eligibleMileage(records, context, days);
-  const mileage = mileageOptions.find(record => record.id === selection.mileage_id) || null;
-  const mileageTotal = mileage ? cents(number(data(mileage).daily_rate) * days) : 0;
+  // The category's default kms option applies automatically unless staff picked another.
+  const mileage = mileageOptions.find(record => record.id === selection.mileage_id) || mileageOptions.find(record => record.data.is_default === true) || null;
+  const excessKm = mileage ? excessKmCharge(mileage, days, context.kmsDriven) : null;
+  const mileageTotal = mileage ? cents(number(data(mileage).daily_rate) * days + (excessKm?.total || 0)) : 0;
   const feeOptions = eligibleFees(records, context);
   const selected = new Map(selection.extra_fees.map(fee => [fee.id, fee]));
   const fees = feeOptions.filter(fee => selected.has(fee.id) || fee.data.mandatory === true).map(fee => feeLine(fee, selected.get(fee.id)?.quantity || 1, days, rentalTotal - discountTotal, selected.get(fee.id)?.unit_price));
   const extrasTotal = cents(fees.reduce((sum, fee) => sum + fee.total, 0) + insuranceTotal + mileageTotal);
-  return { days, rental, rentalError: found.error, discounts, discount, discountTotal, insuranceOptions, insurance, insuranceTotal, mileageOptions, mileage, mileageTotal, feeOptions, fees, extrasTotal, grandTotal: rental ? cents(rentalTotal - discountTotal + extrasTotal) : null };
+  return { days, rental, rentalError: found.error, discounts, discount, discountTotal, insuranceOptions, insurance, insuranceTotal, mileageOptions, mileage, mileageTotal, excessKm, feeOptions, fees, extrasTotal, grandTotal: rental ? cents(rentalTotal - discountTotal + extrasTotal) : null };
+}
+
+/** Excess kms: (driven − included per day × days) × per-km charge; unlimited options never charge; max charge > 0 caps it. */
+export function excessKmCharge(option: SetupConfigRecord, days: number, driven: number | null | undefined) {
+  const d = data(option);
+  if (driven == null || !Number.isFinite(driven) || driven < 0 || d.unlimited === true) return null;
+  const allowance = number(d.included_km) * days;
+  const excess = Math.max(0, driven - allowance);
+  const rate = number(d.additional_per_km);
+  let total = cents(excess * rate);
+  if (number(d.max_charge) > 0) total = Math.min(total, number(d.max_charge));
+  return { driven, allowance, excess, rate, total };
 }
 
 /** Default single-unit amount for one booking: daily fees × days, percentage of the rental base, or the fixed rate; capped by max price. */
