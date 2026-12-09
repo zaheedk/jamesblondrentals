@@ -33,7 +33,7 @@ export function staffEmail(record:StaffReservation,vehicle:{registration:string;
       `Pickup branch: ${branch}`, `Return branch: ${branch}`, `Pickup: ${date(record.starts_at)} (NZ time)`, `Return: ${date(record.ends_at)} (NZ time)`, `Hire duration: ${q.days} days`,
       "", "PRICING — ESTIMATE ONLY", `Daily rental rate: ${money(q.daily_rate)}`, `Rental estimate: ${money(q.rental)}`,
       `Selected insurance: ${q.selected_insurance.name}`, `Insurance: ${money(q.selected_insurance.daily)}/day; ${money(q.selected_insurance.total)} total`, `Insurance excess: ${money(q.selected_insurance.excess)}`,
-      `Estimated rental + insurance: ${money(q.estimated_total)}`, `Pickup bond (separate): ${money(q.bond)}`, `Kilometre allowance: ${q.mileage.allowance}`, `Additional kilometre charge: ${money(q.mileage.per_km)}/km`,
+      ...((q as any).selected_extras||[]).map((x:any)=>`Extra: ${x.name} × ${x.qty} = ${money(x.total)}`), ...(Number((q as any).after_hours_total)>0?[`After-hours fees: ${money((q as any).after_hours_total)}`]:[]), `Estimated total (rental, insurance, extras, after-hours): ${money(q.estimated_total)}`, `Pickup bond (separate): ${money(q.bond)}`, `Kilometre allowance: ${q.mileage.allowance}`, `Additional kilometre charge: ${money(q.mileage.per_km)}/km`,
       `Promo code: ${q.promo_code||"None"} — staff must verify eligibility; no discount applied online`, q.pricing_note,
       "", "Customer accepted hire terms and staff confirmation of final price and availability.",
       "Staff booking desk: https://www.jamesblond.co.nz/admin/temporary-bookings",
