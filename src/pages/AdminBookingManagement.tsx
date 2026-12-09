@@ -18,6 +18,7 @@ import { FleetVehicleEditor, type FleetVehicle } from '@/components/admin/FleetV
 import FleetExtraItems from '@/components/admin/FleetExtraItems';
 import BookingSetupDirectory from '@/components/admin/BookingSetupDirectory';
 import BookingCompanySettings from '@/components/admin/BookingCompanySettings';
+import BookingSystemParameters from '@/components/admin/BookingSystemParameters';
 import ReservationDesk from '@/components/admin/ReservationDesk';
 import ReservationQuickSearch from '@/components/admin/ReservationQuickSearch';
 import type { ReservationSearch } from '@/lib/reservation-search';
@@ -37,6 +38,7 @@ const sections = [
   { id: 'vehicle-status', label: 'Vehicle status', icon: ClipboardCheck, description: 'Vehicle cleaning, fuel, mileage and current location.' },
   { id: 'compliance', label: 'Compliance', icon: ShieldCheck, description: 'Monitor inspection, registration, road user charges and servicing.' },
   { id: 'system-setup', label: 'System setup', icon: Settings2, description: 'Configure pricing structures, payment classifications and reference data.' },
+  { id: 'system-parameters', label: 'System parameters', icon: Settings2, description: 'Yes/No and value settings that control how the booking system behaves.' },
   { id: 'company', label: 'Company', icon: Building2, description: 'Maintain the organisation details used by the booking workspace.' },
   { id: 'locations', label: 'Locations', icon: MapPin, description: 'Manage branches, contacts, operating rules and opening hours.' },
   { id: 'category-types', label: 'Category types', icon: Tags, description: 'Maintain the vehicle types that group selling categories.' },
@@ -47,7 +49,7 @@ const sections = [
 const sectionGroups = [
   { label: 'Workspace', items: ['overview', 'reservations', 'daily-activity', 'reports'] },
   { label: 'Fleet administration', items: ['vehicles', 'vehicle-status', 'compliance'] },
-  { label: 'Booking configuration', items: ['system-setup', 'company', 'locations', 'category-types', 'categories', 'agencies', 'extras'] },
+  { label: 'Booking configuration', items: ['system-setup', 'system-parameters', 'company', 'locations', 'category-types', 'categories', 'agencies', 'extras'] },
 ];
 const moduleLinks = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
@@ -165,6 +167,7 @@ export default function AdminBookingManagement() {
             />}
             {(tab === 'vehicles' || tab === 'compliance') && <section><div className="management-toolbar flex flex-wrap gap-3"><div className="w-full sm:w-72"><label htmlFor="fleet-search" className="management-filter-label">Search fleet</label><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input id="fleet-search" className="pl-9" aria-label="Search fleet" placeholder="Registration, model or fleet number" value={query} onChange={e => setQuery(e.target.value)} /></div></div><div><label htmlFor="fleet-location-filter" className="management-filter-label">Location</label><select id="fleet-location-filter" aria-label="Filter location" className="management-native-select max-w-full" value={branch} onChange={e => setBranch(e.target.value)}><option value="">All locations</option>{branches.map(b => <option key={b.id} value={b.code}>{b.name}</option>)}</select></div><div><label htmlFor="fleet-status-filter" className="management-filter-label">Register status</label><select id="fleet-status-filter" aria-label="Filter fleet status" className="management-native-select" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div><span className="management-record-count">{filtered.length} vehicles</span></div>{fleetTable(filtered, tab === 'compliance')}</section>}
             {tab === 'company' && <BookingCompanySettings userId={user.id} />}
+            {tab === 'system-parameters' && <BookingSystemParameters userId={user.id} />}
             {tab === 'vehicle-status' && <VehicleStatus key={user.id} vehicles={vehicles} branches={branches} />}
             {tab === 'system-setup' && <BookingSystemSetup userId={user.id} selected={params.get('setup')} onSelect={key => setParams(key ? { view: 'system-setup', setup: key } : { view: 'system-setup' })} />}
             {tab === 'reservations' && <ReservationDesk userId={user.id} locations={branches} categories={categories} vehicles={vehicles} search={reservationSearch} onSearch={searchBookings} onQuickSearch={() => setQuickSearchOpen(true)} />}

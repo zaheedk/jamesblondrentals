@@ -1303,6 +1303,31 @@ export type Database = {
           },
         ]
       }
+      booking_system_parameters: {
+        Row: {
+          created_at: string
+          id: string
+          params: NonNullable<Json>
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          params?: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          params?: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       booking_system_setup: {
         Row: {
           active: boolean

@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { SelectControl } from './ReservationFormFields';
 import ReservationSavedCards from './ReservationSavedCards';
+import { useSystemParams } from '@/lib/system-parameters';
 import ReservationCardPayments from './ReservationCardPayments';
 import { agentCollectLabels, AGENT_COLLECTS } from '@/lib/agencies';
 import { addedExtraFees, agentCollectedAmount, defaultUnitPrice, actualBalance, actualFeeLines, actualPayments, calculateDraftPrice, isInsuranceLine, isMileageLine, nzd, type DraftPriceContext, type RcmFinancial } from '@/lib/reservation-pricing';
@@ -195,6 +196,7 @@ export function useInvoiceActions(props: InvoiceProps) {
     if (r.error) throw r.error;
     return companyFromSettings(r.data);
   } });
+  const params = useSystemParams();
   const [sending, setSending] = useState<DocumentKind | 'card' | null>(null);
   const build = (): InvoiceData | null => {
     if (!setup.data) return null;
@@ -229,10 +231,23 @@ export function useInvoiceActions(props: InvoiceProps) {
       kmsOut: props.kmsOut, kmsIn: props.kmsIn, fuelOut: props.fuelOut, fuelIn: props.fuelIn, lines, total: Math.round(total * 100) / 100, payments, balance: Math.round((total - paid) * 100) / 100,
       logoUrl: new URL(invoiceLogo.url, window.location.origin).href };
   };
-  const ready = !!props.reservationId && setup.isSuccess && company.isSuccess && (!props.reservationId || desk.isSuccess);
+  const ready = !!props.reservationId && setup.isSuccess && company.isSuccess && params.isSuccess && (!props.reservationId || desk.isSuccess);
   const label = (kind: DocumentKind) => kind === 'invoice' ? 'invoice' : kind === 'receipt' ? 'receipt' : 'confirmation';
-  const print = (kind: DocumentKind = 'invoice') => {
+  /** Applies System parameters: invoice date, booking notes and pickup/dropoff times. */
+  const docData = (kind: DocumentKind): InvoiceData | null => {
     const data = build();
+    if (!data) return null;
+    const p = params.data || {};
+    const pick = p.invoice_date === 'Pickup Date' ? props.pickup : p.invoice_date === 'Dropoff Date' ? props.end : new Date().toISOString();
+    const date = invoiceDate(String(pick || '').slice(0, 10));
+    const showNotes = kind === 'confirmation' ? p.notes_on_confirmation === true : p.notes_on_invoice === true;
+    const withTime = kind !== 'confirmation' || p.times_on_confirmation !== false;
+    const when = (v: string) => invoiceDate(withTime ? v : String(v || '').slice(0, 10));
+    return { ...data, date: kind === 'invoice' ? date : invoiceDate(new Date().toISOString().slice(0, 10)), notes: showNotes ? props.notes : undefined,
+      pickup: `${when(props.pickup)} ${props.locationName(props.pickupLocationId)}`, dropoff: `${when(props.end)} ${props.locationName(props.returnLocationId)}` };
+  };
+  const print = (kind: DocumentKind = 'invoice') => {
+    const data = docData(kind);
     if (!data) { toast.error(`Choose a rate and dates before printing the ${label(kind)}.`); return; }
     const win = window.open('', '_blank', 'width=900,height=1000');
     if (!win) { toast.error(`Allow pop-ups to print the ${label(kind)}.`); return; }
@@ -265,7 +280,7 @@ export function useInvoiceActions(props: InvoiceProps) {
       const origin = window.location.hostname.endsWith('jamesblond.co.nz') || window.location.hostname === 'localhost' ? window.location.origin : 'https://www.jamesblond.co.nz';
       result = await supabase.functions.invoke('booking-save-card', { body: { action: 'send-link', reservationId: props.reservationId, origin, to, cc, message: compose.message } });
     } else {
-      const data = build();
+      const data = docData(kind);
       if (!data) { setSending(null); return; }
       result = await supabase.functions.invoke('booking-invoice-email', { body: { reservationId: props.reservationId, html: invoiceHtml(data, company.data, kind), requestId: crypto.randomUUID(), kind, to, cc, message: compose.message } });
     }
