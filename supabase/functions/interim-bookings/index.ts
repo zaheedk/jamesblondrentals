@@ -3,6 +3,7 @@ import rawSource from "./source-data.json" with { type: "json" };
 import { BRANCHES, available, displaySearchResults, quote, timestamp, validateSearch, type Search, type Vehicle, type Occupancy } from "./engine.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.0/cors';
 import { notifyStaff, type StaffReservation } from "./staff-email.ts";
+import { selectExtras } from "./extras.ts";
 import { paymentAction } from "./payments.ts";
 import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
@@ -149,7 +150,8 @@ Deno.serve(async req=>{
     const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(`${email}|${req.headers.get("x-forwarded-for")?.split(",")[0]||"unknown"}`));
     const hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
     const allowed=await db.rpc("interim_allow_submission",{_key:hash});fail(allowed.error);if(!allowed.data)return respond({error:"Too many submissions. Please call us."},429);
-    const q={...selected.quote,selected_insurance:insurance,estimated_total:Math.round((selected.quote.rental+insurance.total)*100)/100,branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,promo_code:s.promo_code?.trim()||""};
+    const extras=selectExtras(selected.quote.extras,body.extras);const afterHoursTotal=selected.quote.after_hours.total;
+    const q={...selected.quote,selected_insurance:insurance,selected_extras:extras.selected,extras_total:extras.total,after_hours_total:afterHoursTotal,estimated_total:Math.round((selected.quote.rental+insurance.total+extras.total+afterHoursTotal)*100)/100,branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,promo_code:s.promo_code?.trim()||""};
     const result=await db.rpc("interim_submit",{_request_id:body.request_id,_candidates:selected.ids,_branch:s.branch,_start:new Date(timestamp(s.pickup)).toISOString(),_end:new Date(timestamp(s.dropoff)).toISOString(),_name:name,_email:email,_phone:phone,_age:s.age,_quote:q});fail(result.error);
     const notification_status=await emailStaff(body.request_id);
     return respond({...result.data,payment_status:"unpaid",notification_status});

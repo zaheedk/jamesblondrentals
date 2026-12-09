@@ -7,6 +7,7 @@ export const BRANCHES = [
   { code: "WLGAP", name: "Wellington Airport", rateLocation: "Wellington CBD" },
   { code: "HML", name: "Hamilton", rateLocation: "Hamilton" },
 ];
+import { afterHours, extraOptions } from "./extras.ts";
 export interface Vehicle { id: string; registration: string; category: string; model: string; vehicle_type: string; branch: string; status: string; reason: string | null }
 export interface Occupancy { vehicle_id: string; starts_at: string; ends_at: string; pickup_branch: string; dropoff_branch: string; active: boolean }
 export interface Rate { category: string; location: string; season: string; start: string; end: string; bands: number[] }
@@ -96,7 +97,7 @@ export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
   const mileageRow=source.mileage.find(r=>r.Category===v.category) || source.mileage.find(r=>r.Category==="-");
   if(!mileageRow) throw new Error("Kilometre charges need staff verification.");
   const mileage={allowance:mileageRow["Kms/ Mile Allowance"],per_km:money(mileageRow["Additional charge per Kms / Miles"])};
-  return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:selected[0],rental,bond,mileage,class2:/19m³-20m³/.test(v.category),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Rental and selected insurance include GST. Pickup bond and usage charges are separate. Licence and rental eligibility are checked at pickup."};
+  return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:selected[0],rental,bond,mileage,class2:/19m³-20m³/.test(v.category),extras:extraOptions(source.extras,v,days),after_hours:afterHours(s.branch,s.pickup,s.dropoff),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Rental and selected insurance include GST. Pickup bond and usage charges are separate. Licence and rental eligibility are checked at pickup."};
 }
 // Public display only: reservation allocation continues to use available() and quote().
 export function displaySearchResults(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Source, now=Date.now()) {
@@ -130,6 +131,6 @@ export function displaySearchResults(vehicles: Vehicle[], s: Search, rows: Occup
         }
       } catch { /* Closed dates and unverified prices are not bookable dates. */ }
     }
-    return {...(current || {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:0,rental:0,bond:0,mileage:{allowance:"",per_km:0},class2:/19m³-20m³/.test(v.category),insurance:[],pricing_note:""}),count,available:count>0,next_available_date,unavailable_message:message || undefined};
+    return {...(current || {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:0,rental:0,bond:0,mileage:{allowance:"",per_km:0},extras:[],after_hours:{pickup:false,dropoff:false,fee:0,total:0},class2:/19m³-20m³/.test(v.category),insurance:[],pricing_note:""}),count,available:count>0,next_available_date,unavailable_message:message || undefined};
   });
 }

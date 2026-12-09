@@ -6,7 +6,7 @@ import { pxPayConfigured, pxPayCredentials, pxPayRequest } from '../_shared/wind
 import { settleWindcaveCheckout } from '../_shared/windcave-checkout.ts';
 // Card payments use Windcave; Klarna stays on its existing Airwallex checkout.
 async function methods() {let klarna:string[]=[];try{klarna=Deno.env.get("AIRWALLEX_WEBHOOK_SECRET")&&(await activeMethods()).includes("klarna")?["klarna"]:[];}catch(e){console.error("Klarna availability unavailable",e instanceof Error?e.message:"");}return [...(pxPayConfigured()?["card"]:[]),...klarna];}
-function totalOf(r:any,includes:boolean|null){return Math.round((Number(r.quote.rental)+Number(r.quote.selected_insurance.total))*(includes===false?1.15:1)*100)/100;}
+function totalOf(r:any,includes:boolean|null){return Math.round((Number(r.quote.rental)+Number(r.quote.selected_insurance.total)+Number(r.quote.extras_total||0)+Number(r.quote.after_hours_total||0))*(includes===false?1.15:1)*100)/100;}
 async function latestCard(db:PaymentDb,id:string){const op=await db.from("booking_payment_operations").select("*").eq("interim_id",id).eq("kind","checkout").order("created_at",{ascending:false}).limit(1).maybeSingle();check(op.error);return op.data;}
 const newer=(card:any,attempt:any)=>card&&(!attempt||Date.parse(card.created_at)>Date.parse(attempt.created_at));
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,7 +17,7 @@ export async function paymentAction(db:PaymentDb,body:Record<string,unknown>) {
   const latest=await db.from("interim_payment_attempts").select("*").eq("reservation_id",r.id).order("created_at",{ascending:false}).limit(1).maybeSingle();check(latest.error);
   if(body.action==="payment_info") {
     const settings=await db.from("interim_settings").select("rates_include_gst,enabled").eq("id","main").single();check(settings.error);
-    const includes=settings.data.rates_include_gst;const total=Math.round((Number(r.quote.rental)+Number(r.quote.selected_insurance.total))*(includes===false?1.15:1)*100)/100;
+    const includes=settings.data.rates_include_gst;const total=Math.round((Number(r.quote.rental)+Number(r.quote.selected_insurance.total)+Number(r.quote.extras_total||0)+Number(r.quote.after_hours_total||0))*(includes===false?1.15:1)*100)/100;
     const card=await latestCard(db,r.id);const available=await methods();
     return {reference:r.reference,status:r.status,payment_status:r.payment_status,amount_paid:Number(r.amount_paid),total,quote:r.quote,branch:r.branch,payment_ready:available.length>0&&includes!==null&&settings.data.enabled&&!["cancelled","completed"].includes(r.status),methods:available,attempt_status:newer(card,latest.data)?(card.status==="review"?"manual_review":card.status):latest.data?.status||null};
   }
