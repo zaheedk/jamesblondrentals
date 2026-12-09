@@ -1,39 +1,81 @@
 import { describe, expect, test } from 'bun:test'
-import { allowedStaffCardReturnOrigin, bookingCardMerchantReference, windcaveCardOutcome, type WindcaveSession } from '../supabase/functions/_shared/booking-card-policy'
+import {
+  allowedStaffCardReturnOrigin, bookingCardMerchantReference, bookingCardTxnId, pxPayTag,
+  windcavePxPayGenerateRequest, windcavePxPayHostedUrl, windcavePxPayOutcome, windcavePxPayProcessResponse,
+} from '../supabase/functions/_shared/booking-card-policy'
 
 const attempt = '123e4567-e89b-42d3-a456-426614174000'
 const merchantReference = bookingCardMerchantReference('AKL-04000', attempt)
-const validSession = (): WindcaveSession => ({
-  id: '00001200030240010c9e7ceadd26a6d8', state: 'complete', type: 'validate', amount: '0.00', currency: 'NZD',
-  merchantReference, storeCard: true, storedCardIndicator: 'unscheduledcredentialonfileinitial',
-  transactions: [{ id: 'txn-1', authorised: true, type: 'validate', amount: '0.00', currency: 'NZD', merchantReference, sessionId: '00001200030240010c9e7ceadd26a6d8', card: { id: '0000120001291154', type: 'visa', cardNumber: '411111........11', dateExpiryMonth: '05', dateExpiryYear: '29' } }],
+const txnId = bookingCardTxnId(attempt)
+const validResponse = () => `<Response valid="1"><Success>1</Success><TxnType>Validate</TxnType><CurrencyInput>NZD</CurrencyInput><MerchantReference>${merchantReference}</MerchantReference><TxnId>${txnId}</TxnId><CardName>Visa</CardName><CardNumber>411111........11</CardNumber><DateExpiry>0529</DateExpiry><DpsTxnRef>00000006049d1234</DpsTxnRef><DpsBillingId>0000060004444444</DpsBillingId><AmountSettlement>0.00</AmountSettlement><CurrencySettlement>NZD</CurrencySettlement><ResponseText>APPROVED</ResponseText></Response>`
+
+describe('PxPay hosted card setup', () => {
+  test('creates a zero-dollar Validate request for an unscheduled saved card', () => {
+    const xml = windcavePxPayGenerateRequest({ userId: 'PxPayUser', key: 'secret-key', merchantReference, txnId, returnUrl: 'https://www.jamesblond.co.nz/admin/card-save-return?attempt=123', email: 'driver@example.com' })
+    expect(txnId).toBe('123E4567E89B42D3')
+    expect(pxPayTag(xml, 'TxnType')).toBe('Validate')
+    expect(pxPayTag(xml, 'AmountInput')).toBe('0.00')
+    expect(pxPayTag(xml, 'CurrencyInput')).toBe('NZD')
+    expect(pxPayTag(xml, 'EnableAddBillCard')).toBe('1')
+    expect(pxPayTag(xml, 'RecurringMode')).toBe('unscheduledcredentialonfileinitial')
+    expect(pxPayTag(xml, 'EmailAddress')).toBe('driver@example.com')
+    expect(xml).not.toContain('<TxnType>Purchase</TxnType>')
+  })
+
+  test('XML-escapes booking and return details without exposing credentials in URLs', () => {
+    const xml = windcavePxPayGenerateRequest({ userId: 'A&B', key: '<key>', merchantReference: 'A&B <hire>', txnId, returnUrl: 'https://www.jamesblond.co.nz/?a=1&b=2' })
+    expect(pxPayTag(xml, 'PxPayUserId')).toBe('A&B')
+    expect(pxPayTag(xml, 'PxPayKey')).toBe('<key>')
+    expect(pxPayTag(xml, 'MerchantReference')).toBe('A&B <hire>')
+    expect(pxPayTag(xml, 'UrlSuccess')).toBe('https://www.jamesblond.co.nz/?a=1&b=2')
+  })
+
+  test('accepts only Windcave’s own hosted-page URI', () => {
+    expect(windcavePxPayHostedUrl('<Request valid="1"><URI>https://sec.windcave.com/pxmi3/EF4054F622D6C4C1B4F9AEA59DC91CAD</URI></Request>')).toEqual({ url: 'https://sec.windcave.com/pxmi3/EF4054F622D6C4C1B4F9AEA59DC91CAD' })
+    expect(windcavePxPayHostedUrl('<Request valid="1"><URI>https://example.com/pxmi3/EF4054</URI></Request>')).toHaveProperty('error')
+    expect(windcavePxPayHostedUrl('<Request valid="0"><ResponseText>Invalid credentials</ResponseText></Request>')).toEqual({ error: 'Invalid credentials' })
+  })
+
+  test('uses the encrypted return result for server-side verification', () => {
+    const xml = windcavePxPayProcessResponse({ userId: 'PxPayUser', key: 'secret-key', result: 'encrypted&result' })
+    expect(pxPayTag(xml, 'Response')).toBe('encrypted&result')
+  })
 })
 
 describe('staff saved-card verification', () => {
-  test('an approved zero-dollar Windcave validation saves only its token and masked card details', () => {
-    expect(windcaveCardOutcome(validSession(), { sessionId: '00001200030240010c9e7ceadd26a6d8', merchantReference })).toEqual({
-      status: 'active', token: '0000120001291154', transactionId: 'txn-1', brand: 'visa', last4: '1111', expiryMonth: 5, expiryYear: 2029,
+  test('an approved zero-dollar PxPay validation saves only its token and masked card details', () => {
+    expect(windcavePxPayOutcome(validResponse(), { txnId, merchantReference })).toEqual({
+      status: 'active', token: '0000060004444444', transactionId: '00000006049d1234', brand: 'Visa', last4: '11', expiryMonth: 5, expiryYear: 2029,
     })
   })
 
   test.each([
-    ['a purchase', { type: 'purchase', amount: '25.00' }],
-    ['a nonzero validation', { amount: '0.01' }],
-    ['a different booking', { merchantReference: 'JB-OTHER' }],
-    ['card storage disabled', { storeCard: false }],
-  ])('rejects %s even when the provider session is complete', (_name, patch) => {
-    const result = windcaveCardOutcome({ ...validSession(), ...patch }, { sessionId: '00001200030240010c9e7ceadd26a6d8', merchantReference })
-    expect(result.status).toBe('failed')
-  })
-
-  test('an incomplete hosted form remains pending and is not presented as a saved card', () => {
-    expect(windcaveCardOutcome({ ...validSession(), state: 'init', transactions: [] }, { sessionId: '00001200030240010c9e7ceadd26a6d8', merchantReference })).toEqual({ status: 'pending' })
+    ['a purchase', ['TxnType', 'Purchase']],
+    ['a nonzero validation', ['AmountSettlement', '1.00']],
+    ['a different booking', ['MerchantReference', 'JB-OTHER']],
+    ['a different request', ['TxnId', 'FFFFFFFFFFFFFFFF']],
+    ['a different currency', ['CurrencySettlement', 'AUD']],
+    ['a missing amount', ['AmountSettlement', '']],
+  ])('rejects %s even when the provider result is approved', (_name, [tag, value]) => {
+    const xml = validResponse().replace(`<${tag}>${tag === 'TxnType' ? 'Validate' : tag === 'AmountSettlement' ? '0.00' : tag === 'MerchantReference' ? merchantReference : tag === 'TxnId' ? txnId : 'NZD'}</${tag}>`, `<${tag}>${value}</${tag}>`)
+    expect(windcavePxPayOutcome(xml, { txnId, merchantReference }).status).toBe('failed')
   })
 
   test('a decline cannot create a saved card', () => {
-    const session = validSession()
-    session.transactions = [{ authorised: false, responseText: 'DECLINED' }]
-    expect(windcaveCardOutcome(session, { sessionId: '00001200030240010c9e7ceadd26a6d8', merchantReference })).toEqual({ status: 'failed', reason: 'DECLINED' })
+    const xml = validResponse().replace('<Success>1</Success>', '<Success>0</Success>').replace('<ResponseText>APPROVED</ResponseText>', '<ResponseText>DECLINED</ResponseText>')
+    expect(windcavePxPayOutcome(xml, { txnId, merchantReference })).toEqual({ status: 'failed', reason: 'DECLINED' })
+  })
+
+  test.each([
+    ['missing token', '<DpsBillingId>0000060004444444</DpsBillingId>', '<DpsBillingId></DpsBillingId>'],
+    ['unmasked card number', '<CardNumber>411111........11</CardNumber>', '<CardNumber>4111111111111111</CardNumber>'],
+  ])('rejects %s', (_name, before, after) => {
+    expect(windcavePxPayOutcome(validResponse().replace(before, after), { txnId, merchantReference }).status).toBe('failed')
+  })
+
+  test('duplicate or ambiguous XML fields cannot verify a card', () => {
+    const xml = validResponse().replace('</Response>', '<DpsBillingId>1111111111111111</DpsBillingId></Response>')
+    expect(windcavePxPayOutcome(xml, { txnId, merchantReference }).status).toBe('failed')
   })
 })
 

@@ -4,6 +4,10 @@ export function bookingCardMerchantReference(reservationNumber: string, attemptI
   return `JB-${reservationNumber}-${attemptId.replaceAll('-', '').slice(0, 12)}`.slice(0, 64)
 }
 
+export function bookingCardTxnId(attemptId: string) {
+  return attemptId.replaceAll('-', '').slice(0, 16).toUpperCase()
+}
+
 export function allowedStaffCardReturnOrigin(value: string) {
   try {
     const url = new URL(value)
@@ -14,34 +18,64 @@ export function allowedStaffCardReturnOrigin(value: string) {
   } catch { return false }
 }
 
-interface WindcaveCard {
-  id?: string
-  type?: string
-  cardNumber?: string
-  dateExpiryMonth?: string
-  dateExpiryYear?: string
+function escapeXml(value: string) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;')
 }
-interface WindcaveTransaction {
-  id?: string
-  authorised?: boolean
-  responseText?: string
-  type?: string
-  amount?: string
-  currency?: string
-  merchantReference?: string
-  sessionId?: string
-  card?: WindcaveCard
+
+function decodeXml(value: string) {
+  return value.replace(/&(?:#(\d+)|#x([0-9a-f]+)|amp|lt|gt|quot|apos);/gi, (entity, decimal, hex) => {
+    if (decimal || hex) {
+      const point = Number.parseInt(decimal || hex, decimal ? 10 : 16)
+      return Number.isSafeInteger(point) && point >= 0 && point <= 0x10ffff ? String.fromCodePoint(point) : entity
+    }
+    return ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" })[entity.toLowerCase()] || entity
+  })
 }
-export interface WindcaveSession {
-  id?: string
-  state?: string
-  type?: string
-  amount?: string
-  currency?: string
-  merchantReference?: string
-  storeCard?: boolean
-  storedCardIndicator?: string
-  transactions?: WindcaveTransaction[]
+
+export function pxPayTag(xml: string, tag: string) {
+  if (!/^[A-Za-z][A-Za-z0-9]*$/.test(tag)) return ''
+  const matches = [...xml.matchAll(new RegExp(`<${tag}\\s*>([\\s\\S]*?)</${tag}>`, 'g'))]
+  return matches.length === 1 ? decodeXml(matches[0][1].trim()) : ''
+}
+
+function validRoot(xml: string, root: 'Request' | 'Response') {
+  return new RegExp(`<${root}\\b[^>]*\\bvalid=["']1["'][^>]*>`, 'i').test(xml)
+}
+
+function xmlDocument(root: 'GenerateRequest' | 'ProcessResponse', fields: Record<string, string>) {
+  return `<${root}>${Object.entries(fields).map(([key, value]) => `<${key}>${escapeXml(value)}</${key}>`).join('')}</${root}>`
+}
+
+export function windcavePxPayGenerateRequest(input: { userId: string; key: string; merchantReference: string; txnId: string; returnUrl: string; email?: string | null }) {
+  return xmlDocument('GenerateRequest', {
+    PxPayUserId: input.userId,
+    PxPayKey: input.key,
+    MerchantReference: input.merchantReference,
+    TxnType: 'Validate',
+    AmountInput: '0.00',
+    CurrencyInput: 'NZD',
+    ...(input.email ? { EmailAddress: input.email } : {}),
+    TxnId: input.txnId,
+    EnableAddBillCard: '1',
+    RecurringMode: 'unscheduledcredentialonfileinitial',
+    UrlSuccess: input.returnUrl,
+    UrlFail: input.returnUrl,
+  })
+}
+
+export function windcavePxPayProcessResponse(input: { userId: string; key: string; result: string }) {
+  return xmlDocument('ProcessResponse', { PxPayUserId: input.userId, PxPayKey: input.key, Response: input.result })
+}
+
+export function windcavePxPayHostedUrl(xml: string): { url: string } | { error: string } {
+  if (!validRoot(xml, 'Request')) return { error: (pxPayTag(xml, 'ResponseText') || 'Windcave refused the card-saving request').slice(0, 160) }
+  try {
+    const hosted = new URL(pxPayTag(xml, 'URI'))
+    if (hosted.protocol !== 'https:' || hosted.hostname !== 'sec.windcave.com' || !/^\/pxmi3\/[A-Z0-9]+$/i.test(hosted.pathname) || hosted.username || hosted.password) {
+      return { error: 'Windcave returned an unsafe hosted-page address' }
+    }
+    return { url: hosted.toString() }
+  } catch { return { error: 'Windcave did not return a hosted card form' } }
 }
 
 export type WindcaveCardOutcome =
@@ -49,33 +83,27 @@ export type WindcaveCardOutcome =
   | { status: 'failed'; reason: string }
   | { status: 'active'; token: string; transactionId: string | null; brand: string | null; last4: string | null; expiryMonth: number | null; expiryYear: number | null }
 
-/** Only a verified $0 Validate session may become a reusable saved card. */
-export function windcaveCardOutcome(session: WindcaveSession, expected: { sessionId: string; merchantReference: string }): WindcaveCardOutcome {
-  if (session.id !== expected.sessionId || session.merchantReference !== expected.merchantReference) {
-    return { status: 'failed', reason: 'Windcave returned a session that does not belong to this booking' }
+/** Only the encrypted result of the matching $0 PxPay Validate may become a reusable saved card. */
+export function windcavePxPayOutcome(xml: string, expected: { txnId: string; merchantReference: string }): WindcaveCardOutcome {
+  if (!validRoot(xml, 'Response')) return { status: 'failed', reason: (pxPayTag(xml, 'ResponseText') || 'Windcave returned an invalid card result').slice(0, 160) }
+  if (pxPayTag(xml, 'Success') !== '1') return { status: 'failed', reason: (pxPayTag(xml, 'ResponseText') || 'Card was not accepted').slice(0, 160) }
+  if (pxPayTag(xml, 'TxnId') !== expected.txnId || pxPayTag(xml, 'MerchantReference') !== expected.merchantReference) {
+    return { status: 'failed', reason: 'Windcave returned a result that does not belong to this booking' }
   }
-  if (session.state !== 'complete') return { status: 'pending' }
-  if (session.type !== 'validate' || Number(session.amount) !== 0 || session.currency !== 'NZD'
-    || session.storeCard !== true || session.storedCardIndicator !== 'unscheduledcredentialonfileinitial') {
+  if (pxPayTag(xml, 'TxnType') !== 'Validate' || !/^0(?:\.00)?$/.test(pxPayTag(xml, 'AmountSettlement'))
+    || (pxPayTag(xml, 'CurrencySettlement') || pxPayTag(xml, 'CurrencyInput')) !== 'NZD') {
     return { status: 'failed', reason: 'Windcave did not verify a zero-dollar saved-card validation' }
   }
-  const transaction = session.transactions?.find(item => item.authorised) || session.transactions?.[0]
-  if (!transaction?.authorised) return { status: 'failed', reason: String(transaction?.responseText || 'Card was not accepted').slice(0, 160) }
-  if (transaction.type !== 'validate' || Number(transaction.amount) !== 0 || transaction.currency !== 'NZD'
-    || transaction.sessionId !== expected.sessionId || transaction.merchantReference !== expected.merchantReference) {
-    return { status: 'failed', reason: 'Windcave transaction details did not match the saved-card request' }
-  }
-  const card = transaction.card
-  if (!card?.id || !/^[0-9]{16}$/.test(card.id)) return { status: 'failed', reason: 'Windcave did not return a reusable card token' }
-  const digits = String(card.cardNumber || '').replace(/\D/g, '')
-  const month = Number(card.dateExpiryMonth)
-  const rawYear = String(card.dateExpiryYear || '')
-  const year = rawYear.length === 2 ? 2000 + Number(rawYear) : Number(rawYear)
+  const token = pxPayTag(xml, 'DpsBillingId')
+  if (!/^[0-9]{16}$/.test(token)) return { status: 'failed', reason: 'Windcave did not return a reusable card token' }
+  const cardNumber = pxPayTag(xml, 'CardNumber')
+  // PxPay's documented mask retains the first six and final two digits.
+  const masked = /^([0-9]{6})\.+([0-9]{2,4})$/.exec(cardNumber)
+  if (!masked) return { status: 'failed', reason: 'Windcave did not return safe masked card details' }
+  const expiry = /^(0[1-9]|1[0-2])([0-9]{2})$/.exec(pxPayTag(xml, 'DateExpiry'))
   return {
-    status: 'active', token: card.id, transactionId: transaction.id || null,
-    brand: card.type ? card.type.slice(0, 40) : null,
-    last4: digits.length >= 4 ? digits.slice(-4) : null,
-    expiryMonth: month >= 1 && month <= 12 ? month : null,
-    expiryYear: year >= 2000 && year <= 2200 ? year : null,
+    status: 'active', token, transactionId: pxPayTag(xml, 'DpsTxnRef') || null,
+    brand: pxPayTag(xml, 'CardName').slice(0, 40) || null,
+    last4: masked[2], expiryMonth: expiry ? Number(expiry[1]) : null, expiryYear: expiry ? 2000 + Number(expiry[2]) : null,
   }
 }

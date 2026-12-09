@@ -1,12 +1,17 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3.23.8'
 import { airwallexRequest, corsHeaders, getAirwallexEnv, json } from '../_shared/airwallex.ts'
-import { allowedStaffCardReturnOrigin, bookingCardMerchantReference, windcaveCardOutcome, type WindcaveSession } from '../_shared/booking-card-policy.ts'
+import {
+  allowedStaffCardReturnOrigin, bookingCardMerchantReference, bookingCardTxnId,
+  windcavePxPayGenerateRequest, windcavePxPayHostedUrl, windcavePxPayOutcome, windcavePxPayProcessResponse,
+} from '../_shared/booking-card-policy.ts'
 
 const RequestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('start'), provider: z.enum(['windcave', 'airwallex']), reservationId: z.string().uuid(), consent: z.literal(true), returnOrigin: z.string().max(300) }),
-  z.object({ action: z.literal('confirm'), attemptId: z.string().uuid() }),
+  z.object({ action: z.literal('confirm'), attemptId: z.string().uuid(), result: z.string().min(1).max(4096).optional() }),
+  z.object({ action: z.literal('check-windcave') }),
 ])
+
 interface Customer { id: string }
 interface Card { brand?: string; last4?: string; expiry_month?: string; expiry_year?: string }
 interface Consent { id: string; status: string; created_at?: string; payment_method?: { id?: string; card?: Card } }
@@ -26,20 +31,28 @@ async function staffUser(req: Request, admin: ReturnType<typeof createClient>, u
   return data.claims.sub
 }
 
-async function windcaveRequest<T>(method: 'GET' | 'POST', path: string, payload?: unknown): Promise<T> {
-  const lovableKey = Deno.env.get('LOVABLE_API_KEY')
-  const connectionKey = Deno.env.get('WINDCAVE_API_KEY')
-  if (!lovableKey || !connectionKey) throw new ProviderError('Windcave is not connected yet', 503, 'Complete the secure Windcave connection before saving cards.')
-  const response = await fetch(`https://connector-gateway.lovable.dev/windcave${path}`, {
-    method, headers: { Authorization: `Bearer ${lovableKey}`, 'X-Connection-Api-Key': connectionKey, 'Content-Type': 'application/json' },
-    body: payload === undefined ? undefined : JSON.stringify(payload),
-  })
+function pxPayCredentials() {
+  const userId = Deno.env.get('WINDCAVE_PXPAY_USERID')
+  const key = Deno.env.get('WINDCAVE_PXPAY_KEY')
+  if (!userId || !key) throw new ProviderError('Windcave PxPay is not configured yet', 503, 'Add the PxPay username and key in the secure project settings.')
+  return { userId, key }
+}
+
+async function windcavePxPayRequest(document: string): Promise<string> {
+  let response: Response
+  try {
+    response = await fetch('https://sec.windcave.com/pxaccess/pxpay.aspx', {
+      method: 'POST', headers: { 'Content-Type': 'application/xml; charset=utf-8' }, body: document,
+    })
+  } catch {
+    throw new ProviderError('Windcave could not be reached', 502, 'The secure PxPay service did not answer. Please try again.')
+  }
   const text = await response.text()
   if (!response.ok) {
-    console.error('Windcave request failed', method, path, response.status, text.slice(0, 1000))
-    throw new ProviderError('Windcave request failed', response.status, text.slice(0, 1000))
+    console.error('Windcave PxPay HTTP request failed', response.status)
+    throw new ProviderError('Windcave request failed', response.status, `PxPay returned HTTP ${response.status}.`)
   }
-  try { return JSON.parse(text) as T } catch { throw new ProviderError('Windcave returned an unreadable response', 502, text.slice(0, 300)) }
+  return text
 }
 
 Deno.serve(async (req) => {
@@ -57,6 +70,15 @@ Deno.serve(async (req) => {
   }
   let pendingAttempt: string | null = null
   try {
+    if (body.action === 'check-windcave') {
+      const response = await windcavePxPayRequest(windcavePxPayGenerateRequest({
+        ...pxPayCredentials(), merchantReference: 'JB-PXPAY-CONNECTION-CHECK', txnId: bookingCardTxnId(crypto.randomUUID()),
+        returnUrl: 'https://www.jamesblond.co.nz/admin/card-save-return',
+      }))
+      const hosted = windcavePxPayHostedUrl(response)
+      if ('error' in hosted) throw new ProviderError('Windcave did not accept the PxPay credentials', 502, hosted.error)
+      return json({ ready: true })
+    }
     if (body.action === 'start') {
       if (!allowedStaffCardReturnOrigin(body.returnOrigin)) return json({ error: 'Return address is not allowed' }, 400)
       const { data: reservation, error: reservationError } = await admin.from('booking_reservations').select('id,reservation_no,status,customer_email').eq('id', body.reservationId).single()
@@ -73,16 +95,14 @@ Deno.serve(async (req) => {
       let sessionId: string | null = null
 
       if (body.provider === 'windcave') {
-        const session = await windcaveRequest<WindcaveSession & { links?: { rel?: string; href?: string }[] }>('POST', '/api/v1/sessions', {
-          type: 'validate', amount: '0.00', currency: 'NZD', merchantReference,
-          callbackUrls: { approved: returnUrl.toString(), declined: returnUrl.toString(), cancelled: returnUrl.toString() },
-          storeCard: true, storedCardIndicator: 'unscheduledcredentialonfileinitial', methods: ['card'],
-        })
-        const hpp = session.links?.find(link => link.rel === 'hpp')?.href
-        if (!session.id || !hpp) throw new ProviderError('Windcave did not return a hosted card form', 502, 'Missing session or hosted-page link')
-        const hosted = new URL(hpp)
-        if (hosted.protocol !== 'https:' || hosted.hostname !== 'sec.windcave.com') throw new ProviderError('Windcave returned an unsafe hosted-page address', 502, 'Unexpected hosted-page host')
-        checkoutUrl = hosted.toString(); sessionId = session.id
+        const txnId = bookingCardTxnId(attempt.id)
+        const response = await windcavePxPayRequest(windcavePxPayGenerateRequest({
+          ...pxPayCredentials(), merchantReference, txnId, returnUrl: returnUrl.toString(), email: reservation.customer_email,
+        }))
+        const hosted = windcavePxPayHostedUrl(response)
+        if ('error' in hosted) throw new ProviderError('Windcave did not provide a card form', 502, hosted.error)
+        checkoutUrl = hosted.url
+        sessionId = txnId
       } else {
         const customer = await airwallexRequest<Customer>('POST', '/api/v1/pa/customers/create', {
           request_id: `booking-card-${attempt.id}-customer`, merchant_customer_id: attempt.id,
@@ -113,9 +133,9 @@ Deno.serve(async (req) => {
 
     let result: { status: 'pending' } | { status: 'failed'; reason: string } | { status: 'active'; token: string; transactionId: string | null; brand: string | null; last4: string | null; expiryMonth: number | null; expiryYear: number | null }
     if (attempt.provider === 'windcave') {
-      if (!secrets.provider_session_id) return json({ status: 'pending' })
-      const session = await windcaveRequest<WindcaveSession>('GET', `/api/v1/sessions/${encodeURIComponent(secrets.provider_session_id)}`)
-      result = windcaveCardOutcome(session, { sessionId: secrets.provider_session_id, merchantReference: bookingCardMerchantReference(reservation.reservation_no, attempt.id) })
+      if (!secrets.provider_session_id || !body.result) return json({ status: 'pending' })
+      const response = await windcavePxPayRequest(windcavePxPayProcessResponse({ ...pxPayCredentials(), result: body.result }))
+      result = windcavePxPayOutcome(response, { txnId: secrets.provider_session_id, merchantReference: bookingCardMerchantReference(reservation.reservation_no, attempt.id) })
     } else {
       if (!secrets.provider_customer_id) return json({ status: 'pending' })
       const list = await airwallexRequest<{ items: Consent[] }>('GET', `/api/v1/pa/payment_consents?customer_id=${encodeURIComponent(secrets.provider_customer_id)}&status=VERIFIED`)
@@ -137,7 +157,7 @@ Deno.serve(async (req) => {
       await admin.from('booking_payment_methods').update({ status: 'failed', failure_reason: result.reason }).eq('id', attempt.id).eq('status', 'pending')
       return json({ status: 'failed', error: result.reason })
     }
-    if (!/^[0-9]{4}$/.test(result.last4 || '0000')) result.last4 = null
+    if (!/^[0-9]{2,4}$/.test(result.last4 || '0000')) result.last4 = null
     await admin.from('booking_payment_methods').update({ status: 'replaced' }).eq('reservation_id', attempt.reservation_id).eq('provider', attempt.provider).eq('status', 'active').neq('id', attempt.id)
     const { error: secretUpdateError } = await admin.from('booking_payment_method_secrets').update({ provider_consent_id: result.token, provider_reference: result.transactionId }).eq('payment_method_id', attempt.id)
     if (secretUpdateError) throw new Error('Could not retain the verified card token')
