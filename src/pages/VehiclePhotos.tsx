@@ -82,6 +82,7 @@ const VehiclePhotos = () => {
 
   const loadExistingPhotos = async (ref: string) => {
     const photos: { url: string; name: string }[] = [];
+    const pending: Promise<{ url: string; name: string } | null>[] = [];
 
     const tryList = async (prefix: string) => {
       const { data: items } = await supabase.storage
@@ -91,7 +92,7 @@ const VehiclePhotos = () => {
       for (const item of items) {
         if (item.id) {
           const path = `${prefix}/${item.name}`;
-          try { photos.push({ url: await privatePhotoUrl(path), name: item.name }); } catch (e) { console.error("Photo link failed:", path, e); }
+          const name = item.name; pending.push(privatePhotoUrl(path).then(url => ({ url, name }), e => { console.error("Photo link failed:", path, e); return null; }));
         } else {
           const { data: subFiles } = await supabase.storage
             .from("vehicle-photos")
@@ -100,7 +101,7 @@ const VehiclePhotos = () => {
             for (const f of subFiles) {
               if (f.id) {
                 const path = `${prefix}/${item.name}/${f.name}`;
-                try { photos.push({ url: await privatePhotoUrl(path), name: `${item.name}/${f.name}` }); } catch (e) { console.error("Photo link failed:", path, e); }
+                const name = `${item.name}/${f.name}`; pending.push(privatePhotoUrl(path).then(url => ({ url, name }), e => { console.error("Photo link failed:", path, e); return null; }));
               }
             }
           }
@@ -109,6 +110,7 @@ const VehiclePhotos = () => {
     };
 
     await tryList(ref);
+    for (const p of await Promise.all(pending)) if (p) photos.push(p);
     setExistingPhotos(photos);
   };
 

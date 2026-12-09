@@ -767,6 +767,8 @@ const RentalAgreement = () => {
   const loadExistingPhotos = async (ref: string, regoHint?: string, reservationNo?: string | number) => {
     const photoMap = new Map<string, { url: string; name: string }>();
 
+    // Photo links are requested together, not one after another.
+    const pending: Promise<void>[] = [];
     const addPhoto = async (path: string, name: string) => {
       try { photoMap.set(name, { url: await privatePhotoUrl(path), name }); } catch (e) { console.error("Photo link failed:", path, e); }
     };
@@ -781,7 +783,7 @@ const RentalAgreement = () => {
 
         // If it's a file at this level, add it directly
         if (item.id) {
-          await addPhoto(`${prefix}/${item.name}`, item.name);
+          pending.push(addPhoto(`${prefix}/${item.name}`, item.name));
           continue;
         }
 
@@ -795,7 +797,7 @@ const RentalAgreement = () => {
 
           if (f.id) {
             // It's a file at level 2 (e.g. {ref}/{rego}/{file})
-            await addPhoto(`${prefix}/${item.name}/${f.name}`, `${item.name}/${f.name}`);
+            pending.push(addPhoto(`${prefix}/${item.name}/${f.name}`, `${item.name}/${f.name}`));
           } else {
             // It's a folder at level 2 (e.g. {ref}/{rego}/{batchId}) — list level 3
             const { data: batchFiles } = await supabase.storage
@@ -805,7 +807,7 @@ const RentalAgreement = () => {
             for (const bf of batchFiles || []) {
               if (!bf?.name || bf.name === ".emptyFolderPlaceholder") continue;
               if (bf.id) {
-                await addPhoto(`${prefix}/${item.name}/${f.name}/${bf.name}`, `${item.name}/${f.name}/${bf.name}`);
+                pending.push(addPhoto(`${prefix}/${item.name}/${f.name}/${bf.name}`, `${item.name}/${f.name}/${bf.name}`));
               }
             }
           }
@@ -836,10 +838,11 @@ const RentalAgreement = () => {
       for (const file of regoFiles || []) {
         if (!file?.name || file.name === ".emptyFolderPlaceholder") continue;
         const key = `${cleanRego}/${file.name}`;
-        await addPhoto(key, key);
+        pending.push(addPhoto(key, key));
       }
     }
 
+    await Promise.all(pending);
     setExistingPhotos(Array.from(photoMap.values()));
   };
 
