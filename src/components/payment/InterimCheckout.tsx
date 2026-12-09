@@ -5,6 +5,10 @@ import CheckoutChoices from "./CheckoutChoices";
 import PaymentStatusHeader from "./PaymentStatusHeader";
 import InterimRentalSummary from "@/components/booking/InterimRentalSummary";
 import FleetBookingPhoto from "@/components/booking/FleetBookingPhoto";
+import RentalDetails from "./RentalDetails";
+import PaymentSummary from "./PaymentSummary";
+import { Car } from "lucide-react";
+import { temporaryBranches } from "@/lib/interim-booking";
 import { interimApi, dollars, type TemporaryQuote } from "@/lib/interim-booking";
 interface Info {reference:string;status:string;payment_status:string;amount_paid:number;total:number;payment_ready:boolean;methods:string[];attempt_status:string|null;branch:string;quote:TemporaryQuote&{estimated_total:number;selected_insurance:{total:number};pickup:string;dropoff:string}}
 interface Verification {confirmed:boolean;payment_status:string;amount_paid:number;provider_status:string;intent_id?:string}
@@ -23,6 +27,19 @@ export default function InterimCheckout({reference,requestId,onBack}:{reference:
   const paid=info?.payment_status!=="unpaid"&&Number(info?.amount_paid)>0;
   const confirmed=Boolean(paid&&info?.status==="accepted"&&result?.confirmed);
   const ended=["CANCELLED","FAILED","EXPIRED"].includes(result?.provider_status||"");
+  const branchName=(code:string)=>temporaryBranches.find(b=>b.code===code)?.name||code;
+  const split=(v:string)=>{const [d="",t=""]=String(v||"").split("T");return {d,t:t.slice(0,5)};};
+  if(!loading&&confirmed&&info){const q:any=info.quote;const p=split(q.pickup),r=split(q.dropoff);
+    const extras=(q.selected_extras||[]).map((e:any)=>({name:e.name,quantity:Number(e.qty||1),price:Number(e.total||0)}));
+    const fees=Number(q.after_hours_total||0)>0?[{name:"After-hours fee",amount:Number(q.after_hours_total)}]:[];
+    return <section className="container mx-auto px-4 py-8"><div className="max-w-3xl mx-auto bg-white rounded-lg shadow-md p-8">
+      <PaymentStatusHeader status="success" transactionId={result?.intent_id||""} reservationRef={reference}/>
+      <div className="w-full max-w-md mx-auto mb-6 max-h-[180px] overflow-hidden"><FleetBookingPhoto category={q.category}/></div>
+      <div className="flex items-center gap-2 mb-6"><Car className="h-6 w-6 text-gray-700"/><h2 className="text-2xl font-semibold">{q.category}</h2></div>
+      <RentalDetails vehicleName={q.category} pickupLocationName={branchName(info.branch)} dropoffLocationName={branchName(info.branch)} formattedPickupDate={p.d} formattedDropoffDate={r.d} pickupTime={p.t} dropoffTime={r.t} rentalDuration={q.days||1}/>
+      <PaymentSummary rentalDays={q.days||1} dailyRate={q.daily_rate} insuranceName={q.selected_insurance?.name} insurancePrice={q.selected_insurance?.total||0} selectedExtras={extras} mandatoryFees={fees} totalCost={info.total} payment={info.amount_paid} balanceDue={Math.max(info.total-info.amount_paid,0)}/>
+      <Button onClick={()=>window.location.assign("/")} className="w-full">Return to Home</Button>
+    </div></section>;}
   return <section className="container mx-auto px-4 py-8"><div className="max-w-2xl mx-auto">
     {loading?<p className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin"/>Checking your booking…</p>:<>
       {confirmed?<PaymentStatusHeader status="success" transactionId={result?.intent_id||""} reservationRef={reference}/>:<><h1 className="text-3xl font-bold mb-2">Complete your booking</h1><p className="text-muted-foreground mb-6">Review your rental, choose how to pay and confirm your details.</p><p className="text-sm text-muted-foreground mb-4">Booking reference: {reference}</p></>}
@@ -34,7 +51,7 @@ export default function InterimCheckout({reference,requestId,onBack}:{reference:
         {!info.payment_ready&&<p className="mb-4">Please contact our team to confirm the final price before payment.</p>}
         <CheckoutChoices total={info.total} bond={info.quote.bond} depositAmount={50} provider="airwallex" paymentType={paymentType} onProviderChange={()=>{}} onPaymentTypeChange={setPaymentType} acceptedTerms={accepted} onAcceptTerms={setAccepted} showConsentError={consentError} isLoading={busy} isSavingQuote={false} onSaveQuote={()=>{}} onSubmit={submit} airwallexMethod={method} onAirwallexMethodChange={setMethod} availableMethods={info.methods} allowInstalmentDeposit hideSaveQuote paymentDisabled={!info.payment_ready||!info.methods.includes(method)||info.attempt_status==="manual_review"}/>
       </>}
-      <div className="flex flex-wrap gap-3 mt-6"><Button variant="outline" disabled={busy} onClick={()=>void verify()}><RefreshCw className="mr-2 h-4 w-4"/>Check payment status</Button><Button variant="outline" disabled={busy} onClick={()=>onBack(confirmed)}><ArrowLeft className="mr-2 h-4 w-4"/>{confirmed?"Start another search":"Back"}</Button></div>
+      <div className="flex flex-wrap gap-3 mt-6"><Button variant="outline" disabled={busy} onClick={()=>onBack(confirmed)}><ArrowLeft className="mr-2 h-4 w-4"/>{confirmed?"Start another search":"Back"}</Button></div>
     </>}
   </div></section>;
 }
