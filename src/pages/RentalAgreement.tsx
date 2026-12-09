@@ -768,8 +768,7 @@ const RentalAgreement = () => {
     const photoMap = new Map<string, { url: string; name: string }>();
 
     const addPhoto = async (path: string, name: string) => {
-      const url = await privatePhotoUrl(path);
-      photoMap.set(name, { url, name });
+      try { photoMap.set(name, { url: await privatePhotoUrl(path), name }); } catch (e) { console.error("Photo link failed:", path, e); }
     };
 
     const listAndAdd = async (prefix: string) => {

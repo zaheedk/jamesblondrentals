@@ -91,8 +91,7 @@ const VehiclePhotos = () => {
       for (const item of items) {
         if (item.id) {
           const path = `${prefix}/${item.name}`;
-          const url = await privatePhotoUrl(path);
-          photos.push({ url, name: item.name });
+          try { photos.push({ url: await privatePhotoUrl(path), name: item.name }); } catch (e) { console.error("Photo link failed:", path, e); }
         } else {
           const { data: subFiles } = await supabase.storage
             .from("vehicle-photos")
@@ -101,8 +100,7 @@ const VehiclePhotos = () => {
             for (const f of subFiles) {
               if (f.id) {
                 const path = `${prefix}/${item.name}/${f.name}`;
-                const url = await privatePhotoUrl(path);
-                photos.push({ url, name: `${item.name}/${f.name}` });
+                try { photos.push({ url: await privatePhotoUrl(path), name: `${item.name}/${f.name}` }); } catch (e) { console.error("Photo link failed:", path, e); }
               }
             }
           }
