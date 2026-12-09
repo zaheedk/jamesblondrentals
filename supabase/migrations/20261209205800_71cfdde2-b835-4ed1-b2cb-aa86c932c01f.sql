@@ -1,0 +1,1 @@
+ALTER TABLE public.interim_reservations ADD COLUMN IF NOT EXISTS customer_email_status text NOT NULL DEFAULT 'pending', ADD COLUMN IF NOT EXISTS customer_email_id text, ADD COLUMN IF NOT EXISTS customer_email_sent_at timestamptz, ADD COLUMN IF NOT EXISTS customer_email_error text;
