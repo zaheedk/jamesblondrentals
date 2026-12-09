@@ -410,3 +410,9 @@
 - [x] Connect customer confirmations to Windcave/Klarna verification and reuse the booking document template/company settings.
 - [x] Exclude registration numbers from customer confirmations and add regression tests.
 - [x] Send and verify the missing confirmation for JB-40E265872F08 (provider acceptance persisted).
+
+## Customer email booking numbers
+- [x] Assign permanent customer numbers to website bookings from the staff numbering series.
+- [x] Use five-digit numbers in confirmation, invoice, receipt, card-link and phone-booking emails.
+- [x] Verify reminder/rental-agreement email numbers and regression tests.
+- [ ] Send the corrected confirmation for JB-40E265872F08.

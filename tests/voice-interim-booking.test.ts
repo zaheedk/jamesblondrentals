@@ -1,5 +1,8 @@
-import { test, expect, mock } from "bun:test";
+import { test, expect, mock, beforeEach, afterEach, setSystemTime } from "bun:test";
 import { z } from "zod";
+
+beforeEach(() => setSystemTime(new Date('2026-12-01T00:00:00Z')));
+afterEach(() => setSystemTime());
 
 let row: any = null;
 mock.module("npm:zod@3.23.8", () => ({ z }));
@@ -93,7 +96,7 @@ test("phone booking is idempotent, emails a device-independent link and verifies
   let paid = false;
   const reference = "JB-ABCDEFGHIJKL";
   const paymentInfo = () => ({
-    reference, status: paid ? "accepted" : "pending_review", payment_status: paid ? "deposit_paid" : "unpaid",
+    reference, booking_number: '04001', status: paid ? "accepted" : "pending_review", payment_status: paid ? "deposit_paid" : "unpaid",
     amount_paid: paid ? 50 : 0, total: 100, branch: "HML",
     quote: { ...quote, pickup: "2026-12-06T10:00", dropoff: "2026-12-07T10:00", selected_insurance: quote.insurance[1] },
   });
@@ -118,6 +121,8 @@ test("phone booking is idempotent, emails a device-independent link and verifies
     expect(reserve.consent).toBe(true);
     expect(reserve.insurance_id).toBe("8");
     expect(reserve.request_id).toBe(await interimRequestId(details.request_id));
+    expect(checkoutText).toContain('Booking number: 04001');
+    expect(checkoutText).not.toContain(`Booking reference: ${reference}`);
     expect(checkoutText).toContain(`/temporary-booking?reference=${reference}&request=${reserve.request_id}`);
 
     await createInterimPhoneQuote(details, call, mail);

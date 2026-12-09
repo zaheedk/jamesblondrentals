@@ -1,3 +1,4 @@
+import { customerBookingNumber } from '../_shared/customer-booking-number.ts'
 // Admin-only: sends follow-up reminders for unconverted quotes.
 // Emails quotes whose exact vehicle is still available in RCM for the quoted
 // dates/location; if it's gone, emails once offering similar available
@@ -238,7 +239,7 @@ Deno.serve(async (req) => {
     const data = {
       customerName: q.customer_first_name || '', vehicleName: q.vehicle_name || 'vehicle',
       pickupDate: isoToDmy(q.pickup_date), dropoffDate: isoToDmy(q.dropoff_date),
-      reservationRef: q.reservation_reference,
+      reservationRef: customerBookingNumber(q.booking_reference),
       vehicleType: isCommercialVehicle(q.vehicle_name || '') ? 'commercial' : 'passenger',
       alternatives, openPixelUrl: `${trackBase}&e=open`,
     }
@@ -286,7 +287,7 @@ Deno.serve(async (req) => {
         pickupDate: isoToDmy(q.pickup_date),
         dropoffDate: isoToDmy(q.dropoff_date),
         totalCost: q.total_amount != null ? `$${Number(q.total_amount).toFixed(2)}` : '',
-        reservationRef: q.reservation_reference,
+        reservationRef: customerBookingNumber(q.booking_reference),
         completeUrl,
         vehicleType: isCommercialVehicle(q.vehicle_name || '') ? 'commercial' : 'passenger',
       }

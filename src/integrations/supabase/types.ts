@@ -2227,6 +2227,7 @@ export type Database = {
       interim_reservations: {
         Row: {
           amount_paid: number
+          booking_number: string
           branch: string
           created_at: string
           customer_email: string
@@ -2261,6 +2262,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount_paid?: number
+          booking_number?: string
           branch: string
           created_at?: string
           customer_email: string
@@ -2294,6 +2296,7 @@ export type Database = {
         }
         Update: {
           amount_paid?: number
+          booking_number?: string
           branch?: string
           created_at?: string
           customer_email?: string

@@ -1,3 +1,4 @@
+import { customerBookingNumber } from '../customer-booking-number.ts'
 /// <reference types="npm:@types/react@18.3.1" />
 import * as React from 'npm:react@18.3.1'
 import {
@@ -60,7 +61,7 @@ const QuoteAlternativesEmail = ({
           <Hr style={hr} />
           <Text style={footer}>
             James Blond Rentals · 0800 525 663 · info@jamesblond.co.nz · www.jamesblond.co.nz
-            {reservationRef ? ` · Quote ref ${reservationRef}` : ''}
+            {reservationRef ? ` · Quote ref ${customerBookingNumber(reservationRef)}` : ''}
           </Text>
           {openPixelUrl ? <Img src={openPixelUrl} width="1" height="1" alt="" style={{ display: 'block', border: 0 }} /> : null}
         </Container>
@@ -76,7 +77,7 @@ export const template = {
   displayName: 'Quote alternatives (vehicle unavailable)',
   previewData: {
     customerName: 'Jane', vehicleName: '3 Ton Box Truck', pickupDate: '20/10/2026', dropoffDate: '21/10/2026',
-    reservationRef: '0358332E6BC88E0', vehicleType: 'commercial',
+    reservationRef: '12345', vehicleType: 'commercial',
     alternatives: [
       { name: '3 Ton Box (19m³-20m³) Tail Lift', price: '$249.00', url: 'https://www.jamesblond.co.nz/vehicles' },
       { name: '2 Ton Box (9m³-12m³) Tail Lift', price: '$189.00', url: 'https://www.jamesblond.co.nz/vehicles' },

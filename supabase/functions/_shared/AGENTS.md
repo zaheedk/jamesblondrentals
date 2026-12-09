@@ -1,2 +1,4 @@
 - Share booking document rendering with the staff UI through its re-export, so customer and staff documents use the same template.
 - Customer confirmations use persisted accepted/paid reservations and atomic, time-bounded provider idempotency from both payment callbacks and returns, so verification cannot send duplicates or confirm unpaid requests.
+- Customer email numbers use the shared display formatter and persisted sequential website booking number; internal identifiers remain unchanged in verification and secure URLs to preserve payment matching.
+- Keep database number resolution separate from the pure customer-number formatter so browser document rendering never imports server-only dependencies.

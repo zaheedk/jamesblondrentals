@@ -1,3 +1,4 @@
+import { customerBookingNumber } from '../customer-booking-number.ts'
 /// <reference types="npm:@types/react@18.3.1" />
 import * as React from 'npm:react@18.3.1'
 import {
@@ -86,7 +87,7 @@ const QuoteReminderEmail = ({
           <Hr style={hr} />
           <Text style={footer}>
             James Blond Rentals · 0800 525 663 · info@jamesblond.co.nz · www.jamesblond.co.nz
-            {reservationRef ? ` · Quote ref ${reservationRef}` : ''}
+            {reservationRef ? ` · Quote ref ${customerBookingNumber(reservationRef)}` : ''}
           </Text>
           {openPixelUrl ? <Img src={openPixelUrl} width="1" height="1" alt="" style={{ display: 'block', border: 0 }} /> : null}
         </Container>
@@ -106,7 +107,7 @@ export const template = {
     pickupDate: '20/Oct/2026',
     dropoffDate: '24/Oct/2026',
     totalCost: '$312.00',
-    reservationRef: '0358332E6BC88E0',
+    reservationRef: '12345',
     completeUrl: 'https://www.jamesblond.co.nz/complete-booking/0358332E6BC88E0',
     vehicleType: 'passenger',
   },

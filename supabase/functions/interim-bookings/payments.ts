@@ -20,7 +20,7 @@ export async function paymentAction(db:PaymentDb,body:Record<string,unknown>) {
     const settings=await db.from("interim_settings").select("rates_include_gst,enabled").eq("id","main").single();check(settings.error);
     const includes=settings.data.rates_include_gst;const total=Math.round((Number(r.quote.rental)+Number(r.quote.selected_insurance.total)+Number(r.quote.extras_total||0)+Number(r.quote.after_hours_total||0))*(includes===false?1.15:1)*100)/100;
     const card=await latestCard(db,r.id);const available=await methods();
-    return {reference:r.reference,status:r.status,payment_status:r.payment_status,amount_paid:Number(r.amount_paid),total,quote:r.quote,branch:r.branch,payment_ready:available.length>0&&includes!==null&&settings.data.enabled&&!["cancelled","completed"].includes(r.status),methods:available,attempt_status:newer(card,latest.data)?(card.status==="review"?"manual_review":card.status):latest.data?.status||null};
+    return {reference:r.reference,booking_number:r.booking_number,status:r.status,payment_status:r.payment_status,amount_paid:Number(r.amount_paid),total,quote:r.quote,branch:r.branch,payment_ready:available.length>0&&includes!==null&&settings.data.enabled&&!["cancelled","completed"].includes(r.status),methods:available,attempt_status:newer(card,latest.data)?(card.status==="review"?"manual_review":card.status):latest.data?.status||null};
   }
   if(body.action==="payment_verify") {
     const card=await latestCard(db,r.id);

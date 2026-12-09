@@ -1,3 +1,5 @@
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { resolveCustomerBookingNumber } from '../_shared/resolve-customer-booking-number.ts'
 import { privilegedAccess } from "../_shared/privileged-access.ts";
 import { AccessError } from "../_shared/customer-access.ts";
 import * as React from 'npm:react@18.3.1'
@@ -74,6 +76,17 @@ Deno.serve(async (req) => {
       JSON.stringify({ error: 'recipientEmail is required' }),
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
+  }
+
+  // Resolve a customer number without changing the secure URL supplied by staff.
+  if (['rental-agreement-link', 'quote-follow-up', 'quote-reminder', 'quote-final-reminder', 'quote-alternatives'].includes(templateName)) {
+    try {
+      const db = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '')
+      const number = await resolveCustomerBookingNumber(db, templateData.reservationNo || templateData.reservationRef)
+      templateData = { ...templateData, reservationNo: number, reservationRef: number }
+    } catch {
+      return new Response(JSON.stringify({ error: 'The five-digit booking number could not be verified. No email was sent.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
   }
 
   // Render template

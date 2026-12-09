@@ -1,3 +1,4 @@
+import { customerBookingNumber } from '../customer-booking-number.ts'
 /// <reference types="npm:@types/react@18.3.1" />
 import * as React from 'npm:react@18.3.1'
 import {
@@ -14,7 +15,7 @@ interface RentalAgreementLinkProps {
 const RentalAgreementLinkEmail = ({ customerName, reservationRef, agreementUrl }: RentalAgreementLinkProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>Your rental agreement is ready to sign - {reservationRef || ''}</Preview>
+    <Preview>Your rental agreement is ready to sign - {customerBookingNumber(reservationRef)}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Your Rental Agreement</Heading>
@@ -22,7 +23,7 @@ const RentalAgreementLinkEmail = ({ customerName, reservationRef, agreementUrl }
           Hi {customerName || 'there'},
         </Text>
         <Text style={text}>
-          Your rental agreement for reservation <strong>{reservationRef || ''}</strong> is ready to be signed.
+          Your rental agreement for reservation <strong>{customerBookingNumber(reservationRef)}</strong> is ready to be signed.
           Please click the button below to review and sign your agreement:
         </Text>
         <Button style={button} href={agreementUrl || '#'}>
@@ -43,7 +44,7 @@ const RentalAgreementLinkEmail = ({ customerName, reservationRef, agreementUrl }
 
 export const template = {
   component: RentalAgreementLinkEmail,
-  subject: (data: Record<string, any>) => `James Blond Car Rentals - Sign Your Rental Agreement (${data.reservationRef || ''})`,
+  subject: (data: Record<string, any>) => `James Blond Car Rentals - Sign Your Rental Agreement (${customerBookingNumber(data.reservationNo || data.reservationRef)})`,
   displayName: 'Rental agreement link',
   previewData: { customerName: 'Jane Smith', reservationRef: 'RES-12345', agreementUrl: 'https://jamesblond.co.nz/admin/rental-agreement?reservationref=RES-12345' },
 } satisfies TemplateEntry

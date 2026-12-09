@@ -1,8 +1,9 @@
+import { customerBookingNumber } from './customer-booking-number.ts';
 import { companyFromSettings, invoiceHtml, type CompanyDetails, type InvoiceData } from './booking-document.ts';
 import type { PaymentDb } from './interim-payment-service.ts';
 
 export interface ConfirmationRecord {
-  id: string; reference: string; status: string; payment_status: string; amount_paid: number;
+  id: string; reference: string; booking_number: string; status: string; payment_status: string; amount_paid: number;
   customer_name: string; customer_email: string; branch: string; starts_at: string; ends_at: string;
   quote: { category: string; days: number; rental: number; estimated_total: number; bond: number;
     selected_insurance: { name: string; total: number }; selected_extras?: { name: string; qty: number; total: number }[];
@@ -16,9 +17,11 @@ export function confirmationEligible(r: ConfirmationRecord) {
 const nzDate = (v: string) => new Date(v).toLocaleString('en-NZ', { timeZone: 'Pacific/Auckland', dateStyle: 'medium', timeStyle: 'short' });
 export function customerConfirmation(r: ConfirmationRecord, co: CompanyDetails, branch: string, includesGst = true) {
   const q = r.quote;
+  const number = customerBookingNumber(r.booking_number);
+  if (!number) throw new Error("A customer booking number is required.");
   const total = Math.round(Number(q.estimated_total) * (includesGst ? 1 : 1.15) * 100) / 100;
   const data: InvoiceData = {
-    invoiceNo: r.reference, date: nzDate(r.starts_at).split(',')[0], to: r.customer_name, reference: r.reference,
+    invoiceNo: number, date: nzDate(r.starts_at).split(',')[0], to: r.customer_name, reference: number,
     renterName: r.customer_name, address: '', pickup: `${nzDate(r.starts_at)} — ${branch}`, dropoff: `${nzDate(r.ends_at)} — ${branch}`,
     vehicle: q.category, kmsOut: null, kmsIn: null, fuelOut: '', fuelIn: '',
     lines: [{ name: 'Rental', detail: `${q.days} days`, total: Number(q.rental) },
@@ -31,7 +34,7 @@ export function customerConfirmation(r: ConfirmationRecord, co: CompanyDetails, 
     notes: `Pickup bond: $${Number(q.bond).toFixed(2)} — separate, collected at the desk.${q.mileage ? ` Kilometres: ${q.mileage.allowance}.` : ''}`,
   };
   return { from: 'James Blond Rentals <info@jamesblond.co.nz>', to: [r.customer_email], reply_to: co.email || 'info@jamesblond.co.nz',
-    subject: `${co.name || 'James Blond Rentals'} Vehicle Booking Confirmation #${r.reference}`, html: invoiceHtml(data, co, 'confirmation') };
+    subject: `${co.name || 'James Blond Rentals'} Vehicle Booking Confirmation #${number}`, html: invoiceHtml(data, co, 'confirmation') };
 }
 export interface ConfirmationStore {
   load: () => Promise<ConfirmationRecord>; claim: (r: ConfirmationRecord, at: string) => Promise<boolean>;
@@ -54,7 +57,7 @@ export async function notifyCustomer(store: ConfirmationStore, key: string | und
     if (!key) throw new Error('Customer confirmation email service is not configured.');
     const details = await store.details();
     const response = await send('https://api.resend.com/emails', { method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `jb-customer-confirmation-${r.id}` },
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `jb-customer-confirmation-${r.id}-${customerBookingNumber(r.booking_number)}` },
       body: JSON.stringify(customerConfirmation(r, details.company, details.branch, details.includesGst)), signal: AbortSignal.timeout(15000) });
     if (!response.ok) throw new Error(`Confirmation email provider returned HTTP ${response.status}.`);
     const result = await response.json();

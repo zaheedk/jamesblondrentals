@@ -1,0 +1,4 @@
+ALTER TABLE public.interim_reservations ADD COLUMN booking_number text;
+DO $$ DECLARE r record; BEGIN FOR r IN SELECT id FROM public.interim_reservations ORDER BY created_at,id LOOP UPDATE public.interim_reservations SET booking_number=lpad(nextval('public.booking_reservation_display_seq')::text,5,'0') WHERE id=r.id; END LOOP; END $$;
+ALTER TABLE public.interim_reservations ALTER COLUMN booking_number SET DEFAULT lpad(nextval('public.booking_reservation_display_seq')::text,5,'0'), ALTER COLUMN booking_number SET NOT NULL;
+CREATE UNIQUE INDEX interim_reservations_booking_number_key ON public.interim_reservations(booking_number);

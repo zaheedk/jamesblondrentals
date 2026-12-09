@@ -1,3 +1,4 @@
+import { customerBookingNumber } from './customer-booking-number.ts';
 /** Builds the RCM-style TAX INVOICE as a self-contained HTML document. Every value is escaped. */
 export type InvoiceLine = { name: string; detail?: string; unit?: number | null; total: number };
 export type InvoicePayment = { label: string; date: string; amount: number };
@@ -31,6 +32,7 @@ export const invoiceDate = (value: string | null | undefined) => {
 };
 
 export function invoiceHtml(d: InvoiceData, co: CompanyDetails = JB_COMPANY, kind: DocumentKind = 'invoice') {
+  d = { ...d, invoiceNo: customerBookingNumber(d.invoiceNo), reference: d.reference === d.invoiceNo ? customerBookingNumber(d.invoiceNo) : d.reference };
   const title = kind === 'receipt' ? 'Receipt' : kind === 'confirmation' ? 'Booking Confirmation' : 'TAX INVOICE';
   const numberLabel = kind === 'receipt' ? 'Receipt #:' : kind === 'confirmation' ? 'Booking #:' : 'INVOICE#:';
   const row = (label: string, value: string) => `<tr><td class="l">${esc(label)}</td><td>${esc(value)}</td></tr>`;

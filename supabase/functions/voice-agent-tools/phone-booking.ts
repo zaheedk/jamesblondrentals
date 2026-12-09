@@ -1,3 +1,4 @@
+import { customerBookingNumber } from '../_shared/customer-booking-number.ts';
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.23.8";
 import { quoteSchema, verifiedBooking } from "./booking-policy.ts";
@@ -111,9 +112,9 @@ export async function createPhoneQuote(params: Record<string, unknown>, rcm: Rcm
   const { info, total } = rentalTotal(await rcm("bookinginfo", { reservationref: row.reservation_reference }));
   const paymentUrl = `https://www.jamesblond.co.nz/complete-booking/${encodeURIComponent(row.reservation_reference)}`;
   if (!row.quote_email_id) {
-    const id = await sendEmail(p.email, `Your James Blond Rentals quote ${row.reservation_number}`, [
+    const id = await sendEmail(p.email, `Your James Blond Rentals quote ${customerBookingNumber(row.reservation_number)}`, [
       `Hi ${p.first_name},`, "", `Here is the quote we discussed on the phone.`,
-      `Reference: ${row.reservation_number}`, `Vehicle: ${info.vehiclecategory || "Your selected vehicle"}`,
+      `Reference: ${customerBookingNumber(row.reservation_number)}`, `Vehicle: ${info.vehiclecategory || "Your selected vehicle"}`,
       `Pickup: ${info.pickupdate} ${info.pickuptime} — ${info.pickuplocationname || p.branch}`,
       `Return: ${info.dropoffdate} ${info.dropofftime} — ${info.dropofflocationname || p.dropoff_branch || p.branch}`,
       `Rental total: NZD ${total.toFixed(2)} including GST, before any additional mileage or optional upgrades.`,
@@ -143,8 +144,8 @@ export async function checkPhoneBooking(params: Record<string, unknown>, rcm: Rc
   const balanceLine = balanceNzd > 0.005 ? `Paid so far: NZD ${paidNzd.toFixed(2)}. Balance due at pickup: NZD ${balanceNzd.toFixed(2)} (includes any refundable security bond).` : `Paid: NZD ${paidNzd.toFixed(2)}.`;
   if (!row.confirmation_email_id) {
     const p = row.request_data;
-    const emailId = await sendEmail(p.email, `James Blond Rentals booking confirmation ${row.reservation_number}`, [
-      `Hi ${p.first_name},`, "", `Your booking ${row.reservation_number} is confirmed and payment has been verified.`,
+    const emailId = await sendEmail(p.email, `James Blond Rentals booking confirmation ${customerBookingNumber(row.reservation_number)}`, [
+      `Hi ${p.first_name},`, "", `Your booking ${customerBookingNumber(row.reservation_number)} is confirmed and payment has been verified.`,
       `Vehicle: ${info.vehiclecategory || "Your selected vehicle"}`,
       `Pickup: ${info.pickupdate} ${info.pickuptime} — ${info.pickuplocationname || p.branch}`,
       `Return: ${info.dropoffdate} ${info.dropofftime} — ${info.dropofflocationname || p.dropoff_branch || p.branch}`,

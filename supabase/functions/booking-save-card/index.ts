@@ -1,3 +1,4 @@
+import { customerBookingNumber } from '../_shared/customer-booking-number.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3.23.8'
 import { corsHeaders, json } from '../_shared/airwallex.ts'
@@ -215,8 +216,9 @@ Deno.serve(async (req) => {
       const brand = co?.trading_name || co?.company_name || 'James Blond'
       const href = `${body.origin.replace(/\/$/, '')}/card-vault?t=${token}`
       const sig = [brand, co?.address, [co?.suburb, co?.city, co?.region, co?.postcode].filter(Boolean).join(' '), co?.country, co?.phone ? `Phone: ${co.phone}` : ''].filter(Boolean).map(escHtml).join('<br>')
-      const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111"><p>Booking # ${escHtml(r.reservation_no)}</p><p>Dear ${escHtml(`${r.customer_first_name} ${r.customer_last_name}`.trim())}</p>${body.message.trim() ? `<p style="white-space:pre-wrap">${escHtml(body.message.trim())}</p>` : ''}<p>PLEASE <a href="${escHtml(href)}">CLICK HERE</a> to enter your credit card details into the secure vault.</p><p style="font-size:12px;color:#555">This link is for your booking only and expires in 7 days. Your card is saved securely by Windcave and is not charged when you save it.</p><p>Kind regards<br>${sig}</p></div>`
-      const subject = `Credit Card Authorisation - Vehicle Rental Agreement #${r.reservation_no}`
+      const number = customerBookingNumber(r.reservation_no)
+      const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111"><p>Booking # ${escHtml(number)}</p><p>Dear ${escHtml(`${r.customer_first_name} ${r.customer_last_name}`.trim())}</p>${body.message.trim() ? `<p style="white-space:pre-wrap">${escHtml(body.message.trim())}</p>` : ''}<p>PLEASE <a href="${escHtml(href)}">CLICK HERE</a> to enter your credit card details into the secure vault.</p><p style="font-size:12px;color:#555">This link is for your booking only and expires in 7 days. Your card is saved securely by Windcave and is not charged when you save it.</p><p>Kind regards<br>${sig}</p></div>`
+      const subject = `Credit Card Authorisation - Vehicle Rental Agreement #${number}`
       const sent = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${resend}`, 'Content-Type': 'application/json', 'Idempotency-Key': `jb-card-link-${link.id}` },
         body: JSON.stringify({ from: 'James Blond Rentals <info@jamesblond.co.nz>', to: [recipient], ...(body.cc.length ? { cc: body.cc } : {}), reply_to: co?.email || 'info@jamesblond.co.nz', subject, html }), signal: AbortSignal.timeout(15000) })
       if (!sent.ok) { await admin.from('booking_card_links').delete().eq('id', link.id); return json({ error: 'The card link email could not be sent. Please try again.' }, 502) }

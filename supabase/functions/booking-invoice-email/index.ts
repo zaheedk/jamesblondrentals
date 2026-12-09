@@ -1,3 +1,4 @@
+import { customerBookingNumber } from '../_shared/customer-booking-number.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3.23.8'
@@ -29,10 +30,12 @@ Deno.serve(async req => {
   const recipient = to || r.customer_email
   if (!recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) return json({ error: 'Enter a valid email address' }, 400)
   const note = message.trim() ? `<div style="font-family:Arial,sans-serif;font-size:14px;max-width:760px;margin:16px auto;white-space:pre-wrap">${esc(message.trim())}</div>` : ''
-  const body = note ? html.replace(/<body([^>]*)>/i, m => m + note) : html
+  const numberedHtml = html.replaceAll(r.reservation_no, customerBookingNumber(r.reservation_no))
+  const body = note ? numberedHtml.replace(/<body([^>]*)>/i, m => m + note) : numberedHtml
   const key = Deno.env.get('RESEND_API_KEY')
   if (!key) return json({ error: 'Email sending is not configured' }, 503)
-  const number = r.reservation_no || 'booking'
+  const number = customerBookingNumber(r.reservation_no)
+  if (!number) return json({ error: 'A customer booking number is required' }, 400)
   const { data: co } = await admin.from('booking_company_settings').select('trading_name,company_name,email').eq('id', 'main').maybeSingle()
   const brand = co?.trading_name || co?.company_name || 'James Blond Rentals'
   const replyTo = co?.email || 'info@jamesblond.co.nz'

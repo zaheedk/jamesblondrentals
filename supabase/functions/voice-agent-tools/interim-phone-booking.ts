@@ -1,3 +1,4 @@
+import { customerBookingNumber } from '../_shared/customer-booking-number.ts';
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { quoteSchema } from "./booking-policy.ts";
 import { matchingVehicles, normaliseHireDates, nzDate, resolveLocation } from "./availability.ts";
@@ -260,12 +261,13 @@ export async function createInterimPhoneQuote(params: Record<string, unknown>, c
   const total = Number(info.total);
   if (!(total > 0)) return { error: "The booking total could not be verified. Ask staff to check it before requesting payment." };
   const email = String(row.request_data.email).toLowerCase();
+  const emailNumber = customerBookingNumber(info.booking_number);
   if (!row.quote_email_id) {
     const q = info.quote;
     try {
-      const id = await mail(email, `Your James Blond Rentals booking ${row.reservation_reference}`, [
+      const id = await mail(email, `Your James Blond Rentals booking ${emailNumber}`, [
         `Hi ${row.request_data.first_name},`, "", "Here are the booking details we discussed on the phone.",
-        `Booking reference: ${row.reservation_reference}`, `Vehicle: ${q.category}`,
+        `Booking number: ${emailNumber}`, `Vehicle: ${q.category}`,
         `Pickup: ${q.pickup.replace("T", " ")} — ${branchName(info.branch)}`,
         `Return: ${q.dropoff.replace("T", " ")} — ${branchName(info.branch)}`,
         `Selected insurance: ${q.selected_insurance.name}`,
@@ -317,6 +319,7 @@ export async function checkInterimOrLegacyPhoneBooking(params: Record<string, un
     payment_status: info.payment_status, provider_status: verification.provider_status,
     instruction: "Payment and confirmed booking have not both been verified. Ask the customer to finish secure checkout and check the SAME request again. If they already paid, ask staff to reconcile it; never ask them to pay again.",
   };
+  const emailNumber = customerBookingNumber(info.booking_number);
   const paid = Number(info.amount_paid);
   const total = Number(info.total);
   const balance = pickupRentalBalance(total, paid);
@@ -324,8 +327,8 @@ export async function checkInterimOrLegacyPhoneBooking(params: Record<string, un
   if (!confirmationSent) {
     const p = row.request_data;
     try {
-      const emailId = await mail(p.email, `James Blond Rentals booking confirmation ${row.reservation_reference}`, [
-        `Hi ${p.first_name},`, "", `Your booking ${row.reservation_reference} is confirmed and payment has been verified.`,
+      const emailId = await mail(p.email, `James Blond Rentals booking confirmation ${emailNumber}`, [
+        `Hi ${p.first_name},`, "", `Your booking ${emailNumber} is confirmed and payment has been verified.`,
         `Vehicle: ${info.quote.category}`,
         `Pickup: ${info.quote.pickup.replace("T", " ")} — ${branchName(info.branch)}`,
         `Return: ${info.quote.dropoff.replace("T", " ")} — ${branchName(info.branch)}`,

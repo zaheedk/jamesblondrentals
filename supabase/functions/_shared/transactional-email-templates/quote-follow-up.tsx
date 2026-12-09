@@ -1,3 +1,4 @@
+import { customerBookingNumber } from '../customer-booking-number.ts'
 /// <reference types="npm:@types/react@18.3.1" />
 import * as React from 'npm:react@18.3.1'
 import {
@@ -27,7 +28,7 @@ const QuoteFollowUpEmail = ({
 }: QuoteFollowUpProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>Your James Blond quote {reservationNo || reservationRef || ''} — confirm it in under 2 minutes</Preview>
+    <Preview>Your James Blond quote {customerBookingNumber(reservationNo || reservationRef)} — confirm it in under 2 minutes</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Your quote is ready</Heading>
@@ -42,7 +43,7 @@ const QuoteFollowUpEmail = ({
           <Text style={boxLine}><strong>Pick-up:</strong> {pickupDate || ''} {pickupTime || ''} {pickupLocation ? `· ${pickupLocation}` : ''}</Text>
           <Text style={boxLine}><strong>Drop-off:</strong> {dropoffDate || ''} {dropoffTime || ''} {dropoffLocation ? `· ${dropoffLocation}` : ''}</Text>
           {totalCost ? <Text style={boxLine}><strong>Total:</strong> {totalCost}</Text> : null}
-          <Text style={boxLine}><strong>Reference:</strong> {reservationNo || reservationRef || ''}</Text>
+          <Text style={boxLine}><strong>Reference:</strong> {customerBookingNumber(reservationNo || reservationRef)}</Text>
         </Section>
 
         <Button style={button} href={completeUrl || '#'}>
@@ -67,7 +68,7 @@ const QuoteFollowUpEmail = ({
 export const template = {
   component: QuoteFollowUpEmail,
   subject: (data: Record<string, any>) =>
-    `Your James Blond quote ${data.reservationNo || data.reservationRef || ''} — confirm your booking`,
+    `Your James Blond quote ${customerBookingNumber(data.reservationNo || data.reservationRef)} — confirm your booking`,
   displayName: 'Quote follow-up',
   previewData: {
     customerName: 'Jane',
