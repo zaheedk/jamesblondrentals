@@ -103,6 +103,8 @@ export function displaySearchResults(vehicles: Vehicle[], s: Search, rows: Occup
   const { days } = validateSearch(s, now);
   const grouped = new Map<string, Vehicle[]>();
   for (const v of vehicles) {
+    // Test/virtual categories are never for hire and must not appear to customers.
+    if (/do not rent/i.test(v.category) || /do not rent/i.test(v.vehicle_type)) continue;
     if (s.group && s.group !== "All" && v.vehicle_type !== s.group) continue;
     if (["AAP","CAP","WLGAP"].includes(s.branch) && ["Truck","Standard Van","Jumbo Van","UTE"].includes(v.vehicle_type)) continue;
     if (v.branch !== s.branch && !rows.some(o => o.active && o.vehicle_id === v.id && o.dropoff_branch === s.branch)) continue;
