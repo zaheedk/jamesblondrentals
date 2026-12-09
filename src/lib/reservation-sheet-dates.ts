@@ -8,8 +8,8 @@ export function shiftSheetDate(date: string, days: number): string {
 export const SHEET_PAST_DAYS = 3;
 export const SHEET_FUTURE_DAYS = 35;
 
-export function sheetDefaultWindow(today: string): { from: string; to: string } {
-  return { from: shiftSheetDate(today, -SHEET_PAST_DAYS), to: shiftSheetDate(today, SHEET_FUTURE_DAYS) };
+export function sheetDefaultWindow(today: string, past = SHEET_PAST_DAYS, future = SHEET_FUTURE_DAYS): { from: string; to: string } {
+  return { from: shiftSheetDate(today, -past), to: shiftSheetDate(today, future) };
 }
 
 export function reservationSheetDays(from: string, to: string): string[] {

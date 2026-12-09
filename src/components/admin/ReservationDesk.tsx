@@ -19,6 +19,7 @@ import { hasReservationSearch, matchesReservationSearch, reservationSearchFields
 import { deskStatuses, deskDate, localTime, instant, draftVehicles, categoryMatches, DESK_SYNC_KEY, openDeskFormWindow, deskFormPreset, rememberBookingWindowSize, type DeskReservation, type DeskLocation, type DeskCategory, type DeskVehicle } from '@/lib/reservation-desk';
 import type { Tables } from '@/integrations/supabase/types';
 import type { RcmFinancial } from '@/lib/reservation-pricing';
+import { useSystemParams } from '@/lib/system-parameters';
 import { reservationSheetDays, shiftSheetDate, sheetDefaultWindow } from '@/lib/reservation-sheet-dates';
 
 type Props = { userId: string; locations: DeskLocation[]; categories: DeskCategory[]; vehicles: DeskVehicle[]; search: ReservationSearch; onSearch: (search: ReservationSearch) => void; onQuickSearch: () => void };
@@ -37,7 +38,8 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
   const client = useQueryClient(); const [params, setParams] = useSearchParams();
   const view = views.some(v => v.id === params.get('desk')) ? params.get('desk') : 'enquiry';
   const location = params.get('desk-location') || ''; const category = params.get('desk-category') || ''; const query = params.get('desk-search') || ''; const status = params.get('desk-status') || 'all';
-  const start = params.get('desk-from') || (view === 'sheet' ? sheetDefaultWindow(day()).from : day()); const finish = params.get('desk-until') || (view === 'sheet' ? sheetDefaultWindow(day()).to : daysFrom(start, 14).at(-1) || start);
+  const sysParams = useSystemParams().data; const sheetPast = Number(sysParams?.sheet_days_before ?? 3); const sheetFuture = Number(sysParams?.sheet_days_after ?? 35);
+  const start = params.get('desk-from') || (view === 'sheet' ? sheetDefaultWindow(day(), sheetPast, sheetFuture).from : day()); const finish = params.get('desk-until') || (view === 'sheet' ? sheetDefaultWindow(day(), sheetPast, sheetFuture).to : daysFrom(start, 14).at(-1) || start);
   const dateBasis = params.get('desk-basis') || 'pickup'; const page = Number(params.get('desk-page') || 0);
   const set = (key: string, value: string) => setParams(p => { const n = new URLSearchParams(p); if (value) n.set(key, value); else n.delete(key); if (key !== 'desk-page') n.delete('desk-page'); return n; });
   const [history, setHistory] = useState<DeskReservation | null>(null);
@@ -101,7 +103,7 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
   // "Today" returns to the standing window: three days behind, thirty-five ahead.
   const resetSheet = () => setParams(p => {
     const n = new URLSearchParams(p);
-    const w = sheetDefaultWindow(day());
+    const w = sheetDefaultWindow(day(), sheetPast, sheetFuture);
     n.set('desk-from', w.from);
     n.set('desk-until', w.to);
     n.delete('desk-page');
