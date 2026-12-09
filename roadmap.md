@@ -381,3 +381,8 @@
 - [x] Settle the go-live approach: 24/7 with staff as fallback, owner configures it in 3CX, number not advertised on the website
 - [ ] Point 0800 282 629 at the phone assistant in 3CX (own outbound rule + Call Flow App + DID reassignment) and verify a real mobile call — blocked: owner's hands in the 3CX console
 - [ ] Restrict ElevenLabs allowed addresses to the single address calls arrive from (currently accepts any address, no password)
+
+## Staff saved cards
+- [ ] Add Windcave and Airwallex save-card actions to Booking Payments for staff phone and counter use, with provider-hosted card entry and no immediate charge
+- [ ] Verify and persist booking-scoped saved-card evidence without storing card numbers or changing RCM bookings
+- [ ] Test the staff flow and verify provider results before displaying a saved card
