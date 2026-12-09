@@ -781,6 +781,139 @@ export type Database = {
           },
         ]
       }
+      booking_payment_operation_secrets: {
+        Row: {
+          created_at: string
+          hosted_url: string | null
+          operation_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          hosted_url?: string | null
+          operation_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          hosted_url?: string | null
+          operation_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_payment_operation_secrets_operation_id_fkey"
+            columns: ["operation_id"]
+            isOneToOne: true
+            referencedRelation: "booking_payment_operations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_payment_operations: {
+        Row: {
+          amount: number
+          booking_id: string | null
+          card_id: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          failure_reason: string | null
+          id: string
+          interim_id: string | null
+          kind: string
+          merchant_reference: string
+          parent_id: string | null
+          provider_reference: string | null
+          reason: string
+          request_id: string
+          reservation_id: string | null
+          status: string
+          txn_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          booking_id?: string | null
+          card_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          failure_reason?: string | null
+          id?: string
+          interim_id?: string | null
+          kind: string
+          merchant_reference: string
+          parent_id?: string | null
+          provider_reference?: string | null
+          reason?: string
+          request_id: string
+          reservation_id?: string | null
+          status?: string
+          txn_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: string | null
+          card_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          failure_reason?: string | null
+          id?: string
+          interim_id?: string | null
+          kind?: string
+          merchant_reference?: string
+          parent_id?: string | null
+          provider_reference?: string | null
+          reason?: string
+          request_id?: string
+          reservation_id?: string | null
+          status?: string
+          txn_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_payment_operations_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_payment_operations_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "booking_payment_methods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_payment_operations_interim_id_fkey"
+            columns: ["interim_id"]
+            isOneToOne: false
+            referencedRelation: "interim_reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_payment_operations_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "booking_payment_operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_payment_operations_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "booking_reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_rcm_financials: {
         Row: {
           agent_collected: number | null
@@ -2761,6 +2894,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      booking_claim_payment_operation: {
+        Args: {
+          _amount: number
+          _booking: string
+          _card: string
+          _interim: string
+          _kind: string
+          _parent: string
+          _reason: string
+          _reference: string
+          _request: string
+          _reservation: string
+          _staff: string
+        }
+        Returns: Json
+      }
       booking_customer_search: {
         Args: { _q: string }
         Returns: {
