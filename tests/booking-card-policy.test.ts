@@ -11,7 +11,7 @@ const validResponse = () => `<Response valid="1"><Success>1</Success><TxnType>Va
 
 describe('PxPay hosted card setup', () => {
   test('creates a zero-dollar Validate request for an unscheduled saved card', () => {
-    const xml = windcavePxPayGenerateRequest({ userId: 'PxPayUser', key: 'secret-key', merchantReference, txnId, returnUrl: 'https://www.jamesblond.co.nz/admin/card-save-return?attempt=123', email: 'driver@example.com' })
+    const xml = windcavePxPayGenerateRequest({ userId: 'PxPayUser', key: 'secret-key', merchantReference, txnId, returnUrl: 'https://www.jamesblond.co.nz/admin/card-save-return?attempt=123', callbackUrl: 'https://example.supabase.co/functions/v1/booking-save-card?attempt=123', email: 'driver@example.com', phone: '+6421123456' })
     expect(txnId).toBe('123E4567E89B42D3')
     expect(pxPayTag(xml, 'TxnType')).toBe('Validate')
     expect(pxPayTag(xml, 'AmountInput')).toBe('0.00')
@@ -19,6 +19,8 @@ describe('PxPay hosted card setup', () => {
     expect(pxPayTag(xml, 'EnableAddBillCard')).toBe('1')
     expect(pxPayTag(xml, 'RecurringMode')).toBe('unscheduledcredentialonfileinitial')
     expect(pxPayTag(xml, 'EmailAddress')).toBe('driver@example.com')
+    expect(pxPayTag(xml, 'PhoneNumber')).toBe('+6421123456')
+    expect(pxPayTag(xml, 'UrlCallback')).toBe('https://example.supabase.co/functions/v1/booking-save-card?attempt=123')
     expect(xml).not.toContain('<TxnType>Purchase</TxnType>')
   })
 

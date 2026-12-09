@@ -385,5 +385,5 @@
 ## Staff saved cards
 - [x] Add Windcave and Airwallex save-card actions to Booking Payments for staff phone and counter use, with provider-hosted card entry and no immediate charge
 - [x] Verify and persist booking-scoped saved-card evidence without storing card numbers or changing RCM bookings
-- [x] Replace the unused Windcave REST connector with the owner's securely saved PxPay credentials; hosted $0 Validate/token flow uses encrypted server-side result verification, and PxPost remains reserved for later reviewed charges
+- [x] Replace the unused Windcave REST connector with the owner's securely saved PxPay credentials; hosted $0 Validate/token flow uses encrypted server-side result verification plus Windcave's recommended fail-proof server callback, and PxPost remains reserved for later reviewed charges
 - [ ] Complete a real staff/provider save-card test — needs an authorised test card and staff session; credential check also needs staff sign-in because this external backend cannot mint one for testing; no live card entry or charge during development

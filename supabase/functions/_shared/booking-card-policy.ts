@@ -46,7 +46,7 @@ function xmlDocument(root: 'GenerateRequest' | 'ProcessResponse', fields: Record
   return `<${root}>${Object.entries(fields).map(([key, value]) => `<${key}>${escapeXml(value)}</${key}>`).join('')}</${root}>`
 }
 
-export function windcavePxPayGenerateRequest(input: { userId: string; key: string; merchantReference: string; txnId: string; returnUrl: string; email?: string | null }) {
+export function windcavePxPayGenerateRequest(input: { userId: string; key: string; merchantReference: string; txnId: string; returnUrl: string; callbackUrl?: string; email?: string | null; phone?: string | null }) {
   return xmlDocument('GenerateRequest', {
     PxPayUserId: input.userId,
     PxPayKey: input.key,
@@ -55,11 +55,13 @@ export function windcavePxPayGenerateRequest(input: { userId: string; key: strin
     AmountInput: '0.00',
     CurrencyInput: 'NZD',
     ...(input.email ? { EmailAddress: input.email } : {}),
+    ...(input.phone ? { PhoneNumber: input.phone } : {}),
     TxnId: input.txnId,
     EnableAddBillCard: '1',
     RecurringMode: 'unscheduledcredentialonfileinitial',
     UrlSuccess: input.returnUrl,
     UrlFail: input.returnUrl,
+    ...(input.callbackUrl ? { UrlCallback: input.callbackUrl } : {}),
   })
 }
 
