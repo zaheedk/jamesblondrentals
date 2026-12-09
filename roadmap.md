@@ -415,4 +415,4 @@
 - [x] Assign permanent customer numbers to website bookings from the staff numbering series.
 - [x] Use five-digit numbers in confirmation, invoice, receipt, card-link and phone-booking emails.
 - [x] Verify reminder/rental-agreement email numbers and regression tests.
-- [ ] Send the corrected confirmation for JB-40E265872F08.
+- [x] Send the corrected confirmation as 04067 (provider acceptance persisted).
