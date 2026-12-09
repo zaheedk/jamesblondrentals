@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Plus, Save } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SelectControl } from './ReservationFormFields';
+import ReservationSavedCards from './ReservationSavedCards';
 import { addedExtraFees, actualBalance, actualFeeLines, actualPayments, calculateDraftPrice, isInsuranceLine, isMileageLine, nzd, type DraftPriceContext, type RcmFinancial } from '@/lib/reservation-pricing';
 import type { ReservationFormData, DeskCategory, DeskLocation } from '@/lib/reservation-desk';
 import type { SetupConfigRecord } from '@/lib/booking-system-setup';
@@ -147,7 +148,7 @@ export function BookingInsurancePanel(props: CommonProps) {
   return <div className="reservation-later-tab"><h3>Insurance</h3><p>Choose from the supplied GST-inclusive RCM insurance rates on the Booking Fees tab. The selected option is saved with this office draft; no RCM booking is changed.</p></div>;
 }
 
-export function BookingPaymentsPanel(props: CommonProps & { renterName: string; vehicleDescription: string; locationName: (id: string) => string }) {
+export function BookingPaymentsPanel(props: CommonProps & { renterName: string; vehicleDescription: string; locationName: (id: string) => string; reservationId?: string; reservationNumber?: string; bookingStatus?: string }) {
   const financial = props.financial;
   const fees = financial ? actualFeeLines(financial.extra_fees) : [];
   const payments = financial ? actualPayments(financial.payments) : [];
@@ -159,6 +160,6 @@ export function BookingPaymentsPanel(props: CommonProps & { renterName: string; 
       <div className="reservation-total-cost"><strong>TOTAL COST</strong><span>{nzd(financial?.booking_total)}</span><small>{financial ? `Saved RCM total · sales tax included ${nzd(financial.sales_tax)}` : 'No payment or saved RCM total'}</small></div></div>
     <div className="reservation-payment-table"><div><strong>Update</strong><strong>Type</strong><strong>Date</strong><strong>Reference</strong><strong>Amount</strong><strong>Merchant Fee</strong><strong>Paid amount</strong></div>{payments.map((payment, index) => <div key={`${payment.reference}-${index}`}><span>—</span><span>{payment.type || '—'}</span><span>{payment.date || '—'}</span><span>{payment.reference || '—'}</span><span>{nzd(payment.amount)}</span><span>{nzd(payment.merchant_fee)}</span><span>{nzd(payment.amount + payment.merchant_fee)}</span></div>)}{!payments.length && <p>{financial ? 'No payment records were supplied for this RCM booking.' : 'No payment records. This draft does not accept or record payments.'}</p>}</div>
     <div className="reservation-balance"><strong>BALANCE DUE</strong><strong>{financial ? nzd(actualBalance(financial)) : '—'}</strong></div>
-    <Button type="button" variant="ghost" disabled title="Payments require a separately verified payment connection"><Plus />Add Payment</Button>
+    <ReservationSavedCards reservationId={props.reservationId} reservationNumber={props.reservationNumber} customerEmail={props.customerEmail} disabled={props.bookingStatus === 'cancelled'} />
   </section>;
 }

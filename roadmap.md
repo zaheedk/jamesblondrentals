@@ -383,6 +383,6 @@
 - [ ] Restrict ElevenLabs allowed addresses to the single address calls arrive from (currently accepts any address, no password)
 
 ## Staff saved cards
-- [ ] Add Windcave and Airwallex save-card actions to Booking Payments for staff phone and counter use, with provider-hosted card entry and no immediate charge
-- [ ] Verify and persist booking-scoped saved-card evidence without storing card numbers or changing RCM bookings
-- [ ] Test the staff flow and verify provider results before displaying a saved card
+- [x] Add Windcave and Airwallex save-card actions to Booking Payments for staff phone and counter use, with provider-hosted card entry and no immediate charge
+- [x] Verify and persist booking-scoped saved-card evidence without storing card numbers or changing RCM bookings
+- [ ] Complete a real staff/provider save-card test — blocked: Windcave secure connection was declined; live provider testing also needs a staff session and authorised test card

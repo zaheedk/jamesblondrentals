@@ -104,3 +104,10 @@ const url=process.env.VITE_SUPABASE_URL; const key=process.env.VITE_SUPABASE_PUB
   }
   const r=await client.rpc('booking_reservation_save',{_id:null,_data:form}); expect(r.error).not.toBeNull();
 });
+(url&&key?test:test.skip)('anonymous callers cannot read booking card metadata or provider tokens',async()=>{
+  if(!url||!key) throw new Error('Public config unavailable');
+  const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+  for(const table of ['booking_payment_methods','booking_payment_method_secrets']) {
+    const r=await client.from(table).select('*'); expect(r.data??[]).toEqual([]);
+  }
+});

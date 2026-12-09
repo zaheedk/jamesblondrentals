@@ -679,6 +679,48 @@ export type Database = {
           },
         ]
       }
+      booking_payment_method_secrets: {
+        Row: {
+          created_at: string
+          payment_method_id: string
+          provider: string
+          provider_consent_id: string | null
+          provider_customer_id: string | null
+          provider_reference: string | null
+          provider_session_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          payment_method_id: string
+          provider: string
+          provider_consent_id?: string | null
+          provider_customer_id?: string | null
+          provider_reference?: string | null
+          provider_session_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          payment_method_id?: string
+          provider?: string
+          provider_consent_id?: string | null
+          provider_customer_id?: string | null
+          provider_reference?: string | null
+          provider_session_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_payment_method_secrets_payment_method_id_fkey"
+            columns: ["payment_method_id"]
+            isOneToOne: true
+            referencedRelation: "booking_payment_methods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_payment_methods: {
         Row: {
           card_brand: string | null
@@ -691,10 +733,6 @@ export type Database = {
           failure_reason: string | null
           id: string
           provider: string
-          provider_consent_id: string | null
-          provider_customer_id: string | null
-          provider_reference: string | null
-          provider_session_id: string | null
           reservation_id: string
           status: string
           updated_at: string
@@ -712,10 +750,6 @@ export type Database = {
           failure_reason?: string | null
           id?: string
           provider: string
-          provider_consent_id?: string | null
-          provider_customer_id?: string | null
-          provider_reference?: string | null
-          provider_session_id?: string | null
           reservation_id: string
           status?: string
           updated_at?: string
@@ -732,10 +766,6 @@ export type Database = {
           failure_reason?: string | null
           id?: string
           provider?: string
-          provider_consent_id?: string | null
-          provider_customer_id?: string | null
-          provider_reference?: string | null
-          provider_session_id?: string | null
           reservation_id?: string
           status?: string
           updated_at?: string
@@ -2759,21 +2789,6 @@ export type Database = {
       booking_next_reservation_number: {
         Args: { _location: string }
         Returns: string
-      }
-      booking_payment_methods_list: {
-        Args: { _reservation: string }
-        Returns: {
-          card_brand: string
-          card_expiry_month: number
-          card_expiry_year: number
-          card_last4: string
-          created_at: string
-          failure_reason: string
-          id: string
-          provider: string
-          status: string
-          verified_at: string
-        }[]
       }
       booking_reservation_save: {
         Args: { _data: Json; _id: string }
