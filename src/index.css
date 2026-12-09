@@ -760,3 +760,5 @@
 .reservation-agent-collects { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; align-items: center; border: 1px solid hsl(var(--border)); padding: 0.4rem 0.6rem; margin: 0.4rem 0; font-size: 0.8rem; }
 .reservation-agent-collects legend { font-weight: 600; padding: 0 0.25rem; }
 .reservation-agent-collects label { display: inline-flex; gap: 0.3rem; align-items: center; }
+.reservation-fee-table.unit-price > div { grid-template-columns: minmax(200px, 1fr) 65px 70px 100px 100px; }
+.reservation-fee-table.unit-price input[type="number"][aria-label$="unit price"] { width: 90px; }

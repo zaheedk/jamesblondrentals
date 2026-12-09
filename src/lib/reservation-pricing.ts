@@ -33,7 +33,7 @@ export type DraftPriceContext = {
   today?: string;
 };
 export type RentalRate = { days: number; dailyRate: number; total: number; season: SetupConfigRecord; band: SetupConfigRecord; record: SetupConfigRecord };
-export type DraftFeeLine = { id: string; name: string; quantity: number; rate: number; total: number; type: string; mandatory: boolean };
+export type DraftFeeLine = { id: string; name: string; quantity: number; rate: number; unitPrice: number; total: number; type: string; mandatory: boolean };
 export type DraftPrice = {
   days: number;
   rental: RentalRate | null;
@@ -158,24 +158,32 @@ export function calculateDraftPrice(records: SetupConfigRecord[], context: Draft
   const mileage = mileageOptions.find(record => record.id === selection.mileage_id) || null;
   const mileageTotal = mileage ? cents(number(data(mileage).daily_rate) * days) : 0;
   const feeOptions = eligibleFees(records, context);
-  const selected = new Map(selection.extra_fees.map(fee => [fee.id, fee.quantity]));
-  const fees = feeOptions.filter(fee => selected.has(fee.id) || fee.data.mandatory === true).map(fee => feeLine(fee, selected.get(fee.id) || 1, days, rentalTotal - discountTotal));
+  const selected = new Map(selection.extra_fees.map(fee => [fee.id, fee]));
+  const fees = feeOptions.filter(fee => selected.has(fee.id) || fee.data.mandatory === true).map(fee => feeLine(fee, selected.get(fee.id)?.quantity || 1, days, rentalTotal - discountTotal, selected.get(fee.id)?.unit_price));
   const extrasTotal = cents(fees.reduce((sum, fee) => sum + fee.total, 0) + insuranceTotal + mileageTotal);
   return { days, rental, rentalError: found.error, discounts, discount, discountTotal, insuranceOptions, insurance, insuranceTotal, mileageOptions, mileage, mileageTotal, feeOptions, fees, extrasTotal, grandTotal: rental ? cents(rentalTotal - discountTotal + extrasTotal) : null };
 }
 
-function feeLine(fee: SetupConfigRecord, quantity: number, days: number, base: number) {
+/** Default single-unit amount for one booking: daily fees × days, percentage of the rental base, or the fixed rate; capped by max price. */
+export function defaultUnitPrice(fee: SetupConfigRecord, days: number, base: number) {
   const d = data(fee); const rate = number(d.rate);
-  let total = d.fee_type === 'Daily' ? rate * days * quantity : d.fee_type === 'Percentage' ? base * rate / 100 * quantity : rate * quantity;
-  if (d.max_price != null && number(d.max_price) > 0) total = Math.sign(total) * Math.min(Math.abs(total), number(d.max_price));
-  return { id: fee.id, name: fee.name, quantity, rate, total: cents(total), type: text(d.fee_type), mandatory: d.mandatory === true };
+  let unit = d.fee_type === 'Daily' ? rate * days : d.fee_type === 'Percentage' ? base * rate / 100 : rate;
+  if (d.max_price != null && number(d.max_price) > 0) unit = Math.sign(unit) * Math.min(Math.abs(unit), number(d.max_price));
+  return cents(unit);
+}
+
+/** Line total is always quantity × single unit price; staff may override the unit price. */
+function feeLine(fee: SetupConfigRecord, quantity: number, days: number, base: number, unitOverride?: number) {
+  const d = data(fee);
+  const unitPrice = unitOverride != null && Number.isFinite(unitOverride) ? cents(unitOverride) : defaultUnitPrice(fee, days, base);
+  return { id: fee.id, name: fee.name, quantity, rate: number(d.rate), unitPrice, total: cents(unitPrice * quantity), type: text(d.fee_type), mandatory: d.mandatory === true };
 }
 
 /** Optional extra fees staff can add to a booking whose RCM charges are kept exactly; mandatory fees are already in the saved RCM charges. */
 export function addedExtraFees(records: SetupConfigRecord[], context: DraftPriceContext, selection: PricingSelection, days: number, rentalTotal: number) {
   const options = eligibleFees(records, context).filter(fee => fee.data.mandatory !== true);
-  const selected = new Map(selection.extra_fees.map(fee => [fee.id, fee.quantity]));
-  const lines = options.filter(fee => selected.has(fee.id)).map(fee => feeLine(fee, selected.get(fee.id) || 1, days, rentalTotal));
+  const selected = new Map(selection.extra_fees.map(fee => [fee.id, fee]));
+  const lines = options.filter(fee => selected.has(fee.id)).map(fee => feeLine(fee, selected.get(fee.id)?.quantity || 1, days, rentalTotal, selected.get(fee.id)?.unit_price));
   return { options, lines, total: cents(lines.reduce((sum, line) => sum + line.total, 0)) };
 }
 
