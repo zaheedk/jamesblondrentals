@@ -1,3 +1,5 @@
+import invoiceLogo from '@/assets/jb-invoice-logo.png.asset.json';
+import { invoiceDate, invoiceHtml, money, type InvoiceData, type InvoiceLine, type InvoicePayment } from '@/lib/booking-invoice';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
@@ -171,4 +173,72 @@ export function BookingPaymentsPanel(props: CommonProps & { renterName: string; 
     <ReservationCardPayments reservationId={props.reservationId} total={total} cards={cards} disabled={props.bookingStatus === 'cancelled'} />
     <ReservationSavedCards reservationId={props.reservationId} reservationNumber={props.reservationNumber} customerEmail={props.customerEmail} disabled={props.bookingStatus === 'cancelled'} onCards={setCards} />
   </section>;
+}
+
+type InvoiceProps = CommonProps & { reservationId?: string; reservationNumber?: string; renterName: string; address: string; vehicleDescription: string; locationName: (id: string) => string; kmsOut: number | null; kmsIn: number | null; fuelOut: string; fuelIn: string; notes: string; agentReference: string; billTo: string };
+/** Print Invoice / Email Invoice actions for the Booking Documents tab, built from the same charges and payments the booking shows. */
+export function useInvoiceActions(props: InvoiceProps) {
+  const financial = props.financial;
+  const setup = useSetup(true);
+  const context = useContext(props, setup.data?.categoryTypes || []);
+  const desk = useQuery({ queryKey: ['desk-invoice-payments', props.reservationId], enabled: !!props.reservationId, queryFn: async () => {
+    const result = await supabase.from('booking_payment_operations').select('kind,amount,status,created_at,provider_reference').eq('reservation_id', props.reservationId!).eq('status', 'succeeded').order('created_at');
+    if (result.error) throw result.error;
+    return result.data;
+  } });
+  const [sending, setSending] = useState(false);
+  const build = (): InvoiceData | null => {
+    if (!setup.data) return null;
+    const selection = props.formData.pricing_selection;
+    const lines: InvoiceLine[] = [];
+    let total = 0;
+    const payments: InvoicePayment[] = [];
+    if (financial) {
+      lines.push({ name: 'Rental rate', detail: `${financial.days ?? ''} day${financial.days === 1 ? '' : 's'} @ ${money(Number(financial.daily_rates || 0))} per day`, total: Number(financial.total_rates || 0) });
+      actualFeeLines(financial.extra_fees).forEach(fee => lines.push({ name: fee.name, unit: fee.amount, total: fee.amount }));
+      const added = addedExtraFees(setup.data.records, context, selection, financial.days || 1, Number(financial.total_rates || 0));
+      added.lines.forEach(line => lines.push({ name: line.name, detail: `${line.quantity} × ${money(line.unitPrice)}`, total: line.total }));
+      total = Number(financial.booking_total || 0) + added.total;
+      actualPayments(financial.payments).forEach(p => payments.push({ label: `${p.type}${p.reference ? `, Ref #${p.reference}` : ''}`, date: invoiceDate(p.date), amount: p.amount }));
+    } else {
+      const price = calculateDraftPrice(setup.data.records, context, selection);
+      if (price.grandTotal == null) return null;
+      if (price.rental) lines.push({ name: price.rental.season.name || 'Rental rate', detail: `${price.days} day${price.days === 1 ? '' : 's'} @ ${money(price.rental.dailyRate)} per day`, total: price.rental.total });
+      if (price.discount) lines.push({ name: price.discount.name, total: -price.discountTotal });
+      if (price.insurance) lines.push({ name: price.insurance.name, total: price.insuranceTotal });
+      if (price.mileage) lines.push({ name: price.mileage.name, total: price.mileageTotal });
+      price.fees.forEach(line => lines.push({ name: line.name, detail: `${line.quantity} × ${money(line.unitPrice)}`, total: line.total }));
+      total = price.grandTotal;
+      const agentPaid = agentCollectedAmount(price, selection.agent_collects || []);
+      if (agentPaid > 0) payments.push({ label: `Paid by agent ${props.formData.agency}`, date: '', amount: agentPaid });
+    }
+    (desk.data || []).forEach(p => payments.push({ label: p.kind === 'refund' ? 'Card, Ref #Windcave Refund' : 'Card, Ref #Windcave Payment', date: invoiceDate(p.created_at), amount: p.kind === 'refund' ? -Number(p.amount) : Number(p.amount) }));
+    const paid = payments.reduce((sum, p) => sum + p.amount, 0);
+    const today = new Date().toISOString().slice(0, 10);
+    return { invoiceNo: props.reservationNumber || '', date: invoiceDate(today), to: props.billTo || props.renterName, reference: props.agentReference, renterName: props.renterName, address: props.address,
+      pickup: `${invoiceDate(props.pickup)} ${props.locationName(props.pickupLocationId)}`, dropoff: `${invoiceDate(props.end)} ${props.locationName(props.returnLocationId)}`, vehicle: props.vehicleDescription,
+      kmsOut: props.kmsOut, kmsIn: props.kmsIn, fuelOut: props.fuelOut, fuelIn: props.fuelIn, lines, total: Math.round(total * 100) / 100, payments, balance: Math.round((total - paid) * 100) / 100,
+      logoUrl: new URL(invoiceLogo.url, window.location.origin).href };
+  };
+  const ready = !!props.reservationId && setup.isSuccess && (!props.reservationId || desk.isSuccess);
+  const print = () => {
+    const data = build();
+    if (!data) { toast.error('Choose a rate and dates before printing the invoice.'); return; }
+    const win = window.open('', '_blank', 'width=900,height=1000');
+    if (!win) { toast.error('Allow pop-ups to print the invoice.'); return; }
+    win.document.write(invoiceHtml(data)); win.document.close(); win.focus();
+    win.onload = () => win.print();
+  };
+  const email = async () => {
+    const data = build();
+    if (!data) { toast.error('Choose a rate and dates before emailing the invoice.'); return; }
+    if (!props.customerEmail) { toast.error('Add the customer email and save the booking first.'); return; }
+    if (!window.confirm(`Email invoice ${data.invoiceNo} to ${props.customerEmail}?`)) return;
+    setSending(true);
+    const result = await supabase.functions.invoke('booking-invoice-email', { body: { reservationId: props.reservationId, html: invoiceHtml(data), requestId: crypto.randomUUID() } });
+    setSending(false);
+    if (result.error || result.data?.error) { toast.error(typeof result.data?.error === 'string' ? result.data.error : 'The invoice could not be emailed.'); return; }
+    toast.success(`Invoice emailed to ${result.data.to}`);
+  };
+  return { print, email, ready, sending };
 }
