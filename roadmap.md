@@ -387,3 +387,8 @@
 - [x] Verify and persist booking-scoped saved-card evidence without storing card numbers or changing RCM bookings
 - [x] Replace the unused Windcave REST connector with the owner's securely saved PxPay credentials; hosted $0 Validate/token flow uses encrypted server-side result verification plus Windcave's recommended fail-proof server callback, and PxPost remains reserved for later reviewed charges
 - [ ] Complete a real staff/provider save-card test — needs an authorised test card and staff session; credential check also needs staff sign-in because this external backend cannot mint one for testing; no live card entry or charge during development
+
+## Windcave checkout and staff charges/refunds — 9 December 2026
+- [ ] Replace non-Klarna website payments with Windcave and remove Airwallex from staff card saving.
+- [ ] Add staff-only saved-card charges with balance default, editable amount, verified refunds and durable payment history.
+- [ ] Verify focused tests, unauthorised rejection and staff UI; live financial tests require authorised staff and card.
