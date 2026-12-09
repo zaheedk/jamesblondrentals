@@ -1,0 +1,1 @@
+CREATE POLICY "Checkout details are server only" ON public.booking_payment_operation_secrets FOR ALL TO authenticated USING (false) WITH CHECK (false);
