@@ -7,6 +7,9 @@ import { Loader2, Save } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { SelectControl } from './ReservationFormFields';
 import ReservationSavedCards from './ReservationSavedCards';
 import ReservationCardPayments from './ReservationCardPayments';
@@ -235,26 +238,51 @@ export function useInvoiceActions(props: InvoiceProps) {
     win.document.write(invoiceHtml(data, company.data, kind)); win.document.close(); win.focus();
     win.onload = () => win.print();
   };
-  const email = async (kind: DocumentKind = 'invoice') => {
-    const data = build();
-    if (!data) { toast.error(`Choose a rate and dates before emailing the ${label(kind)}.`); return; }
-    if (!props.customerEmail) { toast.error('Add the customer email and save the booking first.'); return; }
-    if (!window.confirm(`Email ${label(kind)} ${data.invoiceNo} to ${props.customerEmail}?`)) return;
+  const [compose, setCompose] = useState<{ kind: DocumentKind | 'card'; to: string; cc: string; message: string } | null>(null);
+  const titleOf = (kind: DocumentKind | 'card') => kind === 'card' ? 'credit card link' : label(kind);
+  const email = (kind: DocumentKind = 'invoice') => {
+    if (!build()) { toast.error(`Choose a rate and dates before emailing the ${label(kind)}.`); return; }
+    setCompose({ kind, to: props.customerEmail || '', cc: '', message: '' });
+  };
+  const cardLink = () => {
+    if (!props.reservationId) { toast.error('Save the booking first.'); return; }
+    setCompose({ kind: 'card', to: props.customerEmail || '', cc: '', message: '' });
+  };
+  const send = async () => {
+    if (!compose) return;
+    const valid = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+    const to = compose.to.trim();
+    const cc = compose.cc.split(/[,;\s]+/).map(e => e.trim()).filter(Boolean);
+    if (!valid(to)) { toast.error('Enter a valid email address.'); return; }
+    const bad = cc.find(e => !valid(e));
+    if (bad) { toast.error(`${bad} is not a valid CC email.`); return; }
+    if (cc.length > 10) { toast.error('Add up to 10 CC emails.'); return; }
+    const kind = compose.kind;
     setSending(kind);
-    const result = await supabase.functions.invoke('booking-invoice-email', { body: { reservationId: props.reservationId, html: invoiceHtml(data, company.data, kind), requestId: crypto.randomUUID(), kind } });
+    let result;
+    if (kind === 'card') {
+      const origin = window.location.hostname.endsWith('jamesblond.co.nz') || window.location.hostname === 'localhost' ? window.location.origin : 'https://www.jamesblond.co.nz';
+      result = await supabase.functions.invoke('booking-save-card', { body: { action: 'send-link', reservationId: props.reservationId, origin, to, cc, message: compose.message } });
+    } else {
+      const data = build();
+      if (!data) { setSending(null); return; }
+      result = await supabase.functions.invoke('booking-invoice-email', { body: { reservationId: props.reservationId, html: invoiceHtml(data, company.data, kind), requestId: crypto.randomUUID(), kind, to, cc, message: compose.message } });
+    }
     setSending(null);
-    if (result.error || result.data?.error) { toast.error(typeof result.data?.error === 'string' ? result.data.error : `The ${label(kind)} could not be emailed.`); return; }
-    toast.success(`${label(kind)[0].toUpperCase()}${label(kind).slice(1)} emailed to ${result.data.to}`);
+    if (result.error || result.data?.error) { toast.error(typeof result.data?.error === 'string' ? result.data.error : `The ${titleOf(kind)} could not be emailed.`); return; }
+    toast.success(`${titleOf(kind)[0].toUpperCase()}${titleOf(kind).slice(1)} emailed to ${result.data.to}`);
+    setCompose(null);
   };
-  const cardLink = async () => {
-    if (!props.reservationId || !props.customerEmail) { toast.error('Add the customer email and save the booking first.'); return; }
-    if (!window.confirm(`Email a secure card link to ${props.customerEmail}? The card they enter is saved on their customer record.`)) return;
-    setSending('card');
-    const origin = window.location.hostname.endsWith('jamesblond.co.nz') || window.location.hostname === 'localhost' ? window.location.origin : 'https://www.jamesblond.co.nz';
-    const result = await supabase.functions.invoke('booking-save-card', { body: { action: 'send-link', reservationId: props.reservationId, origin } });
-    setSending(null);
-    if (result.error || result.data?.error) { toast.error(typeof result.data?.error === 'string' ? result.data.error : 'The card link could not be emailed.'); return; }
-    toast.success(`Card link emailed to ${result.data.to}`);
-  };
-  return { print, email, cardLink, ready, sending };
+  const dialog = <Dialog open={!!compose} onOpenChange={open => { if (!open && !sending) setCompose(null); }}>
+    <DialogContent className="sm:max-w-lg">
+      <DialogHeader><DialogTitle>Email {compose ? titleOf(compose.kind) : ''}</DialogTitle></DialogHeader>
+      {compose && <div className="space-y-3">
+        <div className="space-y-1"><Label htmlFor="doc-email-to">To</Label><Input id="doc-email-to" type="email" value={compose.to} onChange={e => setCompose({ ...compose, to: e.target.value })} /></div>
+        <div className="space-y-1"><Label htmlFor="doc-email-cc">CC</Label><Input id="doc-email-cc" placeholder="Separate several emails with commas" value={compose.cc} onChange={e => setCompose({ ...compose, cc: e.target.value })} /></div>
+        <div className="space-y-1"><Label htmlFor="doc-email-message">Message (optional)</Label><Textarea id="doc-email-message" rows={4} maxLength={2000} value={compose.message} onChange={e => setCompose({ ...compose, message: e.target.value })} /></div>
+      </div>}
+      <DialogFooter><Button variant="outline" onClick={() => setCompose(null)} disabled={!!sending}>Cancel</Button><Button onClick={send} disabled={!!sending}>{sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Send</Button></DialogFooter>
+    </DialogContent>
+  </Dialog>;
+  return { print, email, cardLink, ready, sending, dialog };
 }

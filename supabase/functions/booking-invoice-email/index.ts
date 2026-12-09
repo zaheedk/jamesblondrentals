@@ -3,7 +3,8 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3.23.8'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-const Body = z.object({ reservationId: z.string().uuid(), html: z.string().min(200).max(200000), requestId: z.string().uuid(), kind: z.enum(['invoice', 'receipt', 'confirmation']).default('invoice') })
+const Body = z.object({ reservationId: z.string().uuid(), html: z.string().min(200).max(200000), requestId: z.string().uuid(), kind: z.enum(['invoice', 'receipt', 'confirmation']).default('invoice'), to: z.string().trim().email().max(254).optional(), cc: z.array(z.string().trim().email().max(254)).max(10).default([]), message: z.string().max(2000).default('') })
+const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const FROM = 'James Blond Rentals <info@jamesblond.co.nz>'
 
 Deno.serve(async req => {
@@ -21,11 +22,14 @@ Deno.serve(async req => {
   if (!roles?.length) return json({ error: 'Staff sign-in required' }, 403)
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
-  const { reservationId, html, requestId, kind } = parsed.data
+  const { reservationId, html, requestId, kind, to, cc, message } = parsed.data
   // The recipient always comes from the saved booking, never from the browser.
   const { data: r } = await admin.from('booking_reservations').select('id,reservation_no,customer_email,customer_first_name,customer_last_name').eq('id', reservationId).single()
   if (!r) return json({ error: 'Booking not found' }, 404)
-  if (!r.customer_email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.customer_email)) return json({ error: 'This booking has no valid customer email' }, 400)
+  const recipient = to || r.customer_email
+  if (!recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) return json({ error: 'Enter a valid email address' }, 400)
+  const note = message.trim() ? `<div style="font-family:Arial,sans-serif;font-size:14px;max-width:760px;margin:16px auto;white-space:pre-wrap">${esc(message.trim())}</div>` : ''
+  const body = note ? html.replace(/<body([^>]*)>/i, m => m + note) : html
   const key = Deno.env.get('RESEND_API_KEY')
   if (!key) return json({ error: 'Email sending is not configured' }, 503)
   const number = r.reservation_no || 'booking'
@@ -34,8 +38,8 @@ Deno.serve(async req => {
   const replyTo = co?.email || 'info@jamesblond.co.nz'
   const subject = kind === 'receipt' ? `Receipt ${number} — ${brand}` : kind === 'confirmation' ? `${brand} Vehicle Booking Confirmation #${number}` : `Tax invoice ${number} — ${brand}`
   const response = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `jb-${kind}-${requestId}` },
-    body: JSON.stringify({ from: FROM, to: [r.customer_email], reply_to: replyTo, subject, html }), signal: AbortSignal.timeout(15000) })
+    body: JSON.stringify({ from: FROM, to: [recipient], ...(cc.length ? { cc } : {}), reply_to: replyTo, subject, html: body }), signal: AbortSignal.timeout(15000) })
   if (!response.ok) return json({ error: `The ${kind} email could not be sent. Please try again.` }, 502)
-  await admin.from('booking_reservation_history').insert({ reservation_id: r.id, changed_by: userId, action: `${kind}_emailed`, detail: { to: r.customer_email, request_id: requestId } })
-  return json({ sent: true, to: r.customer_email })
+  await admin.from('booking_reservation_history').insert({ reservation_id: r.id, changed_by: userId, action: `${kind}_emailed`, detail: { to: recipient, cc, request_id: requestId, message: message.trim() || undefined } })
+  return json({ sent: true, to: recipient })
 })

@@ -11,7 +11,7 @@ const RequestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('start'), provider: z.literal('windcave'), reservationId: z.string().uuid(), consent: z.literal(true), returnOrigin: z.string().max(300) }),
   z.object({ action: z.literal('confirm'), attemptId: z.string().uuid(), result: z.string().min(1).max(4096).optional() }),
   z.object({ action: z.literal('check-windcave') }),
-  z.object({ action: z.literal('send-link'), reservationId: z.string().uuid(), origin: z.string().max(300) }),
+  z.object({ action: z.literal('send-link'), reservationId: z.string().uuid(), origin: z.string().max(300), to: z.string().trim().email().max(254).optional(), cc: z.array(z.string().trim().email().max(254)).max(10).default([]), message: z.string().max(2000).default('') }),
 ])
 const CustomerSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('customer-info'), token: z.string().regex(/^[A-Za-z0-9_-]{40,64}$/) }),
@@ -203,24 +203,25 @@ Deno.serve(async (req) => {
       const { data: r } = await admin.from('booking_reservations').select('id,reservation_no,status,customer_email,customer_first_name,customer_last_name').eq('id', body.reservationId).single()
       if (!r) return json({ error: 'Reservation not found' }, 404)
       if (r.status === 'cancelled') return json({ error: 'A card cannot be added to a cancelled booking' }, 400)
-      if (!r.customer_email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.customer_email)) return json({ error: 'This booking has no valid customer email' }, 400)
+      const recipient = body.to || r.customer_email
+      if (!recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) return json({ error: 'Enter a valid email address' }, 400)
       const resend = Deno.env.get('RESEND_API_KEY')
       if (!resend) return json({ error: 'Email sending is not configured' }, 503)
       const bytes = crypto.getRandomValues(new Uint8Array(32))
       const token = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-      const { data: link, error: linkError } = await admin.from('booking_card_links').insert({ reservation_id: r.id, token_hash: await sha256(token), sent_to: r.customer_email, created_by: userId }).select('id').single()
+      const { data: link, error: linkError } = await admin.from('booking_card_links').insert({ reservation_id: r.id, token_hash: await sha256(token), sent_to: recipient, created_by: userId }).select('id').single()
       if (linkError || !link) return json({ error: 'Could not create the card link' }, 500)
       const { data: co } = await admin.from('booking_company_settings').select('trading_name,company_name,address,suburb,city,region,postcode,country,phone,email').eq('id', 'main').maybeSingle()
       const brand = co?.trading_name || co?.company_name || 'James Blond'
       const href = `${body.origin.replace(/\/$/, '')}/card-vault?t=${token}`
       const sig = [brand, co?.address, [co?.suburb, co?.city, co?.region, co?.postcode].filter(Boolean).join(' '), co?.country, co?.phone ? `Phone: ${co.phone}` : ''].filter(Boolean).map(escHtml).join('<br>')
-      const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111"><p>Booking # ${escHtml(r.reservation_no)}</p><p>Dear ${escHtml(`${r.customer_first_name} ${r.customer_last_name}`.trim())}</p><p>PLEASE <a href="${escHtml(href)}">CLICK HERE</a> to enter your credit card details into the secure vault.</p><p style="font-size:12px;color:#555">This link is for your booking only and expires in 7 days. Your card is saved securely by Windcave and is not charged when you save it.</p><p>Kind regards<br>${sig}</p></div>`
+      const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111"><p>Booking # ${escHtml(r.reservation_no)}</p><p>Dear ${escHtml(`${r.customer_first_name} ${r.customer_last_name}`.trim())}</p>${body.message.trim() ? `<p style="white-space:pre-wrap">${escHtml(body.message.trim())}</p>` : ''}<p>PLEASE <a href="${escHtml(href)}">CLICK HERE</a> to enter your credit card details into the secure vault.</p><p style="font-size:12px;color:#555">This link is for your booking only and expires in 7 days. Your card is saved securely by Windcave and is not charged when you save it.</p><p>Kind regards<br>${sig}</p></div>`
       const subject = `Credit Card Authorisation - Vehicle Rental Agreement #${r.reservation_no}`
       const sent = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${resend}`, 'Content-Type': 'application/json', 'Idempotency-Key': `jb-card-link-${link.id}` },
-        body: JSON.stringify({ from: 'James Blond Rentals <info@jamesblond.co.nz>', to: [r.customer_email], reply_to: co?.email || 'info@jamesblond.co.nz', subject, html }), signal: AbortSignal.timeout(15000) })
+        body: JSON.stringify({ from: 'James Blond Rentals <info@jamesblond.co.nz>', to: [recipient], ...(body.cc.length ? { cc: body.cc } : {}), reply_to: co?.email || 'info@jamesblond.co.nz', subject, html }), signal: AbortSignal.timeout(15000) })
       if (!sent.ok) { await admin.from('booking_card_links').delete().eq('id', link.id); return json({ error: 'The card link email could not be sent. Please try again.' }, 502) }
-      await admin.from('booking_reservation_history').insert({ reservation_id: r.id, changed_by: userId, action: 'card_link_emailed', detail: { to: r.customer_email } })
-      return json({ sent: true, to: r.customer_email })
+      await admin.from('booking_reservation_history').insert({ reservation_id: r.id, changed_by: userId, action: 'card_link_emailed', detail: { to: recipient, cc: body.cc } })
+      return json({ sent: true, to: recipient })
     }
 
     if (body.action === 'confirm') return await confirmCardAttempt(admin, body.attemptId, body.result)
