@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  allowedStaffCardReturnOrigin, bookingCardMerchantReference, bookingCardTxnId, pxPayTag,
+  allowedStaffCardReturnOrigin, bookingCardMerchantReference, bookingCardResultReference, bookingCardTxnId, pxPayTag,
   windcavePxPayGenerateRequest, windcavePxPayHostedUrl, windcavePxPayOutcome, windcavePxPayProcessResponse,
 } from '../supabase/functions/_shared/booking-card-policy'
 
@@ -10,6 +10,20 @@ const txnId = bookingCardTxnId(attempt)
 const validResponse = () => `<Response valid="1"><Success>1</Success><TxnType>Validate</TxnType><CurrencyInput>NZD</CurrencyInput><MerchantReference>${merchantReference}</MerchantReference><TxnId>${txnId}</TxnId><CardName>Visa</CardName><CardNumber>411111........11</CardNumber><DateExpiry>0529</DateExpiry><DpsTxnRef>00000006049d1234</DpsTxnRef><DpsBillingId>0000060004444444</DpsBillingId><AmountSettlement>0.00</AmountSettlement><CurrencySettlement>NZD</CurrencySettlement><ResponseText>APPROVED</ResponseText></Response>`
 
 describe('PxPay hosted card setup', () => {
+  test('sends only the five-digit booking number with no prefix or attempt suffix', () => {
+    expect(merchantReference).toBe('04000')
+    expect(bookingCardMerchantReference('04067', attempt)).toBe('04067')
+    expect(() => bookingCardMerchantReference('JB-40E265872F08', attempt)).toThrow()
+    expect(() => bookingCardMerchantReference('', attempt)).toThrow()
+  })
+  test('verifies an in-flight legacy card save without accepting another booking reference', () => {
+    const legacy = 'JB-AKL-04000-123e4567e89b'
+    const xml = validResponse().replace(merchantReference, legacy)
+    expect(bookingCardResultReference('AKL-04000', attempt, xml)).toBe(legacy)
+    expect(windcavePxPayOutcome(xml, { txnId, merchantReference: bookingCardResultReference('AKL-04000', attempt, xml) }).status).toBe('active')
+    const other = validResponse().replace(merchantReference, 'JB-AKL-04001-123e4567e89b')
+    expect(windcavePxPayOutcome(other, { txnId, merchantReference: bookingCardResultReference('AKL-04000', attempt, other) }).status).toBe('failed')
+  })
   test('creates a zero-dollar Validate request for an unscheduled saved card', () => {
     const xml = windcavePxPayGenerateRequest({ userId: 'PxPayUser', key: 'secret-key', merchantReference, txnId, returnUrl: 'https://www.jamesblond.co.nz/admin/card-save-return?attempt=123', callbackUrl: 'https://example.supabase.co/functions/v1/booking-save-card?attempt=123', email: 'driver@example.com', phone: '+6421123456' })
     expect(txnId).toBe('123E4567E89B42D3')

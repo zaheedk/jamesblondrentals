@@ -9,7 +9,8 @@ const expected = { txnId: 'ABCDEF0123456789', amount: 120.5, type: 'Purchase' as
 
 describe('staff Windcave charges', () => {
   test('charges the saved card token for the staff-chosen amount without card details', () => {
-    const xml = windcavePxPostCharge({ username: 'u', password: 'p', token: '0000060004444444', amount: 120.5, txnId: expected.txnId, merchantReference: 'JB-AKL-04000' })
+    const xml = windcavePxPostCharge({ username: 'u', password: 'p', token: '0000060004444444', amount: 120.5, txnId: expected.txnId, merchantReference: '04067' })
+    expect(pxPayTag(xml, 'MerchantReference')).toBe('04067')
     expect(pxPayTag(xml, 'TxnType')).toBe('Purchase')
     expect(pxPayTag(xml, 'Amount')).toBe('120.50')
     expect(pxPayTag(xml, 'DpsBillingId')).toBe('0000060004444444')
@@ -32,7 +33,8 @@ describe('staff Windcave charges', () => {
 
 describe('refunds', () => {
   test('refunds against the original Windcave payment reference', () => {
-    const xml = windcavePxPostRefund({ username: 'u', password: 'p', originalReference: '000000030884cdc6', amount: 20, txnId: 'R1', merchantReference: 'Refund' })
+    const xml = windcavePxPostRefund({ username: 'u', password: 'p', originalReference: '000000030884cdc6', amount: 20, txnId: 'R1', merchantReference: '04067' })
+    expect(pxPayTag(xml, 'MerchantReference')).toBe('04067')
     expect(pxPayTag(xml, 'TxnType')).toBe('Refund')
     expect(pxPayTag(xml, 'DpsTxnRef')).toBe('000000030884cdc6')
     expect(pxPayTag(xml, 'Amount')).toBe('20.00')
@@ -50,12 +52,13 @@ describe('amounts staff may enter', () => {
 })
 
 describe('website card checkout', () => {
-  const merchantReference = 'JB-WEB-JB-ABC', txnId = 'ABCDEF0123456789'
+  const merchantReference = '04067', txnId = 'ABCDEF0123456789'
   const result = (amount = '50.00', type = 'Purchase', success = '1') => `<Response valid="1"><Success>${success}</Success><TxnType>${type}</TxnType><AmountSettlement>${amount}</AmountSettlement><CurrencySettlement>NZD</CurrencySettlement><MerchantReference>${merchantReference}</MerchantReference><TxnId>${txnId}</TxnId><DpsTxnRef>000000030884cdc6</DpsTxnRef></Response>`
   test('requests a hosted Windcave purchase for the server amount', () => {
     const xml = windcavePxPayPurchaseRequest({ userId: 'u', key: 'k', merchantReference, txnId, amount: 50, returnUrl: 'https://www.jamesblond.co.nz/temporary-booking', callbackUrl: 'https://x.supabase.co/functions/v1/booking-payments' })
     expect(pxPayTag(xml, 'TxnType')).toBe('Purchase')
     expect(pxPayTag(xml, 'AmountInput')).toBe('50.00')
+    expect(pxPayTag(xml, 'MerchantReference')).toBe('04067')
   })
   test('only the matching approved purchase pays the booking', () => {
     expect(windcavePxPayPurchaseOutcome(result(), { txnId, merchantReference, amount: 50 }).status).toBe('succeeded')

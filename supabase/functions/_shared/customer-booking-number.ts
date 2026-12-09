@@ -1,4 +1,4 @@
-/** Customer numbers are display-only; secure links and provider references retain their original IDs. */
+/** Customer-visible and new Windcave merchant references; secure access and transaction IDs remain separate. */
 export function customerBookingNumber(value: unknown): string {
   const raw = String(value ?? '').trim();
   if (!raw) return '';

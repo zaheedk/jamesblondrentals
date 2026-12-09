@@ -5,6 +5,7 @@ import { windcavePxPayHostedUrl, windcavePxPayPurchaseRequest } from '../_shared
 import { pxPayConfigured, pxPayCredentials, pxPayRequest } from '../_shared/windcave.ts';
 import { settleWindcaveCheckout } from '../_shared/windcave-checkout.ts';
 import { sendBookingConfirmation } from '../_shared/customer-booking-confirmation.ts';
+import { customerBookingNumber } from '../_shared/customer-booking-number.ts';
 // Card payments use Windcave; Klarna stays on its existing Airwallex checkout.
 async function methods() {let klarna:string[]=[];try{klarna=Deno.env.get("AIRWALLEX_WEBHOOK_SECRET")&&(await activeMethods()).includes("klarna")?["klarna"]:[];}catch(e){console.error("Klarna availability unavailable",e instanceof Error?e.message:"");}return [...(pxPayConfigured()?["card"]:[]),...klarna];}
 function totalOf(r:any,includes:boolean|null){return Math.round((Number(r.quote.rental)+Number(r.quote.selected_insurance.total)+Number(r.quote.extras_total||0)+Number(r.quote.after_hours_total||0))*(includes===false?1.15:1)*100)/100;}
@@ -70,7 +71,8 @@ async function windcaveCheckout(db:PaymentDb,r:any,attempt:any,type:"deposit"|"f
   const previous=await latestCard(db,r.id);
   if(previous&&previous.status==="ready"&&Number(previous.amount)===amount&&Date.now()-Date.parse(previous.created_at)<20*60000){const saved=await db.from("booking_payment_operation_secrets").select("hosted_url").eq("operation_id",previous.id).maybeSingle();if(saved.data?.hosted_url)return {checkout_url:saved.data.hosted_url,amount,total};}
   if(previous&&["ready","creating"].includes(previous.status))check((await db.from("booking_payment_operations").update({status:"failed",failure_reason:"Replaced by a new checkout; Windcave sends any completed result to the original record"}).eq("id",previous.id).in("status",["ready","creating"])).error);
-  const claim=await db.rpc("booking_claim_payment_operation",{_request:crypto.randomUUID(),_reservation:null,_booking:null,_interim:r.id,_kind:"checkout",_parent:null,_card:null,_amount:amount,_reference:`JB-WEB-${r.reference}`,_reason:type,_staff:null});check(claim.error);
+  const bookingNumber=customerBookingNumber(r.booking_number);if(!bookingNumber)throw new Error("A five-digit booking number is required for Windcave.");
+  const claim=await db.rpc("booking_claim_payment_operation",{_request:crypto.randomUUID(),_reservation:null,_booking:null,_interim:r.id,_kind:"checkout",_parent:null,_card:null,_amount:amount,_reference:bookingNumber,_reason:type,_staff:null});check(claim.error);
   const op=claim.data.operation;
   try{
     const back=new URL(returnUrl);back.searchParams.set("payment_return","1");

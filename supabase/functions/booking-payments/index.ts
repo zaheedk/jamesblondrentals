@@ -4,6 +4,7 @@ import { z } from 'npm:zod@3.23.8'
 import { validPaymentAmount, windcavePxPostCharge, windcavePxPostOutcome, windcavePxPostRefund, windcavePxPostStatus, type PxPostOutcome } from '../_shared/booking-card-policy.ts'
 import { pxPayCredentials, pxPostCredentials, pxPostRequest, WindcaveError } from '../_shared/windcave.ts'
 import { settleWindcaveCheckout } from '../_shared/windcave-checkout.ts'
+import { bookingCardMerchantReference } from '../_shared/booking-card-policy.ts'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const Amount = z.number().refine(validPaymentAmount, 'Enter an amount between $0.01 and $20,000 in whole cents')
@@ -77,7 +78,7 @@ Deno.serve(async req => {
     if (body.action === 'charge') {
       const { data: reservation } = await admin.from('booking_reservations').select('id,reservation_no').eq('id', body.reservationId).single()
       if (!reservation) return json({ error: 'Booking not found' }, 404)
-      const claim = await admin.rpc('booking_claim_payment_operation', { _request: body.requestId, _reservation: reservation.id, _booking: null, _interim: null, _kind: 'charge', _parent: null, _card: body.cardId, _amount: body.amount, _reference: `JB-${reservation.reservation_no}-CHARGE`, _reason: '', _staff: userId })
+      const claim = await admin.rpc('booking_claim_payment_operation', { _request: body.requestId, _reservation: reservation.id, _booking: null, _interim: null, _kind: 'charge', _parent: null, _card: body.cardId, _amount: body.amount, _reference: bookingCardMerchantReference(reservation.reservation_no, body.requestId), _reason: '', _staff: userId })
       if (claim.error) return json({ error: claim.error.message }, 409)
       const op = claim.data.operation
       if (!claim.data.created) return json({ payment: op })
@@ -91,7 +92,9 @@ Deno.serve(async req => {
 
     const { data: original } = await admin.from('booking_payment_operations').select('*').eq('id', body.paymentId).not('reservation_id', 'is', null).single()
     if (!original) return json({ error: 'Original payment not found' }, 404)
-    const claim = await admin.rpc('booking_claim_payment_operation', { _request: body.requestId, _reservation: original.reservation_id, _booking: null, _interim: null, _kind: 'refund', _parent: original.id, _card: null, _amount: body.amount, _reference: `${original.merchant_reference.replace(/-CHARGE$/, '')}-REFUND`, _reason: body.reason, _staff: userId })
+    const { data: reservation } = await admin.from('booking_reservations').select('reservation_no').eq('id', original.reservation_id).single()
+    if (!reservation) return json({ error: 'Booking not found' }, 404)
+    const claim = await admin.rpc('booking_claim_payment_operation', { _request: body.requestId, _reservation: original.reservation_id, _booking: null, _interim: null, _kind: 'refund', _parent: original.id, _card: null, _amount: body.amount, _reference: bookingCardMerchantReference(reservation.reservation_no, body.requestId), _reason: body.reason, _staff: userId })
     if (claim.error) return json({ error: claim.error.message }, 409)
     const op = claim.data.operation
     if (!claim.data.created) return json({ payment: op })

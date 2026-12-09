@@ -3,7 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3.23.8'
 import { corsHeaders, json } from '../_shared/airwallex.ts'
 import {
-  allowedStaffCardReturnOrigin, bookingCardMerchantReference, bookingCardTxnId,
+  allowedStaffCardReturnOrigin, bookingCardMerchantReference, bookingCardResultReference, bookingCardTxnId,
   windcavePxPayGenerateRequest, windcavePxPayHostedUrl, windcavePxPayOutcome, windcavePxPayProcessResponse,
   type WindcaveCardOutcome,
 } from '../_shared/booking-card-policy.ts'
@@ -101,7 +101,7 @@ async function confirmCardAttempt(admin: AdminClient, attemptId: string, pxPayRe
   if (attempt.provider === 'windcave') {
     if (!secrets.provider_session_id || !pxPayResult) return respond({ status: 'pending' })
     const response = await windcavePxPayRequest(windcavePxPayProcessResponse({ ...pxPayCredentials(), result: pxPayResult }))
-    result = windcavePxPayOutcome(response, { txnId: secrets.provider_session_id, merchantReference: bookingCardMerchantReference(reservation.reservation_no, attempt.id) })
+    result = windcavePxPayOutcome(response, { txnId: secrets.provider_session_id, merchantReference: bookingCardResultReference(reservation.reservation_no, attempt.id, response) })
   } else {
     return respond({ status: 'failed', error: 'Airwallex card saving has been removed; add the card with Windcave' })
   }

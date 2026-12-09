@@ -1,7 +1,17 @@
+import { customerBookingNumber } from './customer-booking-number.ts'
+
 export type CardProvider = 'windcave'
 
-export function bookingCardMerchantReference(reservationNumber: string, attemptId: string) {
-  return `JB-${reservationNumber}-${attemptId.replaceAll('-', '').slice(0, 12)}`.slice(0, 64)
+export function bookingCardMerchantReference(reservationNumber: string, _attemptId: string) {
+  const number = customerBookingNumber(reservationNumber)
+  if (!number) throw new Error('A five-digit booking number is required for Windcave.')
+  return number
+}
+
+/** Only accept the exact legacy reference bound to this card-save attempt. */
+export function bookingCardResultReference(reservationNumber: string, attemptId: string, xml: string) {
+  const legacy = `JB-${reservationNumber}-${attemptId.replaceAll('-', '').slice(0, 12)}`.slice(0, 64)
+  return pxPayTag(xml, 'MerchantReference') === legacy ? legacy : bookingCardMerchantReference(reservationNumber, attemptId)
 }
 
 export function bookingCardTxnId(attemptId: string) {

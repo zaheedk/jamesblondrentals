@@ -2,3 +2,4 @@
 - Customer confirmations use persisted accepted/paid reservations and atomic, time-bounded provider idempotency from both payment callbacks and returns, so verification cannot send duplicates or confirm unpaid requests.
 - Customer email and document numbers, including PDF filenames, use the shared display formatter and persisted sequential website booking number; internal identifiers remain unchanged in verification, signatures, storage and secure URLs to preserve matching.
 - Keep database number resolution separate from the pure customer-number formatter so browser document rendering never imports server-only dependencies.
+- New Windcave merchant references use the saved five-digit booking number; transaction IDs remain unique and existing checkout/card-save results retain exact original matching so in-flight payments still reconcile.
