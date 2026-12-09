@@ -7,7 +7,7 @@ export interface StaffReservation {
   customer_name:string; customer_email:string; customer_phone:string; driver_age:number; status:string;
   staff_email_status:string; staff_email_id:string|null; staff_email_first_attempt_at:string|null;
   staff_email_attempted_at:string|null;
-  quote:{category:string;days:number;daily_rate:number;rental:number;estimated_total:number;bond:number;
+  quote:{driver_age_entered?:number;flight_number?:string;category:string;days:number;daily_rate:number;rental:number;estimated_total:number;bond:number;
     selected_insurance:{name:string;daily:number;total:number;excess:number};
     mileage:{allowance:string;per_km:number};promo_code?:string;pricing_note:string};
 }
@@ -28,7 +28,7 @@ export function staffEmail(record:StaffReservation,vehicle:{registration:string;
       "NEW WEBSITE BOOKING REQUEST — MANUAL RCM ENTRY REQUIRED",
       "This is a saved, unpaid request pending staff confirmation, not an RCM reservation. Check final charges and record the confirmed booking in RCM. Retain the website hold to prevent duplicate allocation.",
       `Website reference: ${record.reference}`, `Status: ${record.status}`, "Payment: UNPAID — no payment collected",
-      "", "CUSTOMER", `Name: ${record.customer_name}`, `Email: ${record.customer_email}`, `Phone: ${record.customer_phone}`, `Driver age: ${record.driver_age===26?"26+":record.driver_age}`,
+      "", "CUSTOMER", `Name: ${record.customer_name}`, `Email: ${record.customer_email}`, `Phone: ${record.customer_phone}`, `Driver age: ${record.driver_age===26?"26+":record.driver_age}`, ...(q?.driver_age_entered?[`Driver age entered: ${q.driver_age_entered}`]:[]), ...(q?.flight_number?[`Flight number: ${q.flight_number}`]:[]),
       "", "HIRE DETAILS", `Category: ${q.category}`, `Allocated registration: ${vehicle.registration}`, `Vehicle model: ${vehicle.model}`,
       `Pickup branch: ${branch}`, `Return branch: ${branch}`, `Pickup: ${date(record.starts_at)} (NZ time)`, `Return: ${date(record.ends_at)} (NZ time)`, `Hire duration: ${q.days} days`,
       "", "PRICING — ESTIMATE ONLY", `Daily rental rate: ${money(q.daily_rate)}`, `Rental estimate: ${money(q.rental)}`,

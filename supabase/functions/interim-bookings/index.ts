@@ -158,8 +158,12 @@ Deno.serve(async req=>{
     const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(`${email}|${req.headers.get("x-forwarded-for")?.split(",")[0]||"unknown"}`));
     const hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
     const allowed=await db.rpc("interim_allow_submission",{_key:hash});fail(allowed.error);if(!allowed.data)return respond({error:"Too many submissions. Please call us."},429);
+    // Optional customer-entered driver age and flight number are recorded only; pricing keeps the searched age.
+    const ageRaw=String(body.driver_age??"").trim(),flight=String(body.flight_number??"").trim().toUpperCase();
+    if(ageRaw && (!/^\d{2}$/.test(ageRaw)||Number(ageRaw)<16||Number(ageRaw)>99))throw new Error("Please enter a valid driver age.");
+    if(flight && !/^[A-Z0-9 -]{2,10}$/.test(flight))throw new Error("Please enter a valid flight number.");
     const extras=selectExtras(selected.quote.extras,body.extras);const afterHoursTotal=selected.quote.after_hours.total;
-    const q={...selected.quote,selected_insurance:insurance,selected_extras:extras.selected,extras_total:extras.total,after_hours_total:afterHoursTotal,estimated_total:Math.round((selected.quote.rental+insurance.total+extras.total+afterHoursTotal)*100)/100,branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,promo_code:s.promo_code?.trim()||""};
+    const q={...selected.quote,selected_insurance:insurance,selected_extras:extras.selected,extras_total:extras.total,after_hours_total:afterHoursTotal,estimated_total:Math.round((selected.quote.rental+insurance.total+extras.total+afterHoursTotal)*100)/100,branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,promo_code:s.promo_code?.trim()||"",...(ageRaw?{driver_age_entered:Number(ageRaw)}:{}),...(flight?{flight_number:flight}:{})};
     const result=await db.rpc("interim_submit",{_request_id:body.request_id,_candidates:selected.ids,_branch:s.branch,_start:new Date(timestamp(s.pickup)).toISOString(),_end:new Date(timestamp(s.dropoff)).toISOString(),_name:name,_email:email,_phone:phone,_age:s.age,_quote:q});fail(result.error);
     const notification_status=await emailStaff(body.request_id);
     return respond({...result.data,payment_status:"unpaid",notification_status});
