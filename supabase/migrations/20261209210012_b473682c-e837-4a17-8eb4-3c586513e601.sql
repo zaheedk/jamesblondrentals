@@ -1,0 +1,1 @@
+ALTER TABLE public.interim_reservations ADD COLUMN IF NOT EXISTS customer_email_first_attempt_at timestamptz, ADD COLUMN IF NOT EXISTS customer_email_attempted_at timestamptz;

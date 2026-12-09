@@ -49,3 +49,5 @@
 
 - RCM proxy signs server-side, permits public search and verified owner/admin reads, and denies generic writes; restoration uses dedicated validated operations, never reopening the relay.
 - RCM quote access uses hashed expiring fragment credentials, live email scope and a summary whitelist; bare references only request fixed-recipient emails. Financial writes await verified provider contracts.
+
+- Share booking document rendering with Edge email senders to keep staff and customer templates aligned.

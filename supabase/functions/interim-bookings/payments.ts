@@ -4,6 +4,7 @@ import { matchingIntent, type PaymentIntent } from '../_shared/interim-payment-p
 import { windcavePxPayHostedUrl, windcavePxPayPurchaseRequest } from '../_shared/booking-card-policy.ts';
 import { pxPayConfigured, pxPayCredentials, pxPayRequest } from '../_shared/windcave.ts';
 import { settleWindcaveCheckout } from '../_shared/windcave-checkout.ts';
+import { sendBookingConfirmation } from '../_shared/customer-booking-confirmation.ts';
 // Card payments use Windcave; Klarna stays on its existing Airwallex checkout.
 async function methods() {let klarna:string[]=[];try{klarna=Deno.env.get("AIRWALLEX_WEBHOOK_SECRET")&&(await activeMethods()).includes("klarna")?["klarna"]:[];}catch(e){console.error("Klarna availability unavailable",e instanceof Error?e.message:"");}return [...(pxPayConfigured()?["card"]:[]),...klarna];}
 function totalOf(r:any,includes:boolean|null){return Math.round((Number(r.quote.rental)+Number(r.quote.selected_insurance.total)+Number(r.quote.extras_total||0)+Number(r.quote.after_hours_total||0))*(includes===false?1.15:1)*100)/100;}
@@ -26,6 +27,7 @@ export async function paymentAction(db:PaymentDb,body:Record<string,unknown>) {
     if(newer(card,latest.data)){
       let op=card;if(typeof body.result==="string"&&body.result&&body.result.length<=4096&&!["succeeded","failed"].includes(op.status))op=await settleWindcaveCheckout(db,op.id,body.result);
       const fresh=await db.from("interim_reservations").select("status,payment_status,amount_paid").eq("id",r.id).single();check(fresh.error);
+      if(op.status==='succeeded')await sendBookingConfirmation(db,r.id);
       return {confirmed:op.status==="succeeded"&&fresh.data.status==="accepted",payment_status:fresh.data.payment_status,amount_paid:Number(fresh.data.amount_paid),provider_status:op.status==="succeeded"?"SUCCEEDED":op.status==="failed"?"FAILED":op.status==="review"?"REVIEW":"PENDING",intent_id:op.provider_reference||undefined};
     }
     if(!latest.data)return {confirmed:false,payment_status:r.payment_status,amount_paid:Number(r.amount_paid),provider_status:"NOT_STARTED"};

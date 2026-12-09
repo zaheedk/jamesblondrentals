@@ -2230,7 +2230,9 @@ export type Database = {
           branch: string
           created_at: string
           customer_email: string
+          customer_email_attempted_at: string | null
           customer_email_error: string | null
+          customer_email_first_attempt_at: string | null
           customer_email_id: string | null
           customer_email_sent_at: string | null
           customer_email_status: string
@@ -2262,7 +2264,9 @@ export type Database = {
           branch: string
           created_at?: string
           customer_email: string
+          customer_email_attempted_at?: string | null
           customer_email_error?: string | null
+          customer_email_first_attempt_at?: string | null
           customer_email_id?: string | null
           customer_email_sent_at?: string | null
           customer_email_status?: string
@@ -2293,7 +2297,9 @@ export type Database = {
           branch?: string
           created_at?: string
           customer_email?: string
+          customer_email_attempted_at?: string | null
           customer_email_error?: string | null
+          customer_email_first_attempt_at?: string | null
           customer_email_id?: string | null
           customer_email_sent_at?: string | null
           customer_email_status?: string

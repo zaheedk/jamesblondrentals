@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { airwallexRequest } from './airwallex.ts';
 import { enabledCheckoutMethods, matchingIntent, type PaymentIntent } from './interim-payment-policy.ts';
+import { sendBookingConfirmation } from './customer-booking-confirmation.ts';
 import { bookingStaffRecipients } from './booking-staff-recipients.ts';
 export type PaymentDb=ReturnType<typeof createClient>;
 export interface Attempt {id:string;reservation_id:string;payment_type:"deposit"|"full";payment_method:"card"|"klarna";amount:number;total:number;currency:string;status:string;intent_id:string|null;client_secret:string|null;merchant_order_id:string;notification_status:string;notification_id:string|null;notification_first_at:string|null;notification_attempted_at:string|null;error:string|null}
@@ -49,5 +50,6 @@ export async function reconcile(db:PaymentDb,attempt:Attempt) {
   const result=await db.rpc("interim_apply_payment",{_attempt:attempt.id,_intent:intent.id,_order:intent.merchant_order_id,_amount:intent.amount,_currency:intent.currency,_status:intent.status||"UNKNOWN"});check(result.error);
   const fresh=await db.from("interim_payment_attempts").select("*").eq("id",attempt.id).single();check(fresh.error);
   await notifyPaidStaff(db,fresh.data as Attempt);
+  if(fresh.data.status==='succeeded')await sendBookingConfirmation(db,attempt.reservation_id);
   return {...result.data,provider_status:intent.status,total:Number(attempt.total),amount:Number(attempt.amount),payment_type:attempt.payment_type,intent_id:intent.id};
 }

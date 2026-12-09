@@ -405,3 +405,8 @@
 - [x] Capture real RCM broker requests/replies per method (agent_api_samples)
 - [ ] Build JB backend replies for step2, step3, booking, bookinginfo matching captured RCM schema exactly
 - [ ] Test in practice mode, then per-broker switch via booking_agencies.api_backend
+
+## Missing website booking confirmation
+- [x] Connect customer confirmations to Windcave/Klarna verification and reuse the booking document template/company settings.
+- [x] Exclude registration numbers from customer confirmations and add regression tests.
+- [ ] Send and verify the missing confirmation for JB-40E265872F08.

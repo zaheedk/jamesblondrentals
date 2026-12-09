@@ -4,6 +4,7 @@ import { BRANCHES, available, displaySearchResults, quote, timestamp, validateSe
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.0/cors';
 import { notifyStaff, type StaffReservation } from "./staff-email.ts";
 import { checkOpen, selectExtras, type HoursConfig } from "./extras.ts";
+import { sendBookingConfirmation } from "../_shared/customer-booking-confirmation.ts";
 import { paymentAction } from "./payments.ts";
 import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
@@ -93,6 +94,11 @@ Deno.serve(async req=>{
       await sheetStaff();
       fail((await db.rpc("interim_staff_update",{_id:body.id,_status:body.status,_note:String(body.note||"").slice(0,2000)})).error);
       return respond({success:true});
+    }
+    if(body.action==="retry_customer_confirmation"){
+      await sheetStaff();
+      if(!/^[0-9a-f-]{36}$/i.test(String(body.id)))throw new Error("Invalid booking identifier.");
+      return respond({notification_status:await sendBookingConfirmation(db,body.id)});
     }
     if(body.action==="retry_notification"){
       await sheetStaff();
