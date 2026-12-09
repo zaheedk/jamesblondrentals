@@ -1,0 +1,2 @@
+- Share booking document rendering with the staff UI through its re-export, so customer and staff documents use the same template.
+- Customer confirmations use persisted accepted/paid reservations and atomic, time-bounded provider idempotency from both payment callbacks and returns, so verification cannot send duplicates or confirm unpaid requests.

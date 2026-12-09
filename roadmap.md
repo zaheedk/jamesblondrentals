@@ -409,4 +409,4 @@
 ## Missing website booking confirmation
 - [x] Connect customer confirmations to Windcave/Klarna verification and reuse the booking document template/company settings.
 - [x] Exclude registration numbers from customer confirmations and add regression tests.
-- [ ] Send and verify the missing confirmation for JB-40E265872F08.
+- [x] Send and verify the missing confirmation for JB-40E265872F08 (provider acceptance persisted).

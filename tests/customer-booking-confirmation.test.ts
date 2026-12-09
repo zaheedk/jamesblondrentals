@@ -14,7 +14,7 @@ function store(record = { ...base }) {
 }
 describe('customer booking confirmation', () => {
   it('sends the paid booking to its saved customer email, without accepting a recipient override', async () => {
-    const { s, record } = store(); const send = vi.fn(async () => new Response(JSON.stringify({ id: 'email-1' }), { status: 200 }));
+    const { s, record } = store(); const send = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({ id: 'email-1' }), { status: 200 }));
     expect(await notifyCustomer(s, 'test-key', send)).toBe('sent');
     const payload = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
     expect(payload.to).toEqual(['test@example.com']); expect(record.customer_email_id).toBe('email-1');
