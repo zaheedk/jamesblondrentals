@@ -7,3 +7,5 @@
 - Reuse existing Airwallex credentials through shared helpers; payment amounts and method availability are server-derived, attempts are serialized, and return/webhook reconciliation shares persisted intent matching so redirects cannot fabricate payment or duplicate charges.
 - Sarah's new phone bookings call the same public search, reserve and JB-scoped payment actions as the website; the voice layer adds durable call tracking and customer emails without weakening allocation or payment verification.
 - Booking sheet access (interim-bookings sheetStaff): admin email plus SHEET_STAFF_EMAILS with moderator role may load the desk and save/cancel RCM holds; payments, pausing and vehicle blocks stay admin-only to limit staff permissions.
+
+- All-category public search is opt-in and display-only; next dates verify the original hire duration, rates and branch rules, while strict reservation and voice allocation remain unchanged.

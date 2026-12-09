@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.0";
 import rawSource from "./source-data.json" with { type: "json" };
-import { BRANCHES, available, quote, timestamp, validateSearch, type Search, type Vehicle, type Occupancy } from "./engine.ts";
+import { BRANCHES, available, displaySearchResults, quote, timestamp, validateSearch, type Search, type Vehicle, type Occupancy } from "./engine.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.0/cors';
 import { notifyStaff, type StaffReservation } from "./staff-email.ts";
 import { paymentAction } from "./payments.ts";
@@ -130,6 +130,7 @@ Deno.serve(async req=>{
     const occupancies:Occupancy[]=[];
     for(let offset=0;;offset+=1000){const o=await db.from("interim_occupancies").select("vehicle_id,starts_at,ends_at,pickup_branch,dropoff_branch,active").eq("active",true).order("id").range(offset,offset+999);fail(o.error);occupancies.push(...(o.data||[]));if((o.data?.length||0)<1000)break;}
     const vehicles=vs.data as Vehicle[];
+    if(body.action==="search" && body.include_unavailable===true) return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:displaySearchResults(vehicles,s,occupancies,source).sort((a,b)=>compareBookingCategories(a.category,b.category)),messages:[]});
     const groups=new Map<string,{quote:ReturnType<typeof quote>;ids:string[]}>();const messages=new Set<string>();
     for(const v of vehicles){
       if(s.group && s.group!=="All" && v.vehicle_type!==s.group)continue;

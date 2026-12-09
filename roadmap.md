@@ -396,3 +396,7 @@
 
 ## Broker API switch (9 Dec 2026)
 - [ ] Agent API reads booking_agencies.api_backend per broker; "jb" path needs live availability, firm pricing, booking/lookup/cancel in RCM response format and the agent-collected flag from the booking call (sample broker-paid request needed).
+
+## Show unavailable vehicles — 9 December 2026
+- [x] Show all branch vehicle categories without stock counts and verified next dates; retain reservation safety.
+- [x] 22 tests pass; live public search shows 30 categories, unavailable vehicles and four verified next dates, zero stock counts; desktop/mobile show no runtime errors or horizontal overflow.

@@ -98,3 +98,36 @@ export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
   const mileage={allowance:mileageRow["Kms/ Mile Allowance"],per_km:money(mileageRow["Additional charge per Kms / Miles"])};
   return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:selected[0],rental,bond,mileage,class2:/19m³-20m³/.test(v.category),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Rental and selected insurance include GST. Pickup bond and usage charges are separate. Licence and rental eligibility are checked at pickup."};
 }
+// Public display only: reservation allocation continues to use available() and quote().
+export function displaySearchResults(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Source, now=Date.now()) {
+  const { days } = validateSearch(s, now);
+  const grouped = new Map<string, Vehicle[]>();
+  for (const v of vehicles) {
+    if (s.group && s.group !== "All" && v.vehicle_type !== s.group) continue;
+    if (["AAP","CAP","WLGAP"].includes(s.branch) && ["Truck","Standard Van","Jumbo Van","UTE"].includes(v.vehicle_type)) continue;
+    if (v.branch !== s.branch && !rows.some(o => o.active && o.vehicle_id === v.id && o.dropoff_branch === s.branch)) continue;
+    grouped.set(v.category, [...(grouped.get(v.category) || []), v]);
+  }
+  return [...grouped.values()].map(units => {
+    const v = units[0];
+    let current: ReturnType<typeof quote> | undefined;
+    let message = "";
+    try { current = quote(v, s, source, now); } catch (e) { message = e instanceof Error ? e.message : "Please contact us for a quote."; }
+    const count = current ? units.filter(unit => available(unit, s, rows, now)).length : 0;
+    let next_available_date: string | undefined;
+    if (!count) for (let offset=1; offset<=35; offset++) {
+      const shift = (local: string) => new Date(Date.parse(`${local}:00Z`) + offset*86400000).toISOString().slice(0,16);
+      const next = {...s, pickup:shift(s.pickup), dropoff:shift(s.dropoff)};
+      if (next.dropoff.slice(0,10) > "2027-01-31") break;
+      try {
+        validateSearch(next, now);
+        if (units.some(unit => available(unit, next, rows, now))) {
+          quote(v, next, source, now);
+          next_available_date = next.pickup;
+          break;
+        }
+      } catch { /* Closed dates and unverified prices are not bookable dates. */ }
+    }
+    return {...(current || {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:0,rental:0,bond:0,mileage:{allowance:"",per_km:0},class2:/19m³-20m³/.test(v.category),insurance:[],pricing_note:""}),count,available:count>0,next_available_date,unavailable_message:message || undefined};
+  });
+}
