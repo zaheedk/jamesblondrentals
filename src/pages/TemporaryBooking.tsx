@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { ArrowLeft, Loader2, ChevronDown, Mail, Phone, Plane, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,7 +80,6 @@ export default function TemporaryBooking(){
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6"><div><Label htmlFor="booking-driver-age">Driver Age (optional)</Label><div className="relative mt-2"><User className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground"/><Input id="booking-driver-age" className="pl-10" inputMode="numeric" pattern="[0-9]{2}" maxLength={2} value={driverAge} onChange={e=>setDriverAge(e.target.value.replace(/\D/g,""))}/></div></div><div><Label htmlFor="booking-flight-number">Flight Number (optional)</Label><div className="relative mt-2"><Plane className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground"/><Input id="booking-flight-number" className="pl-10 uppercase" maxLength={10} pattern="[A-Za-z0-9 \-]{2,10}" value={flightNumber} onChange={e=>setFlightNumber(e.target.value)}/></div></div></div>
           <p className="text-sm text-muted-foreground">{selected.pricing_note}</p>
           {selected.class2&&<label className="flex gap-3 text-sm"><Checkbox checked={class2} onCheckedChange={v=>setClass2(v===true)}/>I hold a valid Class 2 licence.</label>}
-          <p className="text-sm text-muted-foreground">By continuing you accept the <Link to="/terms" className="text-primary underline">hire terms</Link> and <Link to="/privacy" className="text-primary underline">privacy policy</Link>, including licence checks and the pickup bond; your reservation is confirmed only after payment is verified.</p>
           {error&&<div role="alert" className="border border-destructive rounded-lg p-4 text-destructive">{error}</div>}
           <div className="flex justify-between gap-4 pt-4 border-t"><Button variant="outline" type="button" disabled={saving} onClick={()=>navigateStep(3)}>Back</Button><Button type="submit" disabled={saving||!chosen||(selected.class2&&!class2)}>{saving?<><Loader2 className="mr-2 h-4 w-4 animate-spin"/>Processing…</>:"Continue to Payment"}</Button></div>
         </form></div>}
