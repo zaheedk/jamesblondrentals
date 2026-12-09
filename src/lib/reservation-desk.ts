@@ -138,6 +138,9 @@ export const draftSchema = z.object({
 export function draftAllocationPayload(reservation: DeskReservation, vehicleId: string, categoryId: string) {
   return draftSchema.parse({
     ...reservation,
+    // Older bookings saved before the full form store form_data as {}; normalise like the editor does.
+    form_data: savedFormData(reservation.form_data),
+    additional_drivers: savedAdditionalDrivers(reservation.additional_drivers),
     vehicle_id: vehicleId,
     category_id: categoryId,
     request_id: reservation.request_id || crypto.randomUUID(),
