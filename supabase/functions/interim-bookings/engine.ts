@@ -10,8 +10,8 @@ export const BRANCHES = [
 import { afterHours, checkOpen, extraOptions, type HoursConfig } from "./extras.ts";
 export interface Vehicle { id: string; registration: string; category: string; model: string; vehicle_type: string; branch: string; status: string; reason: string | null }
 export interface Occupancy { vehicle_id: string; starts_at: string; ends_at: string; pickup_branch: string; dropoff_branch: string; active: boolean }
-// Dates no season covers are priced at the location's default season (owner chose Summer 26 rates).
-export const DEFAULT_SEASONS=new Set(["Shoulder Summer 26","Summer 2027","Summer"]);
+// Dates no season covers are priced at RCM's "Default" rate for the location.
+export const DEFAULT_SEASONS=new Set(["Default"]);
 export function covering(rows:Rate[],d:string){const hit=rows.filter(r=>r.start<=d && d<r.end);return hit.length?hit:rows.filter(r=>DEFAULT_SEASONS.has(r.season));}
 export interface Rate { category: string; location: string; season: string; start: string; end: string; bands: number[] }
 export interface Source { rates: Rate[]; insurance: Record<string,string>[]; extras: Record<string,string>[]; mileage: Record<string,string>[]; hours?: HoursConfig }
