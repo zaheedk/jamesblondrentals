@@ -1,5 +1,5 @@
 import invoiceLogo from '@/assets/jb-invoice-logo.png.asset.json';
-import { invoiceDate, invoiceHtml, money, type InvoiceData, type InvoiceLine, type InvoicePayment } from '@/lib/booking-invoice';
+import { companyFromSettings, invoiceDate, invoiceHtml, money, type DocumentKind, type InvoiceData, type InvoiceLine, type InvoicePayment } from '@/lib/booking-invoice';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
@@ -186,7 +186,12 @@ export function useInvoiceActions(props: InvoiceProps) {
     if (result.error) throw result.error;
     return result.data;
   } });
-  const [sending, setSending] = useState(false);
+  const company = useQuery({ queryKey: ['booking-company-settings-documents'], queryFn: async () => {
+    const r = await supabase.from('booking_company_settings').select('*').eq('id', 'main').maybeSingle();
+    if (r.error) throw r.error;
+    return companyFromSettings(r.data);
+  } });
+  const [sending, setSending] = useState<DocumentKind | 'card' | null>(null);
   const build = (): InvoiceData | null => {
     if (!setup.data) return null;
     const selection = props.formData.pricing_selection;
@@ -220,25 +225,36 @@ export function useInvoiceActions(props: InvoiceProps) {
       kmsOut: props.kmsOut, kmsIn: props.kmsIn, fuelOut: props.fuelOut, fuelIn: props.fuelIn, lines, total: Math.round(total * 100) / 100, payments, balance: Math.round((total - paid) * 100) / 100,
       logoUrl: new URL(invoiceLogo.url, window.location.origin).href };
   };
-  const ready = !!props.reservationId && setup.isSuccess && (!props.reservationId || desk.isSuccess);
-  const print = () => {
+  const ready = !!props.reservationId && setup.isSuccess && company.isSuccess && (!props.reservationId || desk.isSuccess);
+  const label = (kind: DocumentKind) => kind === 'invoice' ? 'invoice' : kind === 'receipt' ? 'receipt' : 'confirmation';
+  const print = (kind: DocumentKind = 'invoice') => {
     const data = build();
-    if (!data) { toast.error('Choose a rate and dates before printing the invoice.'); return; }
+    if (!data) { toast.error(`Choose a rate and dates before printing the ${label(kind)}.`); return; }
     const win = window.open('', '_blank', 'width=900,height=1000');
-    if (!win) { toast.error('Allow pop-ups to print the invoice.'); return; }
-    win.document.write(invoiceHtml(data)); win.document.close(); win.focus();
+    if (!win) { toast.error(`Allow pop-ups to print the ${label(kind)}.`); return; }
+    win.document.write(invoiceHtml(data, company.data, kind)); win.document.close(); win.focus();
     win.onload = () => win.print();
   };
-  const email = async () => {
+  const email = async (kind: DocumentKind = 'invoice') => {
     const data = build();
-    if (!data) { toast.error('Choose a rate and dates before emailing the invoice.'); return; }
+    if (!data) { toast.error(`Choose a rate and dates before emailing the ${label(kind)}.`); return; }
     if (!props.customerEmail) { toast.error('Add the customer email and save the booking first.'); return; }
-    if (!window.confirm(`Email invoice ${data.invoiceNo} to ${props.customerEmail}?`)) return;
-    setSending(true);
-    const result = await supabase.functions.invoke('booking-invoice-email', { body: { reservationId: props.reservationId, html: invoiceHtml(data), requestId: crypto.randomUUID() } });
-    setSending(false);
-    if (result.error || result.data?.error) { toast.error(typeof result.data?.error === 'string' ? result.data.error : 'The invoice could not be emailed.'); return; }
-    toast.success(`Invoice emailed to ${result.data.to}`);
+    if (!window.confirm(`Email ${label(kind)} ${data.invoiceNo} to ${props.customerEmail}?`)) return;
+    setSending(kind);
+    const result = await supabase.functions.invoke('booking-invoice-email', { body: { reservationId: props.reservationId, html: invoiceHtml(data, company.data, kind), requestId: crypto.randomUUID(), kind } });
+    setSending(null);
+    if (result.error || result.data?.error) { toast.error(typeof result.data?.error === 'string' ? result.data.error : `The ${label(kind)} could not be emailed.`); return; }
+    toast.success(`${label(kind)[0].toUpperCase()}${label(kind).slice(1)} emailed to ${result.data.to}`);
   };
-  return { print, email, ready, sending };
+  const cardLink = async () => {
+    if (!props.reservationId || !props.customerEmail) { toast.error('Add the customer email and save the booking first.'); return; }
+    if (!window.confirm(`Email a secure card link to ${props.customerEmail}? The card they enter is saved on their customer record.`)) return;
+    setSending('card');
+    const origin = window.location.hostname.endsWith('jamesblond.co.nz') || window.location.hostname === 'localhost' ? window.location.origin : 'https://www.jamesblond.co.nz';
+    const result = await supabase.functions.invoke('booking-save-card', { body: { action: 'send-link', reservationId: props.reservationId, origin } });
+    setSending(null);
+    if (result.error || result.data?.error) { toast.error(typeof result.data?.error === 'string' ? result.data.error : 'The card link could not be emailed.'); return; }
+    toast.success(`Card link emailed to ${result.data.to}`);
+  };
+  return { print, email, cardLink, ready, sending };
 }

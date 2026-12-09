@@ -310,6 +310,48 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_card_links: {
+        Row: {
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          reservation_id: string
+          sent_to: string
+          token_hash: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          expires_at?: string
+          id?: string
+          reservation_id: string
+          sent_to: string
+          token_hash: string
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          reservation_id?: string
+          sent_to?: string
+          token_hash?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_card_links_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "booking_reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_category_settings: {
         Row: {
           adults: number | null
@@ -782,6 +824,7 @@ export type Database = {
           card_expiry_month: number | null
           card_expiry_year: number | null
           card_last4: string | null
+          card_link_id: string | null
           consent_confirmed_at: string
           created_at: string
           created_by: string
@@ -800,6 +843,7 @@ export type Database = {
           card_expiry_month?: number | null
           card_expiry_year?: number | null
           card_last4?: string | null
+          card_link_id?: string | null
           consent_confirmed_at: string
           created_at?: string
           created_by: string
@@ -817,6 +861,7 @@ export type Database = {
           card_expiry_month?: number | null
           card_expiry_year?: number | null
           card_last4?: string | null
+          card_link_id?: string | null
           consent_confirmed_at?: string
           created_at?: string
           created_by?: string
@@ -830,6 +875,13 @@ export type Database = {
           verified_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "booking_payment_methods_card_link_id_fkey"
+            columns: ["card_link_id"]
+            isOneToOne: false
+            referencedRelation: "booking_card_links"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "booking_payment_methods_customer_id_fkey"
             columns: ["customer_id"]

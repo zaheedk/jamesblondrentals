@@ -77,6 +77,7 @@ const BrokerDemo = lazyWithRetry(() => import("./pages/BrokerDemo"));
 const AdminVehicles = lazyWithRetry(() => import("./pages/AdminVehicles"));
 const AdminBookingManagement = lazyWithRetry(() => import("./pages/AdminBookingManagement"));
 const AdminBookingCardReturn = lazyWithRetry(() => import("./pages/AdminBookingCardReturn"));
+const CardVault = lazyWithRetry(() => import("./pages/CardVault"));
 const AdminReferenceData = lazyWithRetry(() => import("./pages/AdminReferenceData"));
 const AdminGroomChecklists = lazyWithRetry(() => import("./pages/AdminGroomChecklists"));
 const GroomChecklist = lazyWithRetry(() => import("./pages/GroomChecklist"));
@@ -377,6 +378,7 @@ const App = () => {
             </ProtectedRoute>
           } />
           <Route path="/admin/management" element={<ProtectedRoute><AdminBookingManagement /></ProtectedRoute>} />
+          <Route path="/card-vault" element={<CardVault />} />
           <Route path="/admin/card-save-return" element={<ProtectedRoute><AdminBookingCardReturn /></ProtectedRoute>} />
           <Route path="/admin/reference-data" element={
             <ProtectedRoute>
