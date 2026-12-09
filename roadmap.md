@@ -416,3 +416,8 @@
 - [x] Use five-digit numbers in confirmation, invoice, receipt, card-link and phone-booking emails.
 - [x] Verify reminder/rental-agreement email numbers and regression tests.
 - [x] Send the corrected confirmation as 04067 (provider acceptance persisted).
+
+## Customer document booking numbers
+- [x] Apply five-digit references to generated rental agreements, email attachments and downloaded filenames.
+- [x] Stop infringement documents falling back to internal references.
+- [x] Run document-number regression tests (17 passed) and confirm the app compiles.

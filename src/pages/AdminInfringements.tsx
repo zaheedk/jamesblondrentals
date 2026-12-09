@@ -1,3 +1,4 @@
+import { customerBookingNumber, customerDocumentBookingNumber } from '../../supabase/functions/_shared/customer-booking-number';
 import React, { useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -75,11 +76,7 @@ interface BookingMatch {
   vehicleRego: string;
 }
 
-const normalizeReservationNumber = (value: string) =>
-  value
-    .trim()
-    .replace(/^#?[A-Z]+-/, "")
-    .replace(/^#/, "");
+const normalizeReservationNumber = (value: string) => customerBookingNumber(value);
 
 const COMPANY_NAME = "Kanthawala Ltd";
 const COMPANY_ADDRESS = "4004 Great North Road\nGlen Eden\nAuckland";
@@ -300,7 +297,7 @@ const AdminInfringements = () => {
 
         setBookingMatch({
           reservationNo: normalizeReservationNumber(
-            b.reservation_reference || b.booking_reference || ""
+            customerDocumentBookingNumber(b)
           ),
           driverName: `${firstName} ${lastName}`.trim(),
           driverAddress,
@@ -412,7 +409,7 @@ const AdminInfringements = () => {
           };
 
           setBookingMatch({
-            reservationNo: manualReservationNo.trim(),
+            reservationNo: normalizeReservationNumber(manualReservationNo.trim()),
             driverName: `${mainDriver.firstName} ${mainDriver.lastName}`.trim(),
             driverAddress: mainDriver.address,
             driverDOB: mainDriver.dob,
@@ -446,7 +443,7 @@ const AdminInfringements = () => {
 
           setBookingMatch({
             reservationNo: normalizeReservationNumber(
-              b.reservation_reference || b.booking_reference || manualReservationNo
+              customerDocumentBookingNumber(b) || manualReservationNo
             ),
             driverName: `${b.customer_first_name || ""} ${b.customer_last_name || ""}`.trim(),
             driverAddress: customerData ? [customerData.address, customerData.suburb, customerData.city, customerData.postcode, customerData.country].filter(Boolean).join(", ") : b.customer_address || "",

@@ -1,3 +1,4 @@
+import { customerDocumentBookingNumber, customerAgreementFilename } from '../../supabase/functions/_shared/customer-booking-number';
 import { privatePhotoUrl } from "@/lib/private-booking-photos";
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -231,6 +232,8 @@ const RentalAgreement = () => {
 
   const generatePdf = async (): Promise<Blob | null> => {
     try {
+      const agreementNumber = customerDocumentBookingNumber(bookingData?.bookinginfo?.[0]);
+      if (!agreementNumber) throw new Error("The five-digit booking number is missing. Please ask staff to check this booking.");
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
       const PW = 210; // page width
       const PH = 297; // page height
@@ -285,7 +288,7 @@ const RentalAgreement = () => {
       pdf.text("RENTAL AGREEMENT", PW - MR, Y + 5, { align: "right" });
       pdf.setFontSize(10);
       pdf.setTextColor("#333333");
-      pdf.text(`#${booking?.reservationdocumentno || booking?.reservationno || booking?.reservationref || reservationRef}`, PW - MR, Y + 10, { align: "right" });
+      pdf.text(`#${agreementNumber}`, PW - MR, Y + 10, { align: "right" });
 
       Y += 14;
       drawLine(Y, ML, PW - MR, "#0d6b3d", 0.8);
@@ -997,7 +1000,7 @@ const RentalAgreement = () => {
     });
 
   const buildPdfAttachment = async (pdfBlob: Blob, agreementRef: string) => {
-    const fileName = `Rental-Agreement-${agreementRef || "signed"}.pdf`;
+    const fileName = customerAgreementFilename(agreementRef);
     const Content = await blobToBase64(pdfBlob);
     return { Name: fileName, Content, ContentType: "application/pdf" };
   };
@@ -1008,7 +1011,7 @@ const RentalAgreement = () => {
     bookingItem: any,
     pdfBlob: Blob
   ) => {
-    const agreementRef = bookingItem?.reservationdocumentno || bookingItem?.reservationno || reservationRef;
+    const agreementRef = customerDocumentBookingNumber(bookingItem);
     const vehicleName = bookingItem?.vehiclecategory || "Vehicle";
     const pickupDate = bookingItem?.pickupdate || "";
     const dropoffDate = bookingItem?.dropoffdate || "";
@@ -1122,7 +1125,7 @@ const RentalAgreement = () => {
     try {
       const customer = bookingData.customerinfo?.[0];
       const booking = bookingData.bookinginfo?.[0];
-      const agreementRef = booking?.reservationdocumentno || booking?.reservationno || reservationRef;
+      const agreementRef = customerDocumentBookingNumber(booking);
 
       // Try to update existing booking first
       const signatureData = {
@@ -1298,7 +1301,7 @@ const RentalAgreement = () => {
                 <div className="text-right">
                   <div style={{ fontSize: "15px", fontWeight: "700", color: "#0d6b3d", letterSpacing: "-0.2px", lineHeight: "1.1", textDecoration: "none" }}>RENTAL AGREEMENT</div>
                   <div style={{ fontSize: "12.5px", fontWeight: "600", color: "#333", marginTop: "2px", textDecoration: "none" }}>
-                    #{booking?.reservationdocumentno || booking?.reservationno || booking?.reservationref || reservationRef}
+                    #{customerDocumentBookingNumber(booking)}
                   </div>
                 </div>
               </div>
@@ -1733,7 +1736,7 @@ const RentalAgreement = () => {
                               const url = URL.createObjectURL(blob);
                               const a = document.createElement("a");
                               a.href = url;
-                              a.download = `Rental-Agreement-${booking?.reservationdocumentno || reservationRef}.pdf`;
+                              a.download = customerAgreementFilename(customerDocumentBookingNumber(booking));
                               a.click();
                               URL.revokeObjectURL(url);
                             }
