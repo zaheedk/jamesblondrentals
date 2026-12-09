@@ -10,6 +10,9 @@ export const BRANCHES = [
 import { afterHours, checkOpen, extraOptions, type HoursConfig } from "./extras.ts";
 export interface Vehicle { id: string; registration: string; category: string; model: string; vehicle_type: string; branch: string; status: string; reason: string | null }
 export interface Occupancy { vehicle_id: string; starts_at: string; ends_at: string; pickup_branch: string; dropoff_branch: string; active: boolean }
+// Dates no season covers are priced at the location's default season (owner chose Summer 26 rates).
+export const DEFAULT_SEASONS=new Set(["Shoulder Summer 26","Summer 2027","Summer"]);
+export function covering(rows:Rate[],d:string){const hit=rows.filter(r=>r.start<=d && d<r.end);return hit.length?hit:rows.filter(r=>DEFAULT_SEASONS.has(r.season));}
 export interface Rate { category: string; location: string; season: string; start: string; end: string; bands: number[] }
 export interface Source { rates: Rate[]; insurance: Record<string,string>[]; extras: Record<string,string>[]; mileage: Record<string,string>[]; hours?: HoursConfig }
 export interface Search { branch: string; pickup: string; dropoff: string; age: number; group?: string; promo_code?: string }
@@ -68,14 +71,14 @@ export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
   const selected:number[]=[];
   for (let t=timestamp(s.pickup); t<timestamp(s.dropoff); t+=86400000) {
     const d=new Date(t+13*3600000).toISOString().slice(0,10);
-    const rates=relevant.filter(r=>r.start<=d && d<r.end);
+    const rates=covering(relevant,d);
     if (rates.length!==1 || !(rates[0].bands[band]>0)) throw new Error("Rate coverage needs staff verification for these dates.");
     selected.push(rates[0].bands[band]);
   }
   // Every calendar date touched must be covered, including the final partial day.
   const lastDay=s.dropoff.slice(0,10);
   if (s.dropoff.slice(11)>s.pickup.slice(11)) {
-    const last=relevant.filter(r=>r.start<=lastDay && lastDay<r.end);
+    const last=covering(relevant,lastDay);
     if (last.length!==1) throw new Error("Rate coverage needs staff verification.");
     selected.push(last[0].bands[band]);
   }

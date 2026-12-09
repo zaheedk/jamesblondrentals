@@ -85,7 +85,9 @@ export function findRentalRate(records: SetupConfigRecord[], context: DraftPrice
   const segments: (RentalSegment & { record: SetupConfigRecord })[] = [];
   for (let i = 0; i < days; i++) {
     const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
-    const season = seasons.find(record => text(data(record).start_date) <= day && text(data(record).end_date) > day);
+    const season = seasons.find(record => text(data(record).start_date) <= day && text(data(record).end_date) > day)
+      // Days no season covers use the location's default season (owner chose Summer 26 rates).
+      || seasons.find(record => data(record).is_default === true);
     if (!season) return { rate: null, days, error: `No supplied seasonal rate covers ${day} at this location.` };
     const record = rates.find(r => data(r).season_id === season.id);
     if (!record) return { rate: null, days, error: `No supplied RCM rate covers this category for ${season.name || 'the season'} and duration.` };

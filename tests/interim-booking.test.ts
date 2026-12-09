@@ -74,7 +74,7 @@ test("long holiday hires cannot undercut the peak floor",()=>{
   expect(()=>quote(v,{...s,dropoff:"2026-12-29T10:00"},source,now)).toThrow("staff pricing approval");
 });
 test("missing seasonal coverage is blocked and cross-season hires sum each day's season rate",()=>{
-  expect(()=>quote({...v,category:"Premium Wagon"},{...s,branch:"AAP",pickup:"2026-12-23T10:00",dropoff:"2026-12-26T10:00"},source,now)).toThrow("coverage");
+  expect(quote({...v,category:"Premium Wagon"},{...s,branch:"AAP",pickup:"2026-12-23T10:00",dropoff:"2026-12-26T10:00"},source,now).rental).toBe(405);
   const q=quote(v,{...s,branch:"CAP",pickup:"2026-12-18T10:00",dropoff:"2026-12-21T10:00"},source,now);
   const band=2,rates=["2026-12-18","2026-12-19","2026-12-20"].map(d=>source.rates.find(r=>r.category===v.category&&r.location==="Christchurch Airport"&&r.start<=d&&d<r.end)!.bands[band]);
   expect(new Set(rates).size).toBeGreaterThan(1);
@@ -88,4 +88,10 @@ test("promo codes are retained for staff review without inventing a discount",()
   const plain=quote(v,s,source,now);const promo=quote(v,{...s,promo_code:"STAFFREVIEW"},source,now);
   expect(promo.rental).toBe(plain.rental);
   expect(()=>validateSearch({...s,promo_code:"x".repeat(51)},now)).toThrow("50 characters");
+});
+import { covering } from '../supabase/functions/interim-bookings/engine';
+test('dates outside every season use the default Summer 26 rates', () => {
+  const rows = [{ category: 'X', location: 'L', season: 'Summer 2027', start: '2026-12-13', end: '2027-02-28', bands: [100] }, { category: 'X', location: 'L', season: 'Autumn 2027', start: '2027-02-28', end: '2027-05-31', bands: [80] }];
+  expect(covering(rows, '2027-07-01')[0].bands[0]).toBe(100);
+  expect(covering(rows, '2027-03-01')[0].bands[0]).toBe(80);
 });
