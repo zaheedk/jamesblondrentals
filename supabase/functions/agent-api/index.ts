@@ -150,6 +150,14 @@ Deno.serve(async (req) => {
   } catch { status = "NONJSON"; }
 
   await log({ broker_id: broker.id, api_key_prefix: keyPrefix, method, status, duration_ms: Date.now() - started });
+  if (status === "OK" && text.length < 300_000) {
+    // Keep the latest real RCM request/response per method so the James Blond
+    // backend can mirror RCM's exact schema. Credentials are stripped.
+    try {
+      const reqJson = JSON.parse(rawBody); delete reqJson.apikey;
+      await admin.from("agent_api_samples").upsert({ method, request: reqJson, response: JSON.parse(text), captured_at: new Date().toISOString() });
+    } catch (e) { console.error("sample capture failed", e); }
+  }
   return new Response(text, {
     status: upstream.status,
     headers: { ...corsHeaders, "Content-Type": upstream.headers.get("content-type") ?? "application/json" },

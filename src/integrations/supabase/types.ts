@@ -123,6 +123,28 @@ export type Database = {
           },
         ]
       }
+      agent_api_samples: {
+        Row: {
+          captured_at: string
+          method: string
+          request: Json | null
+          response: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          captured_at?: string
+          method: string
+          request?: Json | null
+          response?: Json | null
+        }
+        Update: {
+          captured_at?: string
+          method?: string
+          request?: Json | null
+          response?: Json | null
+        }
+        Relationships: []
+      }
       agent_brokers: {
         Row: {
           active: boolean
