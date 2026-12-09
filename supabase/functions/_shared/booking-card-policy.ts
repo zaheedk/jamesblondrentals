@@ -1,4 +1,4 @@
-export type CardProvider = 'windcave' | 'airwallex'
+export type CardProvider = 'windcave'
 
 export function bookingCardMerchantReference(reservationNumber: string, attemptId: string) {
   return `JB-${reservationNumber}-${attemptId.replaceAll('-', '').slice(0, 12)}`.slice(0, 64)
@@ -108,4 +108,74 @@ export function windcavePxPayOutcome(xml: string, expected: { txnId: string; mer
     brand: pxPayTag(xml, 'CardName').slice(0, 40) || null,
     last4: masked[2], expiryMonth: expiry ? Number(expiry[1]) : null, expiryYear: expiry ? 2000 + Number(expiry[2]) : null,
   }
+}
+
+export const WINDCAVE_MAX_AMOUNT = 20000
+
+/** A staff-entered NZD amount: positive, whole cents and within the gateway limit. */
+export function validPaymentAmount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= WINDCAVE_MAX_AMOUNT && Math.round(value * 100) === value * 100
+}
+export const pxAmount = (value: number) => value.toFixed(2)
+
+function txnDocument(fields: Record<string, string>) {
+  return `<Txn>${Object.entries(fields).map(([key, value]) => `<${key}>${escapeXml(value)}</${key}>`).join('')}</Txn>`
+}
+
+export function windcavePxPostCharge(input: { username: string; password: string; token: string; amount: number; txnId: string; merchantReference: string }) {
+  return txnDocument({
+    PostUsername: input.username, PostPassword: input.password, TxnType: 'Purchase', InputCurrency: 'NZD', Amount: pxAmount(input.amount),
+    DpsBillingId: input.token, EnableAddBillCard: '0', RecurringMode: 'unscheduledcredentialonfile', TxnId: input.txnId, MerchantReference: input.merchantReference,
+  })
+}
+export function windcavePxPostRefund(input: { username: string; password: string; originalReference: string; amount: number; txnId: string; merchantReference: string }) {
+  return txnDocument({
+    PostUsername: input.username, PostPassword: input.password, TxnType: 'Refund', InputCurrency: 'NZD', Amount: pxAmount(input.amount),
+    DpsTxnRef: input.originalReference, TxnId: input.txnId, MerchantReference: input.merchantReference,
+  })
+}
+export function windcavePxPostStatus(input: { username: string; password: string; txnId: string }) {
+  return txnDocument({ PostUsername: input.username, PostPassword: input.password, TxnType: 'Status', TxnId: input.txnId })
+}
+
+export type PxPostOutcome = { status: 'succeeded'; reference: string; amount: number } | { status: 'failed'; reason: string } | { status: 'review'; reason: string }
+
+/** A Windcave charge/refund counts only when the matching transaction is authorised for the exact NZD amount. */
+export function windcavePxPostOutcome(xml: string, expected: { txnId: string; amount: number; type: 'Purchase' | 'Refund' }): PxPostOutcome {
+  if (!/<Txn\b/i.test(xml)) return { status: 'review', reason: 'Windcave did not return a readable result; check the status before trying again' }
+  if (pxPayTag(xml, 'StatusRequired') === '1') return { status: 'review', reason: 'Windcave has not finished this transaction; check the status' }
+  const reason = (pxPayTag(xml, 'MerchantResponseText') || pxPayTag(xml, 'ResponseText') || 'Declined').slice(0, 160)
+  const txnRef = pxPayTag(xml, 'TxnRef') || pxPayTag(xml, 'TxnId')
+  if (txnRef && txnRef !== expected.txnId) return { status: 'review', reason: 'Windcave returned a different transaction' }
+  if (pxPayTag(xml, 'Authorized') !== '1' || pxPayTag(xml, 'Success') !== '1') return { status: 'failed', reason }
+  const amount = Number(pxPayTag(xml, 'Amount'))
+  const reference = pxPayTag(xml, 'DpsTxnRef')
+  const type = pxPayTag(xml, 'TxnType')
+  const currency = pxPayTag(xml, 'InputCurrencyName') || pxPayTag(xml, 'CurrencyName')
+  if (type !== expected.type || amount !== expected.amount || !/^[0-9a-f]{16}$/i.test(reference) || (currency && currency !== 'NZD')) {
+    return { status: 'review', reason: 'Windcave approved a transaction that does not match this request' }
+  }
+  return { status: 'succeeded', reference, amount }
+}
+
+export function windcavePxPayPurchaseRequest(input: { userId: string; key: string; merchantReference: string; txnId: string; amount: number; returnUrl: string; callbackUrl: string; email?: string | null; phone?: string | null }) {
+  return xmlDocument('GenerateRequest', {
+    PxPayUserId: input.userId, PxPayKey: input.key, MerchantReference: input.merchantReference, TxnType: 'Purchase',
+    AmountInput: pxAmount(input.amount), CurrencyInput: 'NZD',
+    ...(input.email ? { EmailAddress: input.email } : {}), ...(input.phone ? { PhoneNumber: input.phone } : {}),
+    TxnId: input.txnId, UrlSuccess: input.returnUrl, UrlFail: input.returnUrl, UrlCallback: input.callbackUrl,
+  })
+}
+
+/** A hosted website payment settles only for the matching approved Purchase. */
+export function windcavePxPayPurchaseOutcome(xml: string, expected: { txnId: string; merchantReference: string; amount: number }): PxPostOutcome {
+  if (!validRoot(xml, 'Response')) return { status: 'review', reason: 'Windcave returned an invalid payment result' }
+  if (pxPayTag(xml, 'TxnId') !== expected.txnId || pxPayTag(xml, 'MerchantReference') !== expected.merchantReference) return { status: 'review', reason: 'Payment result does not belong to this booking' }
+  if (pxPayTag(xml, 'Success') !== '1') return { status: 'failed', reason: (pxPayTag(xml, 'ResponseText') || 'Payment was not approved').slice(0, 160) }
+  const amount = Number(pxPayTag(xml, 'AmountSettlement'))
+  const reference = pxPayTag(xml, 'DpsTxnRef')
+  if (pxPayTag(xml, 'TxnType') !== 'Purchase' || amount !== expected.amount || (pxPayTag(xml, 'CurrencySettlement') || pxPayTag(xml, 'CurrencyInput')) !== 'NZD' || !reference) {
+    return { status: 'review', reason: 'Windcave approved a payment that does not match this booking' }
+  }
+  return { status: 'succeeded', reference, amount }
 }

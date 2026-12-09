@@ -2894,6 +2894,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      booking_apply_windcave_operation: {
+        Args: {
+          _amount: number
+          _failure: string
+          _operation: string
+          _reference: string
+          _success: boolean
+        }
+        Returns: Json
+      }
       booking_claim_payment_operation: {
         Args: {
           _amount: number

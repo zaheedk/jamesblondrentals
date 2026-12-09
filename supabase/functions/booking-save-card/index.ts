@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3.23.8'
-import { airwallexRequest, corsHeaders, getAirwallexEnv, json } from '../_shared/airwallex.ts'
+import { corsHeaders, json } from '../_shared/airwallex.ts'
 import {
   allowedStaffCardReturnOrigin, bookingCardMerchantReference, bookingCardTxnId,
   windcavePxPayGenerateRequest, windcavePxPayHostedUrl, windcavePxPayOutcome, windcavePxPayProcessResponse,
@@ -8,15 +8,12 @@ import {
 } from '../_shared/booking-card-policy.ts'
 
 const RequestSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('start'), provider: z.enum(['windcave', 'airwallex']), reservationId: z.string().uuid(), consent: z.literal(true), returnOrigin: z.string().max(300) }),
+  z.object({ action: z.literal('start'), provider: z.literal('windcave'), reservationId: z.string().uuid(), consent: z.literal(true), returnOrigin: z.string().max(300) }),
   z.object({ action: z.literal('confirm'), attemptId: z.string().uuid(), result: z.string().min(1).max(4096).optional() }),
   z.object({ action: z.literal('check-windcave') }),
 ])
 
 type AdminClient = ReturnType<typeof createClient>
-interface Customer { id: string }
-interface Card { brand?: string; last4?: string; expiry_month?: string; expiry_year?: string }
-interface Consent { id: string; status: string; created_at?: string; payment_method?: { id?: string; card?: Card } }
 
 class ProviderError extends Error {
   constructor(message: string, readonly status: number, readonly details: string) { super(message) }
@@ -74,19 +71,7 @@ async function confirmCardAttempt(admin: AdminClient, attemptId: string, pxPayRe
     const response = await windcavePxPayRequest(windcavePxPayProcessResponse({ ...pxPayCredentials(), result: pxPayResult }))
     result = windcavePxPayOutcome(response, { txnId: secrets.provider_session_id, merchantReference: bookingCardMerchantReference(reservation.reservation_no, attempt.id) })
   } else {
-    if (!secrets.provider_customer_id) return respond({ status: 'pending' })
-    const list = await airwallexRequest<{ items: Consent[] }>('GET', `/api/v1/pa/payment_consents?customer_id=${encodeURIComponent(secrets.provider_customer_id)}&status=VERIFIED`)
-    const consent = (list.items || []).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0]
-    if (!consent) result = { status: 'pending' }
-    else {
-      let card = consent.payment_method?.card
-      if (!card && consent.payment_method?.id) {
-        const method = await airwallexRequest<{ card?: Card }>('GET', `/api/v1/pa/payment_methods/${encodeURIComponent(consent.payment_method.id)}`)
-        card = method.card
-      }
-      result = { status: 'active', token: consent.id, transactionId: consent.payment_method?.id || null, brand: card?.brand || null, last4: card?.last4 || null,
-        expiryMonth: Number(card?.expiry_month) || null, expiryYear: card?.expiry_year ? (String(card.expiry_year).length === 2 ? 2000 + Number(card.expiry_year) : Number(card.expiry_year)) : null }
-    }
+    return respond({ status: 'failed', error: 'Airwallex card saving has been removed; add the card with Windcave' })
   }
 
   if (result.status === 'pending') return respond({ status: 'pending' })
@@ -170,18 +155,7 @@ Deno.serve(async (req) => {
       checkoutUrl = hosted.url
       sessionId = txnId
     } else {
-      const customer = await airwallexRequest<Customer>('POST', '/api/v1/pa/customers/create', {
-        request_id: `booking-card-${attempt.id}-customer`, merchant_customer_id: attempt.id,
-        ...(reservation.customer_email ? { email: reservation.customer_email } : {}),
-      })
-      customerId = customer.id; sessionId = customer.id
-      const secret = await airwallexRequest<{ client_secret: string }>('GET', `/api/v1/pa/customers/${customerId}/generate_client_secret`)
-      const { checkoutBase } = getAirwallexEnv()
-      checkoutUrl = `${checkoutBase}/#/standalone/checkout?` + new URLSearchParams({
-        mode: 'recurring', client_secret: secret.client_secret, customer_id: customerId, currency: 'NZD', country_code: 'NZ', methods: 'card',
-        recurringOptions: JSON.stringify({ card: { next_triggered_by: 'merchant', merchant_trigger_reason: 'unscheduled', requires_cvc: false } }),
-        successUrl: returnUrl.toString(), failUrl: returnUrl.toString(), cancelUrl: returnUrl.toString(),
-      }).toString()
+      throw new Error('Choose Windcave')
     }
     const { error: secretError } = await admin.from('booking_payment_method_secrets').upsert({ payment_method_id: attempt.id, provider: body.provider, provider_customer_id: customerId, provider_session_id: sessionId }, { onConflict: 'payment_method_id' })
     if (secretError) throw new Error('Could not retain the provider session for verification')

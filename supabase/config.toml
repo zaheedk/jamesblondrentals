@@ -44,3 +44,5 @@ verify_jwt = false
     verify_jwt = false
   [functions.send-pickup-activation-reminders]
     verify_jwt = false
+  [functions.booking-payments]
+    verify_jwt = false
