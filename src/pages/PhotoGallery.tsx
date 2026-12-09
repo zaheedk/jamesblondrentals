@@ -76,7 +76,9 @@ const PhotoGallery = () => {
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const getPhotoUrls = async (path: string) => {
-    const [url, thumbUrl] = await Promise.all([privatePhotoUrl(path), privatePhotoUrl(path, true)]);
+    const url = await privatePhotoUrl(path);
+    // Resized thumbnails need the storage image-resizing feature; fall back to the full photo if it's unavailable.
+    const thumbUrl = await privatePhotoUrl(path, true).catch(() => url);
     return { url, thumbUrl };
   };
 
@@ -92,7 +94,8 @@ const PhotoGallery = () => {
       for (const file of files) {
         if (file.id) {
           const path = `${folder}/${file.name}`;
-          results.push({ ...await getPhotoUrls(path), name: file.name, folder });
+          try { results.push({ ...await getPhotoUrls(path), name: file.name, folder }); }
+          catch (error) { console.error("Photo link failed:", path, error); }
         }
       }
 
