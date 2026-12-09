@@ -76,9 +76,9 @@ const PhotoGallery = () => {
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const getPhotoUrls = async (path: string) => {
-    const url = await privatePhotoUrl(path);
+    const [url, thumb] = await Promise.all([privatePhotoUrl(path), privatePhotoUrl(path, true).catch(() => null)]);
     // Resized thumbnails need the storage image-resizing feature; fall back to the full photo if it's unavailable.
-    const thumbUrl = await privatePhotoUrl(path, true).catch(() => url);
+    const thumbUrl = thumb || url;
     return { url, thumbUrl };
   };
 
@@ -91,13 +91,13 @@ const PhotoGallery = () => {
         return results;
       }
 
-      for (const file of files) {
-        if (file.id) {
-          const path = `${folder}/${file.name}`;
-          try { results.push({ ...await getPhotoUrls(path), name: file.name, folder }); }
-          catch (error) { console.error("Photo link failed:", path, error); }
-        }
-      }
+      // Sign every photo in the batch at once instead of one after another.
+      const signed = await Promise.all(files.filter(file => file.id).map(async file => {
+        const path = `${folder}/${file.name}`;
+        try { return { ...await getPhotoUrls(path), name: file.name, folder }; }
+        catch (error) { console.error("Photo link failed:", path, error); return null; }
+      }));
+      for (const item of signed) if (item) results.push(item);
 
       return results;
     } catch (error) {
@@ -704,7 +704,7 @@ const PhotoGallery = () => {
                   className="relative aspect-square rounded-lg overflow-hidden cursor-pointer border border-border hover:ring-2 hover:ring-primary transition-all"
                   onClick={() => openLightbox(photo, flatPhotos)}
                 >
-                  <img src={photo.url} alt={photo.name} className="w-full h-full object-cover" loading="lazy" />
+                  <img src={photo.thumbUrl ?? photo.url} alt={photo.name} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                 </div>
               ))}
             </div>
