@@ -79,8 +79,10 @@ export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
     if (last.length!==1) throw new Error("Rate coverage needs staff verification.");
     selected.push(last[0].bands[band]);
   }
-  if (new Set(selected).size!==1) throw new Error("This hire crosses seasonal rates and needs a staff quote.");
-  const rental=round(selected[0]*days);
+  // Across seasons each day is charged at its own season's rate (band from the whole hire), like RCM.
+  const charged=selected.slice(0,days);
+  if (charged.length!==days) throw new Error("Rate coverage needs staff verification.");
+  const rental=round(charged.reduce((a,b)=>a+b,0));
   const exact=source.insurance.filter(r=>r.Category===v.category && ageMatches(r["Age of Drive"],s.age));
   const insuranceRows=(exact.length?exact:source.insurance.filter(r=>!r.Category && r["Category Type"]===v.vehicle_type && ageMatches(r["Age of Drive"],s.age)))
     .filter(r=>r.Type==="Daily" && !r["Rental days"] && !r["Max Price"])
@@ -97,7 +99,7 @@ export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
   const mileageRow=source.mileage.find(r=>r.Category===v.category) || source.mileage.find(r=>r.Category==="-");
   if(!mileageRow) throw new Error("Kilometre charges need staff verification.");
   const mileage={allowance:mileageRow["Kms/ Mile Allowance"],per_km:money(mileageRow["Additional charge per Kms / Miles"])};
-  return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:selected[0],rental,bond,mileage,class2:/19m³-20m³/.test(v.category),extras:extraOptions(source.extras,v,days),after_hours:afterHours(source.hours,s.branch,s.pickup,s.dropoff),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Rental and selected insurance include GST. Pickup bond and usage charges are separate. Licence and rental eligibility are checked at pickup."};
+  return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:round(rental/days),rental,bond,mileage,class2:/19m³-20m³/.test(v.category),extras:extraOptions(source.extras,v,days),after_hours:afterHours(source.hours,s.branch,s.pickup,s.dropoff),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Rental and selected insurance include GST. Pickup bond and usage charges are separate. Licence and rental eligibility are checked at pickup."};
 }
 // Public display only: reservation allocation continues to use available() and quote().
 export function displaySearchResults(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Source, now=Date.now()) {

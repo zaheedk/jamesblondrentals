@@ -71,7 +71,19 @@ test('office estimate uses the supplied seven-day seasonal rate and GST-inclusiv
 });
 test('missing or cross-season rates remain explicit rather than substituting another season', () => {
   expect(findRentalRate(records, { ...context, pickup: '2026-12-01T09:00', end: '2026-12-08T09:00' }).error).toContain('No supplied seasonal rate');
-  expect(findRentalRate(records, { ...context, pickup: '2027-01-03T09:00', end: '2027-01-12T09:00' }).error).toContain('crosses RCM rate seasons');
+  // A hire running past the last supplied season has no rate for the uncovered days.
+  expect(findRentalRate(records, { ...context, pickup: '2027-01-03T09:00', end: '2027-01-12T09:00' }).error).toContain('No supplied seasonal rate covers 2027-01-10');
+});
+
+test('a hire across seasons is priced day by day at each season\'s rate, with the band from the whole hire', () => {
+  const summerId = '55555555-5555-4555-8555-555555555555';
+  const extra = [
+    record(summerId, 'season', 'Summer 2027', { location_id: locationId, start_date: '2027-01-10', end_date: '2027-03-01' }),
+    record('66666666-6666-4666-8666-666666666666', 'rate', '200 rate', { location_id: locationId, category_id: categoryId, season_id: summerId, band_id: bandId, daily_rate: 200, currency: 'NZD' }),
+  ];
+  const found = findRentalRate([...records, ...extra], { ...context, pickup: '2027-01-05T09:00', end: '2027-01-12T09:00' });
+  expect(found.rate?.segments.map(s => [s.season.name, s.days, s.total])).toEqual([['Christmas 2026', 5, 1500], ['Summer 2027', 2, 400]]);
+  expect(found.rate?.total).toBe(1900);
 });
 test('age-specific insurance is unavailable until the driver qualifies', () => {
   const price = calculateDraftPrice(records, { ...context, driverAge: 21 }, pricingSelectionDefaults);

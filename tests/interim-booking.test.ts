@@ -73,9 +73,12 @@ test("cars and standard cargo vans have $200 bond; trucks and trailers have appr
 test("long holiday hires cannot undercut the peak floor",()=>{
   expect(()=>quote(v,{...s,dropoff:"2026-12-29T10:00"},source,now)).toThrow("staff pricing approval");
 });
-test("missing seasonal coverage and cross-season calculations are blocked",()=>{
+test("missing seasonal coverage is blocked and cross-season hires sum each day's season rate",()=>{
   expect(()=>quote({...v,category:"Premium Wagon"},{...s,branch:"AAP",pickup:"2026-12-23T10:00",dropoff:"2026-12-26T10:00"},source,now)).toThrow("coverage");
-  expect(()=>quote(v,{...s,branch:"CAP",pickup:"2026-12-18T10:00",dropoff:"2026-12-21T10:00"},source,now)).toThrow("seasonal");
+  const q=quote(v,{...s,branch:"CAP",pickup:"2026-12-18T10:00",dropoff:"2026-12-21T10:00"},source,now);
+  const band=2,rates=["2026-12-18","2026-12-19","2026-12-20"].map(d=>source.rates.find(r=>r.category===v.category&&r.location==="Christchurch Airport"&&r.start<=d&&d<r.end)!.bands[band]);
+  expect(new Set(rates).size).toBeGreaterThan(1);
+  expect(q.rental).toBe(rates.reduce((a,b)=>a+b,0));
 });
 test("private source contains no historic customer contact fields",()=>{
   expect(Object.keys(raw.occupancies[0]).sort()).toEqual(["source_key","vehicle_id","starts_at","ends_at","pickup_branch","dropoff_branch","kind","active"].sort());

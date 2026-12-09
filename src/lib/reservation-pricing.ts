@@ -34,7 +34,9 @@ export type DraftPriceContext = {
   /** Kms In − Kms Out once the vehicle is back; excess kms are charged from it. */
   kmsDriven?: number | null;
 };
-export type RentalRate = { days: number; dailyRate: number; total: number; season: SetupConfigRecord; band: SetupConfigRecord; record: SetupConfigRecord };
+export type RentalSegment = { season: SetupConfigRecord; days: number; dailyRate: number; total: number };
+/** segments: one line per season the hire touches (RCM style); the band comes from the whole hire length. */
+export type RentalRate = { days: number; dailyRate: number; total: number; season: SetupConfigRecord; band: SetupConfigRecord; record: SetupConfigRecord; segments: RentalSegment[] };
 export type DraftFeeLine = { id: string; name: string; quantity: number; rate: number; unitPrice: number; total: number; type: string; mandatory: boolean };
 export type DraftPrice = {
   days: number;
@@ -77,23 +79,24 @@ export function findRentalRate(records: SetupConfigRecord[], context: DraftPrice
   if (days < 1 || Date.parse(context.end) <= Date.parse(context.pickup)) return { rate: null, days, error: 'Return must be after pickup.' };
   const band = active(records, 'rate_band').find(record => number(data(record).from_day) <= days && (number(data(record).to_day) === 0 || number(data(record).to_day) >= days));
   if (!band) return { rate: null, days, error: `No supplied rate band covers ${days} days.` };
-  const pickupDate = context.pickup.slice(0, 10);
-  const seasons = active(records, 'season').filter(record => {
-    const d = data(record);
-    return d.location_id === context.rateLocationId && text(d.start_date) <= pickupDate && text(d.end_date) > pickupDate;
-  });
-  const season = seasons[0];
-  if (!season) return { rate: null, days, error: 'No supplied seasonal rate covers this pickup date and location.' };
-  const finalDate = new Date(Date.parse(context.end) - 1).toISOString().slice(0, 10);
-  if (finalDate >= text(data(season).end_date)) return { rate: null, days, error: 'This hire crosses RCM rate seasons; staff review is required before quoting.' };
-  const matches = active(records, 'rate').filter(record => {
-    const d = data(record);
-    return d.category_id === context.categoryId && d.location_id === context.rateLocationId && d.season_id === season.id && d.band_id === band.id;
-  });
-  const record = matches[0];
-  if (!record) return { rate: null, days, error: 'No supplied RCM rate covers this category, season and duration.' };
-  const dailyRate = number(data(record).daily_rate);
-  return { days, error: '', rate: { days, dailyRate, total: cents(dailyRate * days), season, band, record } };
+  const seasons = active(records, 'season').filter(record => data(record).location_id === context.rateLocationId);
+  const rates = active(records, 'rate').filter(record => { const d = data(record); return d.category_id === context.categoryId && d.location_id === context.rateLocationId && d.band_id === band.id; });
+  const start = Date.parse(`${context.pickup.slice(0, 10)}T00:00:00Z`);
+  const segments: (RentalSegment & { record: SetupConfigRecord })[] = [];
+  for (let i = 0; i < days; i++) {
+    const day = new Date(start + i * 86400000).toISOString().slice(0, 10);
+    const season = seasons.find(record => text(data(record).start_date) <= day && text(data(record).end_date) > day);
+    if (!season) return { rate: null, days, error: `No supplied seasonal rate covers ${day} at this location.` };
+    const record = rates.find(r => data(r).season_id === season.id);
+    if (!record) return { rate: null, days, error: `No supplied RCM rate covers this category for ${season.name || 'the season'} and duration.` };
+    const last = segments[segments.length - 1];
+    if (last && last.season.id === season.id) last.days += 1;
+    else segments.push({ season, record, days: 1, dailyRate: number(data(record).daily_rate), total: 0 });
+  }
+  for (const segment of segments) segment.total = cents(segment.dailyRate * segment.days);
+  const first = segments[0];
+  const total = cents(segments.reduce((sum, segment) => sum + segment.total, 0));
+  return { days, error: '', rate: { days, dailyRate: first.dailyRate, total, season: first.season, band, record: first.record, segments: segments.map(({ record: _r, ...segment }) => segment) } };
 }
 
 export function eligibleDiscounts(records: SetupConfigRecord[], context: DraftPriceContext, days: number): SetupConfigRecord[] {

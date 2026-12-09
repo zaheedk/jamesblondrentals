@@ -28,3 +28,4 @@
 - Booking documents read company details from booking_company_settings; card-vault links use hashed 7-day single-use tokens and save the card on the customer record (matched/created by email), so cards are reusable without exposing other bookings.
 - Kms charges: the category's default kms option applies automatically (All Category only when no category option exists, as in RCM); excess = (Kms In − Kms Out − free km/day × days) × per-km rate, capped by max charge.
 - System parameters live in booking_system_parameters (one 'main' row, staff-only); lib/system-parameters holds the RCM list and defaults, saved values override by key/type, and only params marked active are honoured by code — the rest are stored for later features.
+- Hires crossing rate seasons are priced day by day at each season's rate, with the duration band taken from the whole hire (RCM behaviour); desk estimates show one line per season.

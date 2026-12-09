@@ -1,6 +1,6 @@
 import invoiceLogo from '@/assets/jb-invoice-logo.png.asset.json';
 import { companyFromSettings, invoiceDate, invoiceHtml, money, type DocumentKind, type InvoiceData, type InvoiceLine, type InvoicePayment } from '@/lib/booking-invoice';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2, Save } from 'lucide-react';
@@ -129,7 +129,7 @@ function DraftFees(props: CommonProps) {
   return <>
     <div className="reservation-total-band"><strong>Total: {nzd(price.rental?.total)}</strong><strong>Extras: {nzd(price.extrasTotal)}</strong><strong>Grand Total: {nzd(price.grandTotal)}</strong></div>
     <section className="reservation-form-section"><h3>Fees and Extras:</h3>
-      <div className="reservation-rate-grid"><strong>Season:</strong><strong>Quantity:</strong><strong>Rates:</strong><strong>Total:</strong><span>{price.rental?.season.name || 'Not available'}</span><span>{price.days || '—'} {price.days === 1 ? 'Day' : 'Days'}</span><span>{nzd(price.rental?.dailyRate)}</span><span>{nzd(price.rental?.total)}</span></div>
+      <div className="reservation-rate-grid"><strong>Season:</strong><strong>Quantity:</strong><strong>Rates:</strong><strong>Total:</strong>{price.rental ? price.rental.segments.map(segment => <Fragment key={segment.season.id}><span>{segment.season.name}</span><span>{segment.days} {segment.days === 1 ? 'Day' : 'Days'}</span><span>{nzd(segment.dailyRate)}</span><span>{nzd(segment.total)}</span></Fragment>) : <><span>Not available</span><span>{price.days || '—'} {price.days === 1 ? 'Day' : 'Days'}</span><span>—</span><span>—</span></>}</div>
       {price.rentalError && <p role="alert" className="reservation-price-warning">{price.rentalError}</p>}
       <SelectControl id="draft-discounts" label="Discounts:" value={selection.discount_id} options={price.discounts.map(record => record.id)} optionLabels={Object.fromEntries(price.discounts.map(record => [record.id, `${record.name} · ${Number(record.data.rate || 0)}%`]))} disabled={props.readOnly} onChange={value => change({ discount_id: value || null })} placeholder="No discount" />
       {price.discount && <p className="reservation-price-source">{price.discount.name} · −{nzd(price.discountTotal)}</p>}
@@ -214,7 +214,7 @@ export function useInvoiceActions(props: InvoiceProps) {
     } else {
       const price = calculateDraftPrice(setup.data.records, context, selection);
       if (price.grandTotal == null) return null;
-      if (price.rental) lines.push({ name: price.rental.season.name || 'Rental rate', detail: `${price.days} day${price.days === 1 ? '' : 's'} @ ${money(price.rental.dailyRate)} per day`, total: price.rental.total });
+      if (price.rental) for (const segment of price.rental.segments) lines.push({ name: segment.season.name || 'Rental rate', detail: `${segment.days} day${segment.days === 1 ? '' : 's'} @ ${money(segment.dailyRate)} per day`, total: segment.total });
       if (price.discount) lines.push({ name: price.discount.name, total: -price.discountTotal });
       if (price.insurance) lines.push({ name: price.insurance.name, total: price.insuranceTotal });
       if (price.mileage && price.mileageTotal) lines.push({ name: price.mileage.name.replace(' · kilometre option', ''), detail: price.excessKm ? `${price.excessKm.excess} km @ ${money(price.excessKm.rate)}` : undefined, total: price.mileageTotal });
