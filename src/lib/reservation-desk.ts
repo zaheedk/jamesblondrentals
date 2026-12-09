@@ -62,9 +62,10 @@ export const pricingSelectionSchema = z.object({
   insurance_id: optionalSetupId.default(null),
   mileage_id: optionalSetupId.default(null),
   extra_fees: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).max(30).default([]),
+  agent_collects: z.array(z.enum(['rental', 'insurance', 'after_hours', 'extras'])).max(4).default([]),
 }).strict().refine(value => new Set(value.extra_fees.map(fee => fee.id)).size === value.extra_fees.length, 'Selected extra fees must be unique');
 export type PricingSelection = z.infer<typeof pricingSelectionSchema>;
-export const pricingSelectionDefaults: PricingSelection = { discount_id: null, insurance_id: null, mileage_id: null, extra_fees: [] };
+export const pricingSelectionDefaults: PricingSelection = { discount_id: null, insurance_id: null, mileage_id: null, extra_fees: [], agent_collects: [] };
 export const formDataSchema = z.object({
   customer_company: z.string().max(120), customer_fax: z.string().max(30), customer_local_address: z.string().max(200), customer_occupation: z.string().max(80), customer_mailing_list: z.boolean(),
   payment_type: z.string().max(60), invoicing_method: z.string().max(60), licence_class: z.string().max(40), licence_lifetime: z.boolean(),

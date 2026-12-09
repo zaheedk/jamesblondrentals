@@ -23,6 +23,7 @@ import ReservationQuickSearch from '@/components/admin/ReservationQuickSearch';
 import type { ReservationSearch } from '@/lib/reservation-search';
 import BookingSystemSetup from '@/components/admin/BookingSystemSetup';
 import VehicleStatus from '@/components/admin/VehicleStatus';
+import BookingAgencies from '@/components/admin/BookingAgencies';
 import { dueState, kmState, dueLabels } from '@/lib/fleet-management';
 import type { Tables } from '@/integrations/supabase/types';
 import { orderBookingCategories } from '@/lib/booking-category-display';
@@ -40,12 +41,13 @@ const sections = [
   { id: 'locations', label: 'Locations', icon: MapPin, description: 'Manage branches, contacts, operating rules and opening hours.' },
   { id: 'category-types', label: 'Category types', icon: Tags, description: 'Maintain the vehicle types that group selling categories.' },
   { id: 'categories', label: 'Categories', icon: Tags, description: 'Manage bookable vehicle categories and their commercial settings.' },
+  { id: 'agencies', label: 'Agencies', icon: Building2, description: 'Brokers and agents: commission, wholesale, what the agent collects and which booking system their API uses.' },
   { id: 'extras', label: 'Extra items', icon: Package, description: 'Maintain additional items available to the reservation workflow.' },
 ];
 const sectionGroups = [
   { label: 'Workspace', items: ['overview', 'reservations', 'daily-activity', 'reports'] },
   { label: 'Fleet administration', items: ['vehicles', 'vehicle-status', 'compliance'] },
-  { label: 'Booking configuration', items: ['system-setup', 'company', 'locations', 'category-types', 'categories', 'extras'] },
+  { label: 'Booking configuration', items: ['system-setup', 'company', 'locations', 'category-types', 'categories', 'agencies', 'extras'] },
 ];
 const moduleLinks = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
@@ -171,6 +173,7 @@ export default function AdminBookingManagement() {
             {tab === 'locations' && <BookingSetupDirectory kind="location" userId={user.id} onSaved={refresh} />}
             {tab === 'category-types' && <BookingSetupDirectory kind="type" userId={user.id} onSaved={refresh} />}
             {tab === 'categories' && <BookingSetupDirectory kind="category" userId={user.id} onSaved={refresh} />}
+            {tab === 'agencies' && <BookingAgencies />}
             {tab === 'extras' && <FleetExtraItems branches={branches} userId={user.id} />}
           </>}
         </main>

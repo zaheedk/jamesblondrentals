@@ -255,6 +255,61 @@ export type Database = {
           },
         ]
       }
+      booking_agencies: {
+        Row: {
+          api_backend: string
+          api_bookings: string
+          code: string
+          collects: string[]
+          commission_rate: number
+          commission_type: string
+          created_at: string
+          discount_name: string
+          discount_rate: number | null
+          id: string
+          inactive: boolean
+          name: string
+          rate_type: string
+          updated_at: string
+          wholesale: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          api_backend?: string
+          api_bookings?: string
+          code: string
+          collects?: string[]
+          commission_rate?: number
+          commission_type?: string
+          created_at?: string
+          discount_name?: string
+          discount_rate?: number | null
+          id?: string
+          inactive?: boolean
+          name: string
+          rate_type?: string
+          updated_at?: string
+          wholesale?: boolean
+        }
+        Update: {
+          api_backend?: string
+          api_bookings?: string
+          code?: string
+          collects?: string[]
+          commission_rate?: number
+          commission_type?: string
+          created_at?: string
+          discount_name?: string
+          discount_rate?: number | null
+          id?: string
+          inactive?: boolean
+          name?: string
+          rate_type?: string
+          updated_at?: string
+          wholesale?: boolean
+        }
+        Relationships: []
+      }
       booking_category_settings: {
         Row: {
           adults: number | null

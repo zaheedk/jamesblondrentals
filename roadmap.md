@@ -393,3 +393,6 @@
 - [x] Add staff-only saved-card charges with balance default, editable amount, verified refunds and durable payment history.
 - [x] 55 focused tests, unauthorised/forged-notice rejection and build OK
 - [ ] Live Windcave charge, refund and website card payment — needs a staff login and a real card
+
+## Broker API switch (9 Dec 2026)
+- [ ] Agent API reads booking_agencies.api_backend per broker; "jb" path needs live availability, firm pricing, booking/lookup/cancel in RCM response format and the agent-collected flag from the booking call (sample broker-paid request needed).

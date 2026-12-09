@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input';
 import { SelectControl } from './ReservationFormFields';
 import ReservationSavedCards from './ReservationSavedCards';
 import ReservationCardPayments from './ReservationCardPayments';
-import { addedExtraFees, actualBalance, actualFeeLines, actualPayments, calculateDraftPrice, isInsuranceLine, isMileageLine, nzd, type DraftPriceContext, type RcmFinancial } from '@/lib/reservation-pricing';
+import { agentCollectLabels, AGENT_COLLECTS } from '@/lib/agencies';
+import { addedExtraFees, agentCollectedAmount, actualBalance, actualFeeLines, actualPayments, calculateDraftPrice, isInsuranceLine, isMileageLine, nzd, type DraftPriceContext, type RcmFinancial } from '@/lib/reservation-pricing';
 import type { ReservationFormData, DeskCategory, DeskLocation } from '@/lib/reservation-desk';
 import type { SetupConfigRecord } from '@/lib/booking-system-setup';
 
@@ -132,6 +133,7 @@ function DraftFees(props: CommonProps) {
         const calculated = price.fees.find(line => line.id === fee.id);
         return <div key={fee.id}><span>{fee.name}<small>{String(fee.data.fee_type)} · {nzd(Number(fee.data.rate || 0))}{fee.data.bond ? ' · Bond' : ''}</small></span><span><input type="checkbox" aria-label={`Select ${fee.name}`} checked={selected} disabled={props.readOnly || fee.data.mandatory === true} onChange={event => setFee(fee.id, event.target.checked)} /></span><span>{selected && !props.readOnly && fee.data.mandatory !== true ? <Input aria-label={`${fee.name} quantity`} type="number" min={1} max={99} value={feeQuantity.get(fee.id) || 1} onChange={event => setFee(fee.id, true, Number(event.target.value))} /> : 1}</span><span>{nzd(calculated?.total)}</span></div>;
       })}{!price.feeOptions.length && <p>No supplied extra fees match this booking scope.</p>}</div>
+      {props.formData.agency && <fieldset className="reservation-agent-collects"><legend>Collected by agent ({props.formData.agency}):</legend>{AGENT_COLLECTS.map(item => <label key={item}><input type="checkbox" checked={(selection.agent_collects || []).includes(item)} disabled={props.readOnly} onChange={event => change({ agent_collects: event.target.checked ? [...(selection.agent_collects || []), item] : (selection.agent_collects || []).filter(value => value !== item) })} />{agentCollectLabels[item]}</label>)}<span>Paid by agent: <strong>{nzd(agentCollectedAmount(price, selection.agent_collects || []))}</strong> · security bond is always collected at the desk</span></fieldset>}
       <p className="reservation-price-source">Staff estimate from supplied GST-inclusive RCM setup. Selection IDs and quantities are saved with the office draft; this is not an RCM charge or payment.</p>
     </section>
   </>;
@@ -157,7 +159,8 @@ export function BookingPaymentsPanel(props: CommonProps & { renterName: string; 
   const setup = useSetup(!financial);
   const context = useContext(props, setup.data?.categoryTypes || []);
   const draft = useMemo(() => !financial && setup.data ? calculateDraftPrice(setup.data.records, context, props.formData.pricing_selection) : null, [financial, setup.data, context.pickup, context.end, context.pickupLocationId, context.returnLocationId, context.categoryId, context.driverAge, props.formData.pricing_selection]);
-  const total = financial ? actualBalance(financial) : draft?.grandTotal ?? null;
+  const agentPaid = draft ? agentCollectedAmount(draft, props.formData.pricing_selection.agent_collects || []) : 0;
+  const total = financial ? actualBalance(financial) : draft?.grandTotal != null ? Math.round((draft.grandTotal - agentPaid) * 100) / 100 : null;
   return <section className="reservation-payment-summary"><div className="reservation-payment-renter"><span>Renter’s name</span><strong>{props.renterName}</strong><span>Email</span><strong>{props.customerEmail || '—'}</strong><span>Vehicle</span><strong>{props.vehicleDescription}</strong><span>Pickup Date</span><strong>{props.pickup ? `${props.pickup.replace('T', ' ')} · ${props.locationName(props.pickupLocationId)}` : '—'}</strong><span>Dropoff Date</span><strong>{props.end ? `${props.end.replace('T', ' ')} · ${props.locationName(props.returnLocationId)}` : '—'}</strong></div>
     <div className="reservation-rate-lines"><div><strong>Rate and Fees</strong><strong>Days / Nights</strong><strong>Qty</strong><strong>Rates</strong><strong>Total</strong></div>{financial ? <>
       <div><span>Rental rate · RCM saved</span><span>{financial.days ?? '—'}</span><span>1</span><span>{nzd(financial.daily_rates)}</span><span>{nzd(financial.total_rates)}</span></div>
@@ -165,7 +168,8 @@ export function BookingPaymentsPanel(props: CommonProps & { renterName: string; 
     </> : <p>Choose a rate and fees on the Booking Fees tab. Office-draft estimates do not accept or record payments.</p>}
       <div className="reservation-total-cost"><strong>TOTAL COST</strong><span>{nzd(financial?.booking_total)}</span><small>{financial ? `Saved RCM total · sales tax included ${nzd(financial.sales_tax)}` : 'No payment or saved RCM total'}</small></div></div>
     <div className="reservation-payment-table"><div><strong>Update</strong><strong>Type</strong><strong>Date</strong><strong>Reference</strong><strong>Amount</strong><strong>Merchant Fee</strong><strong>Paid amount</strong></div>{payments.map((payment, index) => <div key={`${payment.reference}-${index}`}><span>—</span><span>{payment.type || '—'}</span><span>{payment.date || '—'}</span><span>{payment.reference || '—'}</span><span>{nzd(payment.amount)}</span><span>{nzd(payment.merchant_fee)}</span><span>{nzd(payment.amount + payment.merchant_fee)}</span></div>)}{!payments.length && <p>{financial ? 'No payment records were supplied for this RCM booking.' : 'No payment records. This draft does not accept or record payments.'}</p>}</div>
-    <div className="reservation-balance"><strong>BALANCE DUE</strong><strong>{financial ? nzd(actualBalance(financial)) : draft?.grandTotal != null ? `${nzd(draft.grandTotal)} estimate` : '—'}</strong></div>
+    <div className="reservation-balance"><strong>BALANCE DUE</strong><strong>{financial ? nzd(actualBalance(financial)) : total != null ? `${nzd(total)} estimate` : '—'}</strong></div>
+    {!financial && agentPaid > 0 && <p className="reservation-price-source">Paid by agent {props.formData.agency}: {nzd(agentPaid)} of {nzd(draft?.grandTotal)}. The balance shows what is left for the customer (zero when the agent collected everything).</p>}
     <ReservationCardPayments reservationId={props.reservationId} total={total} cards={cards} disabled={props.bookingStatus === 'cancelled'} />
     <ReservationSavedCards reservationId={props.reservationId} reservationNumber={props.reservationNumber} customerEmail={props.customerEmail} disabled={props.bookingStatus === 'cancelled'} onCards={setCards} />
   </section>;

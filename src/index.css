@@ -756,3 +756,7 @@
 .car-transition {
   @apply transition-all duration-300 ease-in-out;
 }
+
+.reservation-agent-collects { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; align-items: center; border: 1px solid hsl(var(--border)); padding: 0.4rem 0.6rem; margin: 0.4rem 0; font-size: 0.8rem; }
+.reservation-agent-collects legend { font-weight: 600; padding: 0 0.25rem; }
+.reservation-agent-collects label { display: inline-flex; gap: 0.3rem; align-items: center; }

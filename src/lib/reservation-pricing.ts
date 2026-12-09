@@ -132,8 +132,9 @@ function eligibleMileage(records: SetupConfigRecord[], context: DraftPriceContex
   }).sort((a, b) => Number(b.data.is_default === true) - Number(a.data.is_default === true) || a.name.localeCompare(b.name));
 }
 
+/** Every active extra fee is offered so staff can choose any of them; only in-scope mandatory fees apply automatically. */
 function eligibleFees(records: SetupConfigRecord[], context: DraftPriceContext) {
-  return active(records, 'extra_fee').filter(record => scopeMatches(record, context)).sort((a, b) => Number(b.data.mandatory === true) - Number(a.data.mandatory === true) || a.name.localeCompare(b.name));
+  return active(records, 'extra_fee').filter(record => record.data.mandatory !== true || scopeMatches(record, context)).sort((a, b) => Number(b.data.mandatory === true) - Number(a.data.mandatory === true) || a.name.localeCompare(b.name));
 }
 
 export function calculateDraftPrice(records: SetupConfigRecord[], context: DraftPriceContext, selection: PricingSelection): DraftPrice {
@@ -188,4 +189,19 @@ export function deskBalance(total: number | null, payments: DeskPayment[]) {
 export function refundableAmount(original: DeskPayment, payments: DeskPayment[]) {
   if (original.status !== 'succeeded' || original.kind === 'refund') return 0;
   return cents(Number(original.amount) - payments.filter(p => p.parent_id === original.id && p.kind === 'refund' && p.status !== 'failed').reduce((s, p) => s + Number(p.amount), 0));
+}
+
+export const isAfterHoursFee = (name: string) => /after[\s-]*hours?/i.test(name);
+/** Amount the agent has already collected from the customer. Security bonds are always collected by us at the desk. */
+export function agentCollectedAmount(price: Pick<DraftPrice, 'rental' | 'discountTotal' | 'insuranceTotal' | 'mileageTotal' | 'fees' | 'feeOptions'>, collects: readonly string[]) {
+  if (!collects.length) return 0;
+  const bond = new Set(price.feeOptions.filter(fee => fee.data.bond === true).map(fee => fee.id));
+  let total = 0;
+  if (collects.includes('rental') && price.rental) total += price.rental.total - price.discountTotal + price.mileageTotal;
+  if (collects.includes('insurance')) total += price.insuranceTotal;
+  for (const fee of price.fees) {
+    if (bond.has(fee.id)) continue;
+    if (isAfterHoursFee(fee.name) ? collects.includes('after_hours') : collects.includes('extras')) total += fee.total;
+  }
+  return cents(total);
 }
