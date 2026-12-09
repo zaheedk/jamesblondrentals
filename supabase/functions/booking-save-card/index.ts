@@ -80,7 +80,7 @@ async function confirmCardAttempt(admin: AdminClient, attemptId: string, pxPayRe
     return respond({ status: 'failed', error: result.reason })
   }
   if (!/^[0-9]{2,4}$/.test(result.last4 || '0000')) result.last4 = null
-  await admin.from('booking_payment_methods').update({ status: 'replaced' }).eq('reservation_id', attempt.reservation_id).eq('provider', attempt.provider).eq('status', 'active').neq('id', attempt.id)
+  if (!attempt.customer_id) await admin.from('booking_payment_methods').update({ status: 'replaced' }).eq('reservation_id', attempt.reservation_id).is('customer_id', null).eq('provider', attempt.provider).eq('status', 'active').neq('id', attempt.id)
   const { error: secretUpdateError } = await admin.from('booking_payment_method_secrets').update({ provider_consent_id: result.token, provider_reference: result.transactionId }).eq('payment_method_id', attempt.id)
   if (secretUpdateError) throw new Error('Could not retain the verified card token')
   const { error: activeError } = await admin.from('booking_payment_methods').update({ status: 'active', card_brand: result.brand, card_last4: result.last4, card_expiry_month: result.expiryMonth, card_expiry_year: result.expiryYear, failure_reason: null, verified_at: new Date().toISOString() }).eq('id', attempt.id).eq('status', 'pending')
@@ -129,10 +129,10 @@ Deno.serve(async (req) => {
     if (body.action === 'confirm') return await confirmCardAttempt(admin, body.attemptId, body.result)
 
     if (!allowedStaffCardReturnOrigin(body.returnOrigin)) return json({ error: 'Return address is not allowed' }, 400)
-    const { data: reservation, error: reservationError } = await admin.from('booking_reservations').select('id,reservation_no,status,customer_email,customer_phone,customer_mobile').eq('id', body.reservationId).single()
+    const { data: reservation, error: reservationError } = await admin.from('booking_reservations').select('id,reservation_no,status,customer_id,customer_email,customer_phone,customer_mobile').eq('id', body.reservationId).single()
     if (reservationError || !reservation) return json({ error: 'Reservation not found' }, 404)
     if (reservation.status === 'cancelled') return json({ error: 'A card cannot be added to a cancelled booking' }, 400)
-    const { data: attempt, error: attemptError } = await admin.from('booking_payment_methods').insert({ reservation_id: reservation.id, provider: body.provider, status: 'pending', consent_confirmed_at: new Date().toISOString(), created_by: userId }).select('id').single()
+    const { data: attempt, error: attemptError } = await admin.from('booking_payment_methods').insert({ reservation_id: reservation.id, customer_id: reservation.customer_id ?? null, provider: body.provider, status: 'pending', consent_confirmed_at: new Date().toISOString(), created_by: userId }).select('id').single()
     if (attemptError || !attempt) return json({ error: 'Could not create the card-saving request' }, 500)
     pendingAttempt = attempt.id
     const returnUrl = new URL(`${body.returnOrigin}/admin/card-save-return`)

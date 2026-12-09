@@ -20,7 +20,10 @@ export default function ReservationSavedCards({ reservationId, reservationNumber
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const cards = useQuery({ queryKey: ['booking-saved-cards', reservationId], enabled: !!reservationId, queryFn: async () => {
-    const result = await supabase.from('booking_payment_methods').select('id,provider,status,card_brand,card_last4,card_expiry_month,card_expiry_year,failure_reason,created_at,verified_at').eq('reservation_id', reservationId!).order('created_at', { ascending: false });
+    const owner = await supabase.from('booking_reservations').select('customer_id').eq('id', reservationId!).maybeSingle();
+    const customerId = owner.data?.customer_id;
+    const scope = customerId ? `reservation_id.eq.${reservationId},and(customer_id.eq.${customerId},status.eq.active)` : `reservation_id.eq.${reservationId}`;
+    const result = await supabase.from('booking_payment_methods').select('id,provider,status,card_brand,card_last4,card_expiry_month,card_expiry_year,failure_reason,created_at,verified_at').or(scope).order('created_at', { ascending: false });
     if (result.error) throw result.error;
     return result.data as SavedCard[];
   } });
@@ -65,7 +68,7 @@ export default function ReservationSavedCards({ reservationId, reservationNumber
         <DialogHeader><DialogTitle>{provider ? `${providerName(provider)} Add Card` : 'Add Card'}</DialogTitle><DialogDescription>Credit Card Payment · save for later charges</DialogDescription></DialogHeader>
         <div className="grid grid-cols-[130px_1fr] gap-x-3 gap-y-2 border bg-muted/30 p-4 text-sm"><span className="text-muted-foreground">Booking</span><strong>{reservationNumber || 'Saved booking'}</strong><span className="text-muted-foreground">Customer email</span><strong className="break-all">{customerEmail || 'Not supplied'}</strong><span className="text-muted-foreground">Amount now</span><strong>NZD $0.00</strong></div>
         <p className="flex gap-2 text-sm text-muted-foreground"><LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />The secure {provider ? providerName(provider) : 'provider'} window collects the card number, expiry and security code directly. James Blond never sees or stores those details.</p>
-        <label className="flex cursor-pointer items-start gap-3 border p-3 text-sm"><Checkbox checked={consent} onCheckedChange={value => setConsent(value === true)} /><span>The customer has agreed to save this card on their booking for later staff-authorised charges. Staff may enter it with the customer by phone or at the counter.</span></label>
+        <label className="flex cursor-pointer items-start gap-3 border p-3 text-sm"><Checkbox checked={consent} onCheckedChange={value => setConsent(value === true)} /><span>The customer has agreed to save this card on their customer record for later staff-authorised charges. Staff may enter it with the customer by phone or at the counter.</span></label>
         {attemptId && <p className="border bg-muted/30 p-3 text-sm">The secure form was opened. Complete it there, then come back and check the result. A card is saved only after provider verification.</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter className="gap-2 sm:space-x-0"><Button type="button" variant="ghost" disabled={busy} onClick={() => setProvider(null)}>Cancel</Button>{attemptId ? <Button type="button" disabled={busy} onClick={check}>{busy ? <Loader2 className="animate-spin" /> : <RefreshCw />}Check card status</Button> : <Button type="button" disabled={busy || !consent} onClick={start}>{busy ? <Loader2 className="animate-spin" /> : <ExternalLink />}Open secure card form</Button>}</DialogFooter>

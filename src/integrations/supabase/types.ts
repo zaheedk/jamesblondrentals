@@ -730,6 +730,7 @@ export type Database = {
           consent_confirmed_at: string
           created_at: string
           created_by: string
+          customer_id: string | null
           failure_reason: string | null
           id: string
           provider: string
@@ -747,6 +748,7 @@ export type Database = {
           consent_confirmed_at: string
           created_at?: string
           created_by: string
+          customer_id?: string | null
           failure_reason?: string | null
           id?: string
           provider: string
@@ -763,6 +765,7 @@ export type Database = {
           consent_confirmed_at?: string
           created_at?: string
           created_by?: string
+          customer_id?: string | null
           failure_reason?: string | null
           id?: string
           provider?: string
@@ -772,6 +775,13 @@ export type Database = {
           verified_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "booking_payment_methods_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "booking_payment_methods_reservation_id_fkey"
             columns: ["reservation_id"]
