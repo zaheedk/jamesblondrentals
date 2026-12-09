@@ -7,11 +7,11 @@ export const BRANCHES = [
   { code: "WLGAP", name: "Wellington Airport", rateLocation: "Wellington CBD" },
   { code: "HML", name: "Hamilton", rateLocation: "Hamilton" },
 ];
-import { afterHours, extraOptions } from "./extras.ts";
+import { afterHours, checkOpen, extraOptions, type HoursConfig } from "./extras.ts";
 export interface Vehicle { id: string; registration: string; category: string; model: string; vehicle_type: string; branch: string; status: string; reason: string | null }
 export interface Occupancy { vehicle_id: string; starts_at: string; ends_at: string; pickup_branch: string; dropoff_branch: string; active: boolean }
 export interface Rate { category: string; location: string; season: string; start: string; end: string; bands: number[] }
-export interface Source { rates: Rate[]; insurance: Record<string,string>[]; extras: Record<string,string>[]; mileage: Record<string,string>[] }
+export interface Source { rates: Rate[]; insurance: Record<string,string>[]; extras: Record<string,string>[]; mileage: Record<string,string>[]; hours?: HoursConfig }
 export interface Search { branch: string; pickup: string; dropoff: string; age: number; group?: string; promo_code?: string }
 export const money = (v: string) => Number(String(v).replace(/[^\d.-]/g,""));
 export const round = (v: number) => Math.round(v * 100) / 100;
@@ -35,7 +35,6 @@ export function validateSearch(s: Search, now = Date.now()) {
     const day = d.slice(0,10);
     if (closed[day] && !(closedOpen[day] || []).includes(s.branch)) throw new Error(`Pickups and returns are not available on ${closed[day]}. Please choose another date.`);
   }
-  if ([s.pickup,s.dropoff].some(d => d.slice(11) < "09:00" || d.slice(11) > "16:00")) throw new Error("Online bookings accept 9am–4pm collection and return; please contact us for other times.");
   return { start: a, end: b, days: Math.ceil((b-a)/86400000) };
 }
 export function available(v: Vehicle, s: Search, rows: Occupancy[], now = Date.now()) {
@@ -58,6 +57,7 @@ function ageMatches(range: string, age: number) {
 }
 export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
   const {days}=validateSearch(s,now);
+  checkOpen(source.hours,s.branch,s.pickup,s.dropoff);
   const branch=BRANCHES.find(b=>b.code===s.branch);
   if (!branch) throw new Error("Unknown branch.");
   const passenger = ["Car","People Mover"].includes(v.vehicle_type);
@@ -97,7 +97,7 @@ export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
   const mileageRow=source.mileage.find(r=>r.Category===v.category) || source.mileage.find(r=>r.Category==="-");
   if(!mileageRow) throw new Error("Kilometre charges need staff verification.");
   const mileage={allowance:mileageRow["Kms/ Mile Allowance"],per_km:money(mileageRow["Additional charge per Kms / Miles"])};
-  return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:selected[0],rental,bond,mileage,class2:/19m³-20m³/.test(v.category),extras:extraOptions(source.extras,v,days),after_hours:afterHours(s.branch,s.pickup,s.dropoff),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Rental and selected insurance include GST. Pickup bond and usage charges are separate. Licence and rental eligibility are checked at pickup."};
+  return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:selected[0],rental,bond,mileage,class2:/19m³-20m³/.test(v.category),extras:extraOptions(source.extras,v,days),after_hours:afterHours(source.hours,s.branch,s.pickup,s.dropoff),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Rental and selected insurance include GST. Pickup bond and usage charges are separate. Licence and rental eligibility are checked at pickup."};
 }
 // Public display only: reservation allocation continues to use available() and quote().
 export function displaySearchResults(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Source, now=Date.now()) {

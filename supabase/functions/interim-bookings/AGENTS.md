@@ -9,4 +9,4 @@
 - Booking sheet access (interim-bookings sheetStaff): admin email plus SHEET_STAFF_EMAILS with moderator role may load the desk and save/cancel RCM holds; payments, pausing and vehicle blocks stay admin-only to limit staff permissions.
 
 - All-category public search is opt-in and display-only; next dates verify the original hire duration, rates and branch rules, while strict reservation and voice allocation remain unchanged.
-- Public extras come from extras.ts: an explicit per-vehicle-type offer list plus per-category km bundles, priced from the reviewed export; after-hours fees ($30 per pickup and per drop-off outside owner-supplied office hours) are server-computed and included in estimated_total and payment totals, because the browser must not choose or price fees.
+- Public extras come from extras.ts (explicit per-vehicle-type offers plus per-category km bundles); opening hours, after-hours windows, the after-hours switch and fee are read per request from staff-editable booking_location_settings (fee per after-hours pickup and per return; closed times rejected; no hours configured = no restriction), never hard-coded.

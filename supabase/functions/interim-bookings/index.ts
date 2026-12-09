@@ -3,7 +3,7 @@ import rawSource from "./source-data.json" with { type: "json" };
 import { BRANCHES, available, displaySearchResults, quote, timestamp, validateSearch, type Search, type Vehicle, type Occupancy } from "./engine.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.0/cors';
 import { notifyStaff, type StaffReservation } from "./staff-email.ts";
-import { selectExtras } from "./extras.ts";
+import { checkOpen, selectExtras, type HoursConfig } from "./extras.ts";
 import { paymentAction } from "./payments.ts";
 import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
@@ -12,7 +12,7 @@ const SHEET_STAFF_EMAILS=["frontdesk@jamesblond.co.nz"];
 
 const cors={...corsHeaders,"Access-Control-Allow-Methods":"POST, OPTIONS"};
 const cleanRows=(rows:Record<string,unknown>[])=>rows.map(row=>Object.fromEntries(Object.entries(row).map(([key,value])=>[key,value==null?"":String(value)])));
-const source={...rawSource,insurance:cleanRows(rawSource.insurance),extras:cleanRows(rawSource.extras),mileage:cleanRows(rawSource.mileage)};
+const baseSource={...rawSource,insurance:cleanRows(rawSource.insurance),extras:cleanRows(rawSource.extras),mileage:cleanRows(rawSource.mileage)};
 const respond=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const fail=(e: {message:string}|null)=>{if(e)throw new Error(e.message);};
 Deno.serve(async req=>{
@@ -39,13 +39,18 @@ Deno.serve(async req=>{
         vehicle:async id=>{const result=await db.from("interim_vehicles").select("registration,model").eq("id",id).single();fail(result.error);if(!result.data)throw new Error("Allocated vehicle not found.");return result.data;},
       },Deno.env.get("RESEND_API_KEY"));
     }
+    async function loadHours(){
+      const loc=await db.from("booking_location_settings").select("weekly_hours,after_hours_pickup,after_hours_fee,branches!booking_location_settings_location_id_fkey(code)");fail(loc.error);
+      const hours:HoursConfig={};for(const row of (loc.data||[]) as any[]){const code=row.branches?.code;if(code)hours[code]={hours:Array.isArray(row.weekly_hours)?row.weekly_hours.map((h:any)=>({day:h.day,closed:h.closed,open:h.open,close:h.close,am_from:h.am_from,am_until:h.am_until,pm_from:h.pm_from,pm_until:h.pm_until})):[],after_hours:row.after_hours_pickup===true&&Number(row.after_hours_fee)>0,fee:Number(row.after_hours_fee)||0};}
+      return hours;
+    }
     async function seed(){
       const existing=await db.from("interim_settings").select("id").eq("id","main").maybeSingle();fail(existing.error);
       if(existing.data)return;
       // Only this deployed, reviewed source can initialize data; callers cannot provide a fleet or pricing payload.
-      fail((await db.from("interim_vehicles").upsert(source.vehicles,{onConflict:"id",ignoreDuplicates:true})).error);
-      for(let i=0;i<source.occupancies.length;i+=100)fail((await db.from("interim_occupancies").upsert(source.occupancies.slice(i,i+100),{onConflict:"source_key",ignoreDuplicates:true})).error);
-      fail((await db.from("interim_settings").upsert({id:"main",enabled:true,rates_include_gst:true,source_reviewed_at:source.reviewed_at},{onConflict:"id",ignoreDuplicates:true})).error);
+      fail((await db.from("interim_vehicles").upsert(baseSource.vehicles,{onConflict:"id",ignoreDuplicates:true})).error);
+      for(let i=0;i<baseSource.occupancies.length;i+=100)fail((await db.from("interim_occupancies").upsert(baseSource.occupancies.slice(i,i+100),{onConflict:"source_key",ignoreDuplicates:true})).error);
+      fail((await db.from("interim_settings").upsert({id:"main",enabled:true,rates_include_gst:true,source_reviewed_at:baseSource.reviewed_at},{onConflict:"id",ignoreDuplicates:true})).error);
     }
     async function admin(){
       const token=req.headers.get("authorization")?.replace(/^Bearer\s+/i,"");
@@ -68,7 +73,7 @@ Deno.serve(async req=>{
     if(body.action==="initialize"){
       await sheetStaff();
       await seed();
-      return respond({ready:true,vehicles:source.vehicles.length,imported_periods:source.occupancies.length});
+      return respond({ready:true,vehicles:baseSource.vehicles.length,imported_periods:baseSource.occupancies.length});
     }
     if(body.action==="admin"){
       await sheetStaff();
@@ -120,9 +125,12 @@ Deno.serve(async req=>{
     }
     if(["config","search","reserve"].includes(body.action))await seed();
     const settings=await db.from("interim_settings").select("*").eq("id","main").maybeSingle();fail(settings.error);
-    if(body.action==="config")return respond({branches:BRANCHES,enabled:settings.data?.enabled===true,reviewed_at:settings.data?.source_reviewed_at,temporary:true});
+    if(body.action==="config")return respond({hours:await loadHours(),branches:BRANCHES,enabled:settings.data?.enabled===true,reviewed_at:settings.data?.source_reviewed_at,temporary:true});
     if(!settings.data?.enabled) return respond({error:"Please call 0800 525 663 to make your booking."},503);
     const s=body.search as Search;validateSearch(s);
+    const hours=await loadHours();
+    const source={...baseSource,hours};
+    checkOpen(hours,s.branch,s.pickup,s.dropoff);
     if(body.action==="reserve" && /^[0-9a-f-]{36}$/i.test(String(body.request_id))){
       const previous=await db.from("interim_reservations").select("reference,status,quote,payment_status,customer_email,branch,starts_at,ends_at").eq("request_id",body.request_id).maybeSingle();fail(previous.error);
       if(previous.data){if(previous.data.customer_email!==String(body.email||"").trim().toLowerCase()||previous.data.branch!==s.branch||Date.parse(previous.data.starts_at)!==timestamp(s.pickup)||Date.parse(previous.data.ends_at)!==timestamp(s.dropoff))throw new Error("Request identifier does not match.");const notification_status=await emailStaff(body.request_id);return respond({reference:previous.data.reference,status:previous.data.status,quote:previous.data.quote,payment_status:previous.data.payment_status,notification_status});}

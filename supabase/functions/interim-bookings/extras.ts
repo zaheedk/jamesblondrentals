@@ -36,29 +36,31 @@ export function extraOptions(rows: Row[], v: { category: string; vehicle_type: s
   }).filter((x): x is ExtraOption => !!x);
 }
 
-// Owner-supplied office hours (RCM Location Hours, Dec 2026). null = closed that weekday. Sunday = 0.
-const H = (open: string, close: string) => ({ open, close });
-const week = (h: { open: string; close: string } | null, days = [0, 1, 2, 3, 4, 5, 6]) => Array.from({ length: 7 }, (_, d) => days.includes(d) ? h : null);
-export const OFFICE_HOURS: Record<string, ({ open: string; close: string } | null)[] | "24h"> = {
-  AKL: week(H("08:00", "17:00")),
-  AAP: week(H("08:00", "17:00")),
-  CAP: week(H("08:00", "16:55")),
-  HML: week(H("08:00", "17:00")),
-  WLG: week(H("08:00", "17:00"), [1, 2, 3, 4, 5, 6]),
-  WLGAP: "24h",
-};
-export const AFTER_HOURS_FEE = 30; // per after-hours pickup and per after-hours drop-off (owner-confirmed)
-
-function outside(branch: string, local: string) {
-  const hours = OFFICE_HOURS[branch];
-  if (!hours || hours === "24h") return false; // unknown branches are never charged automatically
-  const day = new Date(`${local.slice(0, 10)}T12:00:00Z`).getUTCDay();
-  const h = hours[day], t = local.slice(11, 16);
-  return !h || t < h.open || t > h.close;
+// Location hours and after-hours fees come from staff-editable booking_location_settings.
+export interface HourRow { day: number; closed: boolean; open: string; close: string; am_from?: string; am_until?: string; pm_from?: string; pm_until?: string }
+export interface LocationHours { hours: HourRow[]; after_hours: boolean; fee: number }
+export type HoursConfig = Record<string, LocationHours>;
+const within = (t: string, a?: string, b?: string) => !!a && !!b && a < b && t >= a && t <= b;
+// "office" = inside office hours, "after" = inside an after-hours window the location allows, "closed" otherwise.
+export function timeStatus(cfg: LocationHours | undefined, local: string): "office" | "after" | "closed" {
+  if (!cfg || !cfg.hours.length) return "office"; // no hours configured: no restriction, no fee
+  const day = new Date(`${local.slice(0, 10)}T12:00:00Z`).getUTCDay(), t = local.slice(11, 16);
+  const h = cfg.hours.find(x => x.day === day);
+  if (!h) return "closed";
+  if (!h.closed && within(t, h.open, h.close)) return "office";
+  if (cfg.after_hours && (within(t, h.am_from, h.am_until) || within(t, h.pm_from, h.pm_until))) return "after";
+  return "closed";
 }
-export function afterHours(branch: string, pickup: string, dropoff: string, dropoffBranch = branch): AfterHours {
-  const p = outside(branch, pickup), d = outside(dropoffBranch, dropoff);
-  return { pickup: p, dropoff: d, fee: AFTER_HOURS_FEE, total: AFTER_HOURS_FEE * (Number(p) + Number(d)) };
+export function checkOpen(config: HoursConfig | undefined, branch: string, pickup: string, dropoff: string, dropoffBranch = branch) {
+  if (!config) return;
+  if (timeStatus(config[branch], pickup) === "closed") throw new Error("The branch is closed at the chosen pickup time. Please choose a time within its opening hours.");
+  if (timeStatus(config[dropoffBranch], dropoff) === "closed") throw new Error("The branch is closed at the chosen return time. Please choose a time within its opening hours.");
+}
+export function afterHours(config: HoursConfig | undefined, branch: string, pickup: string, dropoff: string, dropoffBranch = branch): AfterHours {
+  const pc = config?.[branch], dc = config?.[dropoffBranch];
+  const p = timeStatus(pc, pickup) === "after", d = timeStatus(dc, dropoff) === "after";
+  const fee = Number(pc?.fee || dc?.fee || 0);
+  return { pickup: p, dropoff: d, fee, total: round((p ? Number(pc?.fee || 0) : 0) + (d ? Number(dc?.fee || 0) : 0)) };
 }
 export function selectExtras(options: ExtraOption[], picked: unknown) {
   if (picked == null) return { selected: [], total: 0 };
