@@ -42,7 +42,7 @@ export default function CheckoutChoices(props: CheckoutChoicesProps) {
     <form onSubmit={props.onSubmit} className="space-y-5">
       {/* Payment method toggle */}
       {directAirwallex ? <ToggleGroup type="single" value={props.airwallexMethod} onValueChange={value=>{if((value==="card"||value==="klarna")&&props.availableMethods?.includes(value))props.onAirwallexMethodChange?.(value);}} aria-label="Payment method" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-        <ToggleGroupItem value="card" disabled={!props.availableMethods?.includes("card")} aria-label="Card (Airwallex)" title="Visa or Mastercard credit/debit card" className="h-12 gap-2 rounded-md text-sm data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-sm"><CreditCard className="h-4 w-4 shrink-0"/>Card</ToggleGroupItem>
+        <ToggleGroupItem value="card" disabled={!props.availableMethods?.includes("card")} aria-label="Card (Windcave)" title="Visa or Mastercard credit/debit card" className="h-12 gap-2 rounded-md text-sm data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-sm"><CreditCard className="h-4 w-4 shrink-0"/>Card</ToggleGroupItem>
         <ToggleGroupItem value="klarna" disabled={!props.availableMethods?.includes("klarna")} className="h-12 gap-2 rounded-md text-sm data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-sm"><Wallet className="h-4 w-4 shrink-0"/>4 instalments</ToggleGroupItem>
       </ToggleGroup> : <ToggleGroup
         type="single"

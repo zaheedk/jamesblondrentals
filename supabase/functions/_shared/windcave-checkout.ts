@@ -24,7 +24,7 @@ async function notifyPaid(db: Db, op: Record<string, any>) {
 export async function settleWindcaveCheckout(db: Db, operationId: string, result: string) {
   const { data: op, error } = await db.from('booking_payment_operations').select('*').eq('id', operationId).single()
   if (error || !op || op.kind !== 'checkout') throw new Error('Payment not found')
-  if (['succeeded', 'failed'].includes(op.status)) return op
+  if (op.status === 'succeeded') return op
   const xml = await pxPayRequest(windcavePxPayProcessResponse({ ...pxPayCredentials(), result }))
   const outcome = windcavePxPayPurchaseOutcome(xml, { txnId: op.txn_id, merchantReference: op.merchant_reference, amount: Number(op.amount) })
   if (outcome.status === 'review') {

@@ -8,12 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
-type Provider = 'windcave' | 'airwallex';
+type Provider = 'windcave';
 type SavedCard = { id: string; provider: string; status: string; card_brand: string | null; card_last4: string | null; card_expiry_month: number | null; card_expiry_year: number | null; failure_reason: string | null; created_at: string; verified_at: string | null };
-const providerName = (provider: Provider) => provider === 'windcave' ? 'Windcave' : 'Airwallex';
+const providerName = (_provider: Provider) => 'Windcave';
 const errorText = async (error: unknown) => error instanceof FunctionsHttpError ? (await error.context.json().catch(() => ({ error: 'Card setup failed' }))).error : error instanceof Error ? error.message : 'Card setup failed';
 
-export default function ReservationSavedCards({ reservationId, reservationNumber, customerEmail, disabled }: { reservationId?: string; reservationNumber?: string; customerEmail?: string; disabled: boolean }) {
+export default function ReservationSavedCards({ reservationId, reservationNumber, customerEmail, disabled, onCards }: { reservationId?: string; reservationNumber?: string; customerEmail?: string; disabled: boolean; onCards?: (cards: { id: string; label: string }[]) => void }) {
   const [provider, setProvider] = useState<Provider | null>(null);
   const [consent, setConsent] = useState(false);
   const [attemptId, setAttemptId] = useState('');
@@ -26,6 +26,9 @@ export default function ReservationSavedCards({ reservationId, reservationNumber
   } });
   useEffect(() => { setConsent(false); setAttemptId(''); setError(''); }, [provider]);
   const active = (cards.data || []).filter(card => card.status === 'active');
+  const chargeable = active.filter(card => card.provider === 'windcave').map(card => ({ id: card.id, label: `${card.card_brand || 'Card'} ${card.card_last4 ? `•••• ${card.card_last4}` : ''}${card.card_expiry_month ? ` · ${String(card.card_expiry_month).padStart(2, '0')}/${card.card_expiry_year}` : ''}` }));
+  const chargeKey = chargeable.map(card => card.id).join(',');
+  useEffect(() => { onCards?.(chargeable); }, [chargeKey]);
 
   const start = async () => {
     if (!provider || !reservationId || !consent) return;
@@ -51,7 +54,7 @@ export default function ReservationSavedCards({ reservationId, reservationNumber
 
   return <>
     <section className="mt-3 border-t pt-3" aria-label="Saved cards">
-      <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="flex items-center gap-2"><CreditCard className="h-4 w-4" />Saved cards for later charges</h3><p className="mt-1 text-xs text-muted-foreground">Save only. No payment is taken when the card is added.</p></div><div className="flex gap-2"><Button type="button" size="sm" variant="outline" disabled={disabled || !reservationId} onClick={() => setProvider('windcave')}>Windcave</Button><Button type="button" size="sm" variant="outline" disabled={disabled || !reservationId} onClick={() => setProvider('airwallex')}>Airwallex</Button></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="flex items-center gap-2"><CreditCard className="h-4 w-4" />Saved cards for later charges</h3><p className="mt-1 text-xs text-muted-foreground">No payment is taken when the card is added. Use Charge card above to take a payment.</p></div><div className="flex gap-2"><Button type="button" size="sm" variant="outline" disabled={disabled || !reservationId} onClick={() => setProvider('windcave')}>Add Windcave card</Button></div></div>
       {!reservationId && <p className="mt-2 text-xs text-muted-foreground">Save the booking before adding a card.</p>}
       {active.length > 0 && <div className="mt-2 grid gap-1">{active.map(card => <p key={card.id} className="flex items-center gap-2 text-sm"><CheckCircle2 className="h-4 w-4 text-primary" /><span className="capitalize">{card.provider}</span><strong>{card.card_brand || 'Card'} {card.card_last4 ? `•••• ${card.card_last4}` : ''}</strong>{card.card_expiry_month && <span>expires {String(card.card_expiry_month).padStart(2, '0')}/{card.card_expiry_year}</span>}</p>)}</div>}
       {cards.error && <p role="alert" className="mt-2 text-xs text-destructive">Saved cards could not be loaded.</p>}

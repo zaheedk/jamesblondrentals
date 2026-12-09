@@ -21,7 +21,7 @@ import { DEFAULT_CHECKOUT_PROVIDER, checkoutProviderEnabled } from '@/lib/checko
 
 const DEPOSIT_AMOUNT = 50;
 
-// Klarna (Airwallex) is available to all customers at checkout.
+// Card payments use Windcave; Klarna (Airwallex) is available to all customers at checkout.
 const canUseAirwallex = true;
 
 const PaymentOptions = () => {
@@ -542,7 +542,7 @@ const PaymentOptions = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!checkoutProviderEnabled(paymentProvider)) {
-      toast.error("Please select Airwallex to continue.");
+      toast.error("Please choose a payment method to continue.");
       return;
     }
     

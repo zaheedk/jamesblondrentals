@@ -389,6 +389,7 @@
 - [ ] Complete a real staff/provider save-card test — needs an authorised test card and staff session; credential check also needs staff sign-in because this external backend cannot mint one for testing; no live card entry or charge during development
 
 ## Windcave checkout and staff charges/refunds — 9 December 2026
-- [ ] Replace non-Klarna website payments with Windcave and remove Airwallex from staff card saving.
-- [ ] Add staff-only saved-card charges with balance default, editable amount, verified refunds and durable payment history.
-- [ ] Verify focused tests, unauthorised rejection and staff UI; live financial tests require authorised staff and card.
+- [x] Replace non-Klarna website payments with Windcave and remove Airwallex from staff card saving.
+- [x] Add staff-only saved-card charges with balance default, editable amount, verified refunds and durable payment history.
+- [x] 55 focused tests, unauthorised/forged-notice rejection and build OK
+- [ ] Live Windcave charge, refund and website card payment — needs a staff login and a real card

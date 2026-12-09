@@ -177,3 +177,15 @@ export function addedExtraFees(records: SetupConfigRecord[], context: DraftPrice
   const lines = options.filter(fee => selected.has(fee.id)).map(fee => feeLine(fee, selected.get(fee.id) || 1, days, rentalTotal));
   return { options, lines, total: cents(lines.reduce((sum, line) => sum + line.total, 0)) };
 }
+
+export type DeskPayment = { id: string; kind: 'charge' | 'refund' | 'checkout'; parent_id: string | null; amount: number; status: string; provider_reference: string | null; reason: string; failure_reason: string | null; created_at: string };
+/** Balance owing after verified desk Windcave charges and refunds; pending or failed attempts never count. */
+export function deskBalance(total: number | null, payments: DeskPayment[]) {
+  if (total == null || !Number.isFinite(total)) return null;
+  const net = payments.filter(p => p.status === 'succeeded').reduce((sum, p) => sum + (p.kind === 'refund' ? -1 : 1) * Number(p.amount), 0);
+  return cents(total - net);
+}
+export function refundableAmount(original: DeskPayment, payments: DeskPayment[]) {
+  if (original.status !== 'succeeded' || original.kind === 'refund') return 0;
+  return cents(Number(original.amount) - payments.filter(p => p.parent_id === original.id && p.kind === 'refund' && p.status !== 'failed').reduce((s, p) => s + Number(p.amount), 0));
+}

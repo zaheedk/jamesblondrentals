@@ -6,6 +6,7 @@
 - Elevated customer operations share server-side identity/ownership checks; generic email relays require office/service authority and public enquiries use bounded fields and fixed destinations, preventing impersonation.
 - Browser booking writes cannot set payment or signature state; server payment verification binds saved intent/order/amount/currency and leaves settled records unchanged, preventing forged confirmations.
 - Personal query caches clear on identity changes; new offline inspection photos stay scoped to their uploader and unowned legacy items are preserved without assuming ownership, preventing cross-account previews.
+- Website card payments use Windcave PxPay (interim settles via booking_apply_windcave_operation after Windcave decrypts the result; legacy flow uses RCM's Windcave); Airwallex is kept only for Klarna.
 - Airwallex method availability treats transaction_currencies "*" as all currencies while retaining active-method checks; otherwise enabled cards disappear from NZD checkout.
 - Account activation senders must verify a persisted actual booking and same-email auth activation server-side; quote collection never triggers invitations, and auth lookup is paginated because existing accounts can be beyond the first page.
 - PaymentOptions delegates presentation and consent to CheckoutChoices while retaining existing payment handlers; pickup bonds stay outside its rental fee list and unpaid checkout must never display a fabricated payment.
