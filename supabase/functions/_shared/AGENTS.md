@@ -14,3 +14,4 @@
 - Staff navigation uses the shared grouped menu catalogue and explicit child rights plus action permissions; missing managed-staff rights deny visibility, and filtering never replaces server-side location or financial checks.
 - Staff username authentication resolves private saved accounts server-side, rate-limits attempts and returns only verified matching password-session tokens; it never creates accounts or publicly exposes username/email mappings.
 - Public enquiries require ALTCHA proofs signed server-side and bound to the full enquiry and request ID with ten-minute expiry; fixed-recipient email idempotency prevents replayed proofs from sending duplicate messages.
+- Vehicle-register reads for booking work use active managed-staff reservation and view/create rights, not legacy administrator roles; customer booking and financial reads retain their separate location scope.

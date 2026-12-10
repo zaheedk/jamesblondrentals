@@ -26,6 +26,11 @@
 
 # Roadmap
 
+## Abizer reservation-sheet and daily-activity visibility — 11 December 2026
+- [x] Correct the vehicle-register read policy to use active managed-staff booking rights; retain administrator-only fleet changes and location-scoped booking/financial access.
+- [x] Database checks under Abizer's authenticated identity read all 193 vehicles and 372 bookings, including 21 pickups and 13 returns on 11 December.
+- [x] Forty staff/routing/activity tests pass; simulated Abizer sheet and dashboard show bookings, and pickup/drop-off navigation shows vehicle registrations with no runtime errors; preview build OK. Live database identity checks pass; an actual Abizer browser session cannot be minted on user-managed Supabase.
+
 ## CAPTCHA on website contact forms — 11 December 2026
 - [x] Protect main and eight branch contact forms, WINZ requests and vehicle-owner enquiries with submission-bound, expiring CAPTCHA verified before email sending.
 - [x] Connect the main Contact page's simulated send to the existing fixed-recipient email service and remove personal-data logging.
