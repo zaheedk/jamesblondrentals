@@ -409,7 +409,7 @@ const App = () => {
                 
                 {/* Auth routes */}
                 <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
+                <Route path="/register" element={isBookingHost(window.location.hostname) ? <Navigate to="/login" replace /> : <Register />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/member-dashboard" element={

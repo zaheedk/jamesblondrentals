@@ -1,0 +1,1 @@
+CREATE POLICY "Service manages staff login limits" ON public.booking_staff_login_limits FOR ALL TO service_role USING (true) WITH CHECK (true);

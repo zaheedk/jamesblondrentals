@@ -26,10 +26,16 @@
 
 # Roadmap
 
+## Staff username login — 11 December 2026
+- [x] Add server-only username/password login with private identity resolution and attempt limits; staff signup and provider buttons remain unavailable on the staff hostname.
+- [x] Thirty-six tests pass, including unknown/disabled/deleted/duplicate staff and mismatched sessions; simulated username success/failure, dashboard navigation, registration blocking and mobile layout pass; customer login unchanged and preview build OK.
+- [x] Deployed booking-staff-login; live unknown-username attempts return 401 and the eleventh attempt returns 429 without creating an account or returning tokens. Fourteen older security warnings unchanged.
+- [ ] Real staff password login — blocked: user-managed Supabase cannot mint an authorised staff test session; simulated success is not live credential verification.
+
 ## Staff booking address — 11 December 2026
 - [x] Route the booking hostname root and successful login to Booking Management; retain customer-site destinations and staff permissions.
 - [x] Thirty-one routing/recovery/staff tests pass; simulated password login, root entry and existing-session dashboard opening pass with no runtime errors; preview build OK.
-- [ ] Real staff login and email-link/OAuth return verification — blocked: user-managed Supabase cannot mint a staff session; new-origin email/OAuth returns require the Supabase redirect allowlist.
+- [ ] Real staff login — blocked: user-managed Supabase cannot mint a staff session; staff email-link and OAuth login have been superseded by username/password only.
 
 ## Existing staff save error — 11 December 2026
 - [x] Reproduce timestamp rejection on an existing staff record; send only editable details for Save, disable, remove and restore actions without loosening server validation.

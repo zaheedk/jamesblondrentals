@@ -12,3 +12,4 @@
 - Optional staff passwords go only to Supabase Auth after the identity-matched, revision-checked staff save; never store or return credentials, and report password failure separately to preserve the saved revision.
 - Staff booking and financial access uses booking_staff_booking/location/permission guards in RLS, atomic saves and provider actions; the cross-location exception permits new creation only, never reading or editing another location's existing records.
 - Staff navigation uses the shared grouped menu catalogue and explicit child rights plus action permissions; missing managed-staff rights deny visibility, and filtering never replaces server-side location or financial checks.
+- Staff username authentication resolves private saved accounts server-side, rate-limits attempts and returns only verified matching password-session tokens; it never creates accounts or publicly exposes username/email mappings.

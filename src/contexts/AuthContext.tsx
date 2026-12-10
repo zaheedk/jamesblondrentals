@@ -93,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signInWithProvider = async (provider: 'google' | 'facebook' | 'azure') => {
+    if (isBookingHost(window.location.hostname)) return { error: new Error('Staff must sign in with username and password') };
     try {
       const redirectUrl = getRedirectUrl();
       console.log(`Using redirect URL for ${provider} login:`, redirectUrl);
@@ -162,6 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signUp = async (email: string, password: string) => {
+    if (isBookingHost(window.location.hostname)) return { error: new Error('Staff accounts must be created by a company administrator') };
     
     try {
       // Test connectivity before attempting signup
