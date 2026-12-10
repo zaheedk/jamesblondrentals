@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import type { Json } from '@/integrations/supabase/types';
+import { maintenanceDetails } from '../../../supabase/functions/_shared/booking-maintenance-policy';
 import { localTime, deskDate, draftConflict, draftAllocationPayload, categoryMatches, isReadOnlyReservation, notifyDeskChanged, type DeskReservation, type DeskVehicle, type DeskCategory, type DeskLocation } from '@/lib/reservation-desk';
 
 // RCM-style sheet colours, kept as one palette so every bar reads the same as RCM.
@@ -65,9 +65,9 @@ export default function ReservationSheet({ rows, vehicles, categories, locations
       try { payload = draftAllocationPayload(d.r, v.id, cat?.id || d.r.category_id); }
       catch { toast.error('This draft could not be moved. Open its form and check the details.'); return; }
       setSaving(true);
-      const res = await supabase.rpc('booking_reservation_save', { _id: d.r.id, _data: payload as Json });
+      const res = await supabase.functions.invoke('booking-maintenance', { body: { action: 'save', id: d.r.id, revision: d.r.revision, details: maintenanceDetails(payload) } });
       setSaving(false);
-      if (res.error) toast.error(res.error.message); else { toast.success(`${d.r.reservation_no} moved to ${v.rego}`); notifyDeskChanged(); }
+      if (res.error || res.data?.error) toast.error(res.data?.error || res.error?.message); else { toast.success(`${d.r.reservation_no} moved to ${v.rego}`); notifyDeskChanged(); }
       client.invalidateQueries({ queryKey: ['reservation-desk', userId] });
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up, { once: true });

@@ -108,6 +108,17 @@ const RentalAgreement = () => {
     }
   }, []);
 
+  const paperStarted = useRef(false);
+  useEffect(() => {
+    if (searchParams.get('paper') !== '1' || !bookingData || paperStarted.current) return;
+    paperStarted.current = true;
+    void generatePdf(true).then(blob => {
+      if (!blob) { paperStarted.current = false; toast.error('Unable to create the rental agreement PDF.'); return; }
+      const url = URL.createObjectURL(blob);
+      window.location.replace(url);
+    });
+  }, [bookingData, searchParams]);
+
   const fetchBookingInfo = async () => {
     if (!reservationRef.trim()) {
       toast.error("Please enter a reservation reference");
@@ -249,7 +260,7 @@ const RentalAgreement = () => {
     }
   };
 
-  const generatePdf = async (): Promise<Blob | null> => {
+  const generatePdf = async (paper = false): Promise<Blob | null> => {
     try {
       const agreementNumber = customerDocumentBookingNumber(bookingData?.bookinginfo?.[0]);
       if (!agreementNumber) throw new Error("The five-digit booking number is missing. Please ask staff to check this booking.");
@@ -677,7 +688,7 @@ const RentalAgreement = () => {
       drawLine(Y, ML, PW - MR, "#cccccc", 0.3);
       Y += 4;
 
-      if (alreadySigned && signedAt) {
+      if (!paper && alreadySigned && signedAt) {
         pdf.setFont("helvetica", "italic");
         pdf.setFontSize(7);
         pdf.setTextColor("#166534");
@@ -693,7 +704,7 @@ const RentalAgreement = () => {
       pdf.text(`Signature of Hirer - ${customer?.firstname || ""} ${customer?.lastname || ""}`, ML, Y);
       Y += 2;
 
-      const sigImgSrc = existingSignature || (hirerSigRef.current && !hirerSigRef.current.isEmpty() ? hirerSigRef.current.toDataURL("image/png") : null);
+      const sigImgSrc = paper ? null : existingSignature || (hirerSigRef.current && !hirerSigRef.current.isEmpty() ? hirerSigRef.current.toDataURL("image/png") : null);
       if (sigImgSrc) {
         try {
           pdf.addImage(sigImgSrc, "PNG", ML, Y, 55, 18);
@@ -704,7 +715,7 @@ const RentalAgreement = () => {
       pdf.line(ML, Y + 20, ML + 60, Y + 20);
 
       // Additional driver signature (right side)
-      const addSigSrc = existingAdditionalSig || (additionalDriverSigRef.current && !additionalDriverSigRef.current.isEmpty() ? additionalDriverSigRef.current.toDataURL("image/png") : null);
+      const addSigSrc = paper ? null : existingAdditionalSig || (additionalDriverSigRef.current && !additionalDriverSigRef.current.isEmpty() ? additionalDriverSigRef.current.toDataURL("image/png") : null);
       if (addSigSrc || allAdditionalDrivers.length > 0) {
         pdf.setFont("helvetica", "bold");
         pdf.setTextColor("#222222");
@@ -723,7 +734,7 @@ const RentalAgreement = () => {
         ...vehiclePhotos.filter(p => !hiddenPhotos.includes(p.name)),
       ];
 
-      if (allPhotos.length > 0) {
+      if (!paper && allPhotos.length > 0) {
         pdf.addPage();
         Y = MT;
 
@@ -1294,7 +1305,7 @@ const RentalAgreement = () => {
           {deskId && bookingData && <div className="mb-4 flex justify-end"><Button variant="outline" onClick={async () => {
             const win = window.open('', '_blank');
             if (!win) { toast.error('Allow pop-ups to print the agreement.'); return; }
-            const blob = await generatePdf();
+            const blob = await generatePdf(true);
             if (!blob) { win.close(); return; }
             const url = URL.createObjectURL(blob);
             win.location.href = url;

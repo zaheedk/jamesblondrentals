@@ -10,7 +10,7 @@ export type DeskVehicle = Tables<'vehicles'>;
 export type DeskCategory = Tables<'vehicle_categories'>;
 export type DeskLocation = Tables<'branches'>;
 export const deskStatuses = { quotation: 'Quotation draft', reservation: 'Reservation draft', cancelled: 'Cancelled', on_hire: 'Hired · RCM', returned: 'Returned · RCM' };
-export const isReadOnlyReservation = (r: Partial<DeskReservation> | null) => r?.status === 'cancelled' || r?.status === 'returned' || r?.source?.startsWith('rcm-import-') === true || !!r?.interim_id;
+export const isReadOnlyReservation = (_r: Partial<DeskReservation> | null) => false;
 // Booking forms open in their own browser window, so a save in one window has to
 // tell every other open window (sheet, enquiry list) to reload its drafts.
 export const DESK_SYNC_KEY = 'booking-desk-changed';
@@ -113,7 +113,7 @@ export function savedAdditionalDrivers(value: unknown): AdditionalDriver[] {
 }
 
 export const draftSchema = z.object({
-  status: z.enum(['reservation', 'quotation', 'cancelled']),
+  status: z.enum(['reservation', 'quotation', 'cancelled', 'on_hire', 'returned', 'maintenance']),
   pickup_location_id: z.string().uuid('Choose a pickup location'), return_location_id: z.string().uuid('Choose a return location'),
   category_id: z.string().uuid('Choose a vehicle category'), vehicle_id: z.string().uuid().nullable(),
   pickup_at: z.string().datetime(), return_at: z.string().datetime(),
@@ -149,7 +149,7 @@ export function draftAllocationPayload(reservation: DeskReservation, vehicleId: 
 
 export function draftConflict(vehicleId: string, start: string, end: string, reservations: DeskReservation[], skipId?: string, turnaroundHours = 0) {
   const padding = turnaroundHours * 3600000;
-  return reservations.some(r => r.id !== skipId && r.status === 'reservation' && r.vehicle_id === vehicleId && Date.parse(r.pickup_at) < Date.parse(end) + padding && Date.parse(r.return_at) > Date.parse(start) - padding);
+  return reservations.some(r => r.id !== skipId && ['reservation', 'on_hire', 'maintenance'].includes(r.status) && r.vehicle_id === vehicleId && Date.parse(r.pickup_at) < Date.parse(end) + padding && Date.parse(r.return_at) > Date.parse(start) - padding);
 }
 export function categoryMatches(vehicle: DeskVehicle, category: DeskCategory) {
   const key = vehicle.category?.trim().toLowerCase();
@@ -158,7 +158,7 @@ export function categoryMatches(vehicle: DeskVehicle, category: DeskCategory) {
 export function draftVehicles(vehicles: DeskVehicle[], reservations: DeskReservation[], category: DeskCategory, pickup: DeskLocation, returnId: string, start: string, end: string, skipId?: string, turnaroundHours = 0) {
   return vehicles.filter(v => {
     if (!v.active || !categoryMatches(v, category) || draftConflict(v.id, start, end, reservations, skipId, turnaroundHours)) return false;
-    const holds = reservations.filter(r => r.status === 'reservation' && r.vehicle_id === v.id && r.id !== skipId);
+    const holds = reservations.filter(r => ['reservation', 'on_hire', 'maintenance'].includes(r.status) && r.vehicle_id === v.id && r.id !== skipId);
     const prior = holds.filter(r => Date.parse(r.return_at) <= Date.parse(start)).sort((a,b) => Date.parse(b.return_at)-Date.parse(a.return_at))[0];
     const next = holds.filter(r => Date.parse(r.pickup_at) >= Date.parse(end)).sort((a,b) => Date.parse(a.pickup_at)-Date.parse(b.pickup_at))[0];
     return (prior ? prior.return_location_id === pickup.id : v.branch === pickup.code) && (!next || next.pickup_location_id === returnId);
