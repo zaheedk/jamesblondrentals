@@ -151,6 +151,7 @@ export type Database = {
           api_key: string
           created_at: string
           id: string
+          jb_test_enabled: boolean
           name: string
           rate_limit_per_min: number
           rcm_credential_ref: string
@@ -163,6 +164,7 @@ export type Database = {
           api_key: string
           created_at?: string
           id?: string
+          jb_test_enabled?: boolean
           name: string
           rate_limit_per_min?: number
           rcm_credential_ref: string
@@ -174,6 +176,7 @@ export type Database = {
           api_key?: string
           created_at?: string
           id?: string
+          jb_test_enabled?: boolean
           name?: string
           rate_limit_per_min?: number
           rcm_credential_ref?: string
@@ -331,6 +334,93 @@ export type Database = {
           wholesale?: boolean
         }
         Relationships: []
+      }
+      booking_broker_contracts: {
+        Row: {
+          created_at: string
+          method: string
+          response: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          method: string
+          response: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          method?: string
+          response?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      booking_broker_reservations: {
+        Row: {
+          agent_collected_amount: number
+          agent_reference: string
+          broker_id: string
+          created_at: string
+          id: string
+          interim_id: string
+          payload: NonNullable<Json>
+          quote: NonNullable<Json>
+          request_hash: string
+          reservation_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_collected_amount?: number
+          agent_reference: string
+          broker_id: string
+          created_at?: string
+          id?: string
+          interim_id: string
+          payload: NonNullable<Json>
+          quote: NonNullable<Json>
+          request_hash: string
+          reservation_id: string
+          updated_at?: string
+        }
+        Update: {
+          agent_collected_amount?: number
+          agent_reference?: string
+          broker_id?: string
+          created_at?: string
+          id?: string
+          interim_id?: string
+          payload?: NonNullable<Json>
+          quote?: NonNullable<Json>
+          request_hash?: string
+          reservation_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_broker_reservations_broker_id_fkey"
+            columns: ["broker_id"]
+            isOneToOne: false
+            referencedRelation: "agent_brokers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_broker_reservations_interim_id_fkey"
+            columns: ["interim_id"]
+            isOneToOne: true
+            referencedRelation: "interim_reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_broker_reservations_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: true
+            referencedRelation: "booking_reservations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       booking_card_links: {
         Row: {
@@ -3159,6 +3249,29 @@ export type Database = {
       booking_validate_reservation_json: {
         Args: { _drivers: Json; _form: Json }
         Returns: undefined
+      }
+      broker_booking_cancel: {
+        Args: { _booking: string; _broker: string; _reason: string }
+        Returns: Json
+      }
+      broker_booking_save: {
+        Args: {
+          _age: number
+          _branch: string
+          _broker: string
+          _candidates: string[]
+          _collected: number
+          _email: string
+          _end: string
+          _hash: string
+          _name: string
+          _payload: Json
+          _phone: string
+          _quote: Json
+          _reference: string
+          _start: string
+        }
+        Returns: Json
       }
       can_read_booking_file: { Args: { _name: string }; Returns: boolean }
       customer_has_booking: { Args: { _user_id: string }; Returns: boolean }
