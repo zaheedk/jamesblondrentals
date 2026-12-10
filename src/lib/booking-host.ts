@@ -6,8 +6,8 @@ export function isBookingHost(hostname: string): boolean {
 }
 
 export function isStaffSystemPath(pathname: string): boolean {
-  return pathname === '/' || pathname.startsWith('/admin/') ||
-    ['/login', '/forgot-password', '/reset-password', '/ra', '/photos', '/photo-gallery'].includes(pathname);
+  return ['/', '/admin/management', '/admin/rental-agreement', '/admin/card-save-return',
+    '/login', '/forgot-password', '/reset-password', '/ra', '/photos', '/photo-gallery'].includes(pathname);
 }
 
 export function loginDestination(hostname: string, requested?: unknown): string {

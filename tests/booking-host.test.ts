@@ -25,3 +25,8 @@ test('staff system does not serve public website or customer-portal pages', () =
 test('staff booking forms, agreements, photos and recovery remain accessible', () => {
   for (const path of ['/', '/login', '/admin/management', '/admin/rental-agreement', '/admin/card-save-return', '/ra', '/photos', '/photo-gallery', '/reset-password']) expect(isStaffSystemPath(path)).toBe(true);
 });
+test('booking hostname cannot open website administration pages', () => {
+  for (const path of ['/admin', '/admin/dashboard', '/admin/blog', '/admin/customers', '/admin/vehicles', '/admin/broker-api', '/admin/management/other']) {
+    expect(isStaffSystemPath(path)).toBe(false);
+  }
+});

@@ -26,6 +26,10 @@
 
 # Roadmap
 
+## Booking-only navigation and logout — 11 December 2026
+- [x] Remove the website admin-dashboard exit from Booking Management on every hostname and expose Log out; restrict the booking hostname to booking-system pages.
+- [x] Fifteen route/staff tests pass; simulated signed-in admin-page redirects and desktop/mobile logout return to staff login with no runtime errors; preview build OK. Real staff-session verification remains unavailable with user-managed Supabase.
+
 ## Enterprise staff system presentation — 11 December 2026
 - [x] Isolate staff-host navigation from public pages and customer portal; apply the existing enterprise theme to login and replace portal exit links with staff sign-out.
 - [x] Thirty-eight tests pass; simulated desktop/mobile checks confirm enterprise login, dashboard/sign-out, no public navigation/footer/provider controls and public/customer-page redirects; customer login unchanged and preview build OK.

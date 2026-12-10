@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@/components/ui/table';
-import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, ArrowLeft, Plus, Pencil, RefreshCw, Search, CalendarDays, Settings2, Building2, ChevronRight, BarChart3, ClipboardCheck } from 'lucide-react';
+import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, LogOut, Plus, Pencil, RefreshCw, Search, CalendarDays, Settings2, Building2, ChevronRight, BarChart3, ClipboardCheck } from 'lucide-react';
 import PageSEO from '@/components/PageSEO';
 import BookingManagementOverview from '@/components/admin/BookingManagementOverview';
 import BookingDailyActivity from '@/components/admin/BookingDailyActivity';
@@ -29,7 +29,6 @@ import BookingAgencies from '@/components/admin/BookingAgencies';
 import { dueState, kmState, dueLabels } from '@/lib/fleet-management';
 import type { Tables } from '@/integrations/supabase/types';
 import { orderBookingCategories } from '@/lib/booking-category-display';
-import { isBookingHost } from '@/lib/booking-host';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'Fleet position, compliance workload and operational shortcuts.' },
@@ -66,7 +65,6 @@ const moduleLinks = [
 
 export default function AdminBookingManagement() {
   const { user, loading, signOut } = useAuth();
-  const bookingHost = isBookingHost(window.location.hostname);
   const staffAccess = useBookingStaff();
   const isOfficeAdmin = staffAccess.active; const isLoading = staffAccess.isLoading;
   const canOpen = (id: string) => id === 'staff' ? staffAccess.companyAdmin : staffAccess.allowed(id);
@@ -112,9 +110,9 @@ export default function AdminBookingManagement() {
   };
   if (loading || isLoading) return <div className="p-8"><Skeleton className="h-72 w-full" /></div>;
   if (!user) return <Navigate to="/login" replace />;
-  if (!isOfficeAdmin) return <div className="p-12 text-center"><h1 className="text-2xl font-semibold">Access restricted</h1><p className="mt-2 text-muted-foreground">This workspace is only available to office staff.</p>{bookingHost ? <Button variant="outline" className="mt-4" onClick={() => void signOut()}>Sign out</Button> : <Button asChild variant="outline" className="mt-4"><Link to="/member-dashboard">Back to dashboard</Link></Button>}</div>;
+  if (!isOfficeAdmin) return <div className="p-12 text-center"><h1 className="text-2xl font-semibold">Access restricted</h1><p className="mt-2 text-muted-foreground">This workspace is only available to office staff.</p><Button variant="outline" className="mt-4" onClick={() => void signOut()}><LogOut className="mr-2 h-4 w-4" />Log out</Button></div>;
   if (staffAccess.error) return <div role="alert" className="p-8 text-destructive">Staff access could not be verified.</div>;
-  if (!canOpen(tab || 'overview')) return <div className="management-theme p-8"><h1 className="text-xl font-semibold">Access restricted</h1><Button className="mt-4" onClick={() => setParams({ view: visibleSections[0]?.id || 'reservations' })}>Back to workspace</Button></div>;
+  if (!canOpen(tab || 'overview')) return <div className="management-theme p-8"><h1 className="text-xl font-semibold">Access restricted</h1><Button className="mt-4" onClick={() => setParams({ view: visibleSections[0]?.id || 'reservations' })}>Back to workspace</Button><Button variant="outline" className="ml-2 mt-4" onClick={() => void signOut()}><LogOut className="mr-2 h-4 w-4" />Log out</Button></div>;
   if (tab === 'reservations' && params.get('desk-form')) return <div className="management-theme min-h-screen bg-background text-foreground">
     <PageSEO title="Booking form | James Blond Rentals" description="James Blond staff booking form." canonical="/admin/management" noindex />
     <main className="reservation-form-window w-full p-3 sm:p-5">
@@ -143,7 +141,7 @@ export default function AdminBookingManagement() {
         <Link to="/admin/management" className="management-product flex min-w-0 items-center gap-3"><span className="management-brand-mark"><Car className="h-5 w-5" /></span><span className="min-w-0"><span className="block truncate text-sm font-semibold">James Blond Rentals</span><span className="management-product-subtitle hidden sm:block">Booking Management</span></span></Link>
       </div>
       <div className="hidden lg:flex items-center text-xs"><span>Operations</span><ChevronRight className="mx-2 h-3.5 w-3.5" /><span className="font-semibold">{activeSection.label}</span></div>
-      <div className="flex items-center gap-2">{staffAccess.menu('reservation:enquiry') && <Button variant="ghost" size="sm" className="management-shell-button" aria-label="Reservation quick search" onClick={() => setQuickSearchOpen(true)}><Search className="h-4 w-4" /><span className="hidden sm:inline">Reservation quick search</span></Button>}<Badge className="management-shell-badge hidden sm:inline-flex" variant="outline"><ShieldCheck className="mr-1.5 h-3 w-3" />Staff workspace</Badge>{bookingHost ? <Button variant="ghost" size="sm" className="management-shell-button" onClick={() => void signOut()}>Sign out</Button> : <Button asChild variant="ghost" size="sm" className="management-shell-button"><Link to="/member-dashboard"><ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Admin dashboard</span></Link></Button>}</div>
+      <div className="flex items-center gap-2">{staffAccess.menu('reservation:enquiry') && <Button variant="ghost" size="sm" className="management-shell-button" aria-label="Reservation quick search" onClick={() => setQuickSearchOpen(true)}><Search className="h-4 w-4" /><span className="hidden sm:inline">Reservation quick search</span></Button>}<Badge className="management-shell-badge hidden sm:inline-flex" variant="outline"><ShieldCheck className="mr-1.5 h-3 w-3" />Staff workspace</Badge><Button variant="ghost" size="sm" className="management-shell-button" onClick={() => void signOut()}><LogOut className="mr-1.5 h-4 w-4" />Log out</Button></div>
     </header>
     <nav className="management-module-strip sticky top-14 z-40" aria-label="Booking management modules">
       <div className="management-module-strip-inner">{moduleLinks.filter(m => canOpen(m.id)).map(module => {
