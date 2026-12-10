@@ -8,6 +8,7 @@ import { sendBookingConfirmation } from "../_shared/customer-booking-confirmatio
 import { paymentAction } from "./payments.ts";
 import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
+import { brokerAction } from "./broker.ts";
 // Temporary booking desk staff (need the moderator role) get the whole desk.
 const SHEET_STAFF_EMAILS=["frontdesk@jamesblond.co.nz"];
 
@@ -20,12 +21,13 @@ Deno.serve(async req=>{
   if(req.method==="OPTIONS")return new Response(null,{headers:cors});
   if(req.method!=="POST")return respond({error:"Method not allowed"},405);
   try {
-    if(Number(req.headers.get("content-length") || 0)>20000) return respond({error:"Request too large"},413);
-    const raw=await req.text();if(raw.length>20000)return respond({error:"Request too large"},413);
+    if(Number(req.headers.get("content-length") || 0)>60000) return respond({error:"Request too large"},413);
+    const raw=await req.text();if(raw.length>60000)return respond({error:"Request too large"},413);
     const body=JSON.parse(raw);
     const url=Deno.env.get("SUPABASE_URL"), key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if(!url||!key)throw new Error("Online booking is not configured. Please call us.");
     const db=createClient(url,key,{auth:{persistSession:false}});
+    if(body.action==="broker"){if(req.headers.get("x-broker-service")!==key)return respond({error:"Forbidden"},403);return respond(await brokerAction(db,body,{...baseSource,hours:await loadHours()}));}
     if(["payment_info","payment_create","payment_verify"].includes(body.action))return respond(await paymentAction(db,body));
     async function emailStaff(requestId:string){
       let recordId="";

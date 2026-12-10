@@ -1,0 +1,79 @@
+// Own-system broker replies in RCM agent API v3.2 shape. Used only by the isolated JB test URL in agent-api.
+import { available, quote, timestamp, type Occupancy, type Search, type Source, type Vehicle } from "./engine.ts";
+import { brokerSearch, bookingResults, collectedBalance, record, records, roundMoney, selectBrokerExtras, normalizedName, type RecordValue } from "../_shared/broker-jb-policy.ts";
+import { compareBookingCategories } from "../_shared/booking-category-order.ts";
+type Db = any;
+const fail = (e: { message: string } | null) => { if (e) throw new Error(e.message); };
+const ok = (base: RecordValue, results: unknown) => ({ ...base, status: "OK", error: "", issues: [], ms: 0, results });
+const types: Record<string, number> = { "Car": 1, "People Mover": 4, "Standard Van": 11, "Jumbo Van": 24, "Truck": 12, "UTE": 10, "TRAILER": 13 };
+async function contracts(db: Db) {
+  const r = await db.from("booking_broker_contracts").select("method,response"); fail(r.error);
+  const map = Object.fromEntries((r.data || []).map((x: any) => [x.method, x.response]));
+  if (!map.step1 || !map.step2 || !map.step3) throw new Error("Broker response templates are not configured");
+  return map as Record<string, RecordValue>;
+}
+function categoryIds(step2: RecordValue, step3: RecordValue) {
+  const ids = new Map<string, number>();
+  for (const x of [...records(record(step2.results).availablecars), ...records(record(step3.results).availablecars)]) if (Number(x.vehiclecategoryid) > 0) ids.set(normalizedName(x.vehiclecategory), Number(x.vehiclecategoryid));
+  return ids;
+}
+async function stock(db: Db) {
+  const vs = await db.from("interim_vehicles").select("*"); fail(vs.error);
+  const rows: Occupancy[] = [];
+  for (let offset = 0; ; offset += 1000) { const o = await db.from("interim_occupancies").select("vehicle_id,starts_at,ends_at,pickup_branch,dropoff_branch,active").eq("active", true).order("id").range(offset, offset + 999); fail(o.error); rows.push(...(o.data || [])); if ((o.data?.length || 0) < 1000) break; }
+  return { vehicles: vs.data as Vehicle[], rows };
+}
+function options(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Source, ids: Map<string, number>) {
+  const grouped = new Map<string, { q: ReturnType<typeof quote>; ids: string[]; rcmId: number }>();
+  for (const v of vehicles) {
+    const rcmId = ids.get(normalizedName(v.category));
+    if (!rcmId || /do not rent/i.test(v.category) || (s.group && v.vehicle_type !== s.group) || !available(v, s, rows)) continue;
+    try { const q = quote(v, s, source); const g = grouped.get(v.category); if (g) g.ids.push(v.id); else grouped.set(v.category, { q, ids: [v.id], rcmId }); } catch { /* not online-bookable */ }
+  }
+  return [...grouped.values()].sort((a, b) => compareBookingCategories(a.q.category, b.q.category));
+}
+const car = (g: { q: any; rcmId: number }) => ({ available: 1, availablemessage: "Available", avgrate: g.q.daily_rate, discounteddailyrate: g.q.daily_rate, discountrate: 0, totaldiscountamount: 0, totalratebeforediscount: g.q.rental, totalrateafterdiscount: g.q.rental, numberofdays: g.q.days, numberofhours: 0, rateperiod_typename: "day", vehiclecategory: g.q.category, vehiclecategoryid: g.rcmId, vehiclecategorytypeid: types[g.q.vehicle_type] || 0, agencypaymenttype: 2, agentcommissionrate: 0, errorcode: 0 });
+const insurance = (q: any) => q.insurance.map((i: any) => ({ id: Number(i.id), name: i.name, feedescription: i.name, fees: i.daily, totalinsuranceamount: i.total, excessamount: i.excess, isdefault: i.default, type: "Daily", gst: true, numberofdays: q.days, vehiclecategorytypeid: types[q.vehicle_type] || 0 }));
+const fees = (q: any) => q.extras.map((x: any) => ({ id: Number(x.id), name: x.name, feedescription: x.name, feegroupname: x.group, fees: x.unit_price, totalfeeamount: x.total, maxquantity: x.max_qty, qtyapply: x.max_qty > 1, type: x.daily ? "Daily" : "Fixed", numberofdays: q.days }));
+async function hash(v: unknown) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(v))); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); }
+async function owned(db: Db, broker: string, body: RecordValue) {
+  const n = String(body.reservationref ?? body.reservationno ?? "").replace(/\D/g, "").padStart(5, "0");
+  if (!/^\d{5}$/.test(n)) throw new Error("Booking not found");
+  const r = await db.from("booking_broker_reservations").select("*,interim_reservations!inner(booking_number,status)").eq("broker_id", broker).eq("interim_reservations.booking_number", n).maybeSingle(); fail(r.error);
+  if (!r.data) throw new Error("Booking not found");
+  return { ...r.data, booking_number: r.data.interim_reservations.booking_number, status: r.data.interim_reservations.status };
+}
+export async function brokerAction(db: Db, input: RecordValue, source: Source) {
+  const brokerId = String(input.broker_id), body = record(input.payload);
+  const b = await db.from("agent_brokers").select("id,name,jb_test_enabled,active").eq("id", brokerId).single(); fail(b.error);
+  if (!b.data?.active || !b.data.jb_test_enabled) throw new Error("Own-system testing is not enabled");
+  const c = await contracts(db), setup = record(c.step1.results);
+  const base = { agentinfo: record(c.step2).agentinfo ?? [] };
+  const method = String(body.method);
+  if (method === "step1" || method === "locations" || method === "driverages") return ok(base, setup);
+  if (method === "cancelreasons") return ok(base, { cancelreasons: [{ id: 1, reason: "Customer cancelled" }] });
+  if (method === "bookinginfo") return ok(base, bookingResults(await owned(db, brokerId, body)));
+  if (method === "cancelbooking") {
+    const row = await owned(db, brokerId, body);
+    const r = await db.rpc("broker_booking_cancel", { _broker: brokerId, _booking: row.id, _reason: `Broker cancellation ${String(body.reasonid ?? "")}`.trim() }); fail(r.error);
+    return ok(base, bookingResults({ ...row, status: "cancelled" }));
+  }
+  if (!["step2", "step3", "booking"].includes(method)) return { status: "ERR", error: "Method is not available in the own-system test" };
+  const s = brokerSearch(body, setup) as Search, ids = categoryIds(c.step2, c.step3);
+  const { vehicles, rows } = await stock(db), groups = options(vehicles, s, rows, source, ids);
+  if (method === "step2") return ok(base, { availablecars: groups.map(car) });
+  const g = groups.find(x => x.rcmId === Number(body.vehiclecategoryid));
+  if (!g) return { status: "ERR", error: "Vehicle category is not available for these dates" };
+  const q: any = g.q;
+  if (method === "step3") return ok(base, { availablecars: [car(g)], insuranceoptions: insurance(q), kmcharges: [{ id: 1, name: q.mileage.allowance, totalkmamount: 0, isdefault: true }], optionalfees: fees(q), mandatoryfees: [], driverages: setup.driverages, seasonalrates: [], statetax: 0, taxinclusive: true, taxrate: 0.15 });
+  const ins = q.insurance.find((i: any) => String(i.id) === String(body.insuranceid));
+  if (!ins) return { status: "ERR", error: "Invalid insuranceid" };
+  const extras = selectBrokerExtras(fees(q), body.optionalfees);
+  const money = collectedBalance(body, q.rental, ins.total, extras.total, q.after_hours.total);
+  const cust = record(body.customer), name = `${String(cust.firstname ?? "").trim()} ${String(cust.lastname ?? "").trim()}`.trim(), email = String(cust.email ?? "").trim().toLowerCase(), phone = String(cust.mobile ?? cust.phone ?? "").trim();
+  const ref = String(body.refno ?? body.agentreference ?? "").trim();
+  if (!ref) return { status: "ERR", error: "Missing Parameter 'refno', broker booking reference." };
+  const selectedQuote = { ...q, vehiclecategorytypeid: types[q.vehicle_type] || 0, selected_insurance: ins, selected_extras: extras.selected, extras_total: extras.total, after_hours_total: q.after_hours.total, estimated_total: money.total, branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, source: "broker_api" };
+  const r = await db.rpc("broker_booking_save", { _broker: brokerId, _reference: ref.slice(0, 100), _hash: await hash(body), _payload: body, _quote: selectedQuote, _candidates: g.ids, _branch: s.branch, _start: new Date(timestamp(s.pickup)).toISOString(), _end: new Date(timestamp(s.dropoff)).toISOString(), _name: name, _email: email, _phone: phone, _age: s.age, _collected: roundMoney(money.collected) }); fail(r.error);
+  return ok(base, bookingResults(r.data));
+}

@@ -2,6 +2,7 @@
 // Brokers change only the endpoint URL + apikey/secret. Same methods, same
 // request body, same HMAC-SHA256 "signature" header, same response shapes.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { backendFor } from "../_shared/broker-jb-policy.ts";
 
 const RCM_AGENT_URL = "https://apis.rentalcarmanager.com/agent/booking/v3.2/";
 
@@ -83,7 +84,7 @@ Deno.serve(async (req) => {
 
   const { data: broker } = await admin
     .from("agent_brokers")
-    .select("id, shared_secret, rcm_credential_ref, active, rate_limit_per_min")
+    .select("id, shared_secret, rcm_credential_ref, active, rate_limit_per_min, jb_test_enabled")
     .eq("api_key", apiKey)
     .maybeSingle();
 
@@ -111,6 +112,18 @@ Deno.serve(async (req) => {
   }
 
   const ref = String(broker.rcm_credential_ref).toUpperCase();
+  let backend = "rcm";
+  try { backend = backendFor(url.pathname, ref, "rcm", broker.jb_test_enabled === true); } catch (e) { return rcmError(e instanceof Error ? e.message : "Not enabled"); }
+  if (backend === "jb") {
+    let payload: unknown;
+    try { payload = JSON.parse(rawBody); } catch { return rcmError("Invalid JSON request"); }
+    const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const local = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/interim-bookings`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "x-broker-service": key }, body: JSON.stringify({ action: "broker", broker_id: broker.id, payload }) });
+    const json = await local.json().catch(() => ({ status: "ERR", error: "Booking service unavailable" }));
+    const out = json?.status ? json : { status: "ERR", error: String(json?.error || "Booking request failed") };
+    await log({ broker_id: broker.id, api_key_prefix: keyPrefix, method: `jb:${method}`, status: out.status, error: out.status === "ERR" ? String(out.error).slice(0, 500) : null, duration_ms: Date.now() - started });
+    return new Response(JSON.stringify(out), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  }
   if (!/^[A-Z0-9_]+$/.test(ref)) return rcmError("Agent configuration error");
   const rcmKey = Deno.env.get(`${ref}_RCM_API_KEY`);
   const rcmSecret = Deno.env.get(`${ref}_RCM_SHARED_SECRET`);

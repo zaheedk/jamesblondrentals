@@ -1,0 +1,2 @@
+GRANT SELECT ON public.booking_broker_contracts TO authenticated;
+CREATE POLICY booking_broker_contracts_staff_read ON public.booking_broker_contracts FOR SELECT TO authenticated USING ((select public.has_role((select auth.uid()),'admin')) OR (select public.has_role((select auth.uid()),'moderator')));
