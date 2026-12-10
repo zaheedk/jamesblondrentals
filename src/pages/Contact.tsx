@@ -1,4 +1,6 @@
 
+import { supabase } from '@/integrations/supabase/client';
+import { EnquiryCaptcha } from '@/components/EnquiryCaptcha';
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,10 +18,10 @@ import { bookingHowTo, pickupHowTo } from '@/seo/howToJsonLd';
 
 // Define form schema with Zod
 const formSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  email: z.string().email({ message: "Please enter a valid email address." }),
-  phone: z.string().min(5, { message: "Please enter a valid phone number." }),
-  message: z.string().min(10, { message: "Message must be at least 10 characters." })
+  name: z.string().trim().max(254).min(2, { message: "Name must be at least 2 characters." }),
+  email: z.string().trim().max(254).email({ message: "Please enter a valid email address." }),
+  phone: z.string().trim().max(254).min(5, { message: "Please enter a valid phone number." }),
+  message: z.string().trim().max(5000).min(10, { message: "Message must be at least 10 characters." })
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -27,6 +29,8 @@ type FormValues = z.infer<typeof formSchema>;
 const Contact = () => {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [captcha, setCaptcha] = useState('');
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -39,16 +43,15 @@ const Contact = () => {
   });
 
   const onSubmit = async (data: FormValues) => {
+    if (!captcha) { toast({ title: 'Please complete the security check.', variant: 'destructive' }); return; }
     setIsSubmitting(true);
     
     try {
-      // In a real implementation, we'd use a service like EmailJS, FormSpree, or a backend API
-      // For now, we'll simulate sending an email
-      console.log("Form data to send:", data);
-      
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
+      const { error } = await supabase.functions.invoke('send-email-resend', {
+        body: { enquiryType: 'contact', details: data, requestId, captcha },
+      });
+      if (error) throw error;
+
       // Show success message
       toast({
         title: "Message Sent",
@@ -65,6 +68,7 @@ const Contact = () => {
         variant: "destructive",
       });
     } finally {
+      setRequestId(crypto.randomUUID());
       setIsSubmitting(false);
     }
   };
@@ -278,10 +282,11 @@ const Contact = () => {
                   )}
                 />
                 
+                <EnquiryCaptcha enquiryType="contact" requestId={requestId} details={form.watch()} onChange={setCaptcha} />
                 <Button 
                   type="submit" 
                   className="w-full"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !captcha}
                 >
                   {isSubmitting ? (
                     <span className="flex items-center gap-2">

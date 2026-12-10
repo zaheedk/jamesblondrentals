@@ -1,6 +1,7 @@
 import { privilegedAccess } from "../_shared/privileged-access.ts";
 import { AccessError } from "../_shared/customer-access.ts";
 import { publicEnquiry } from "../_shared/public-enquiry-policy.ts";
+import { verifyContactCaptcha } from "../_shared/contact-captcha.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 
 const corsHeaders = {
@@ -33,8 +34,11 @@ serve(async (req) => {
   }
 
   try {
-    const raw = await req.json();
+    const text = await req.text();
+    if (text.length > 1100000) throw new AccessError('Request too large', 400);
+    const raw = JSON.parse(text);
     const enquiry = publicEnquiry(raw);
+    if (enquiry) await verifyContactCaptcha(raw);
     if (!enquiry) await privilegedAccess(req);
     const { to, subject, html, from, replyTo, attachments }: EmailRequest = enquiry ?? raw;
     if (typeof to !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || typeof subject !== 'string' || subject.length > 254 || typeof html !== 'string' || html.length > 1000000) throw new AccessError('Invalid email',400);

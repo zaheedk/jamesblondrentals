@@ -9,26 +9,29 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { toast } from 'sonner';
+import { EnquiryCaptcha } from '@/components/EnquiryCaptcha';
 import { supabase } from '@/integrations/supabase/client';
 
 const winzQuoteFormSchema = z.object({
-  firstName: z.string().min(2, { message: "First name must be at least 2 characters." }),
-  lastName: z.string().min(2, { message: "Last name must be at least 2 characters." }),
-  email: z.string().email({ message: "Please enter a valid email address." }),
-  phone: z.string().min(6, { message: "Please enter a valid phone number." }),
-  winzClientNumber: z.string().min(9, { message: "WINZ client number must be 9 digits." }).max(9, { message: "WINZ client number must be 9 digits." }),
-  vehicleType: z.string().min(1, { message: "Please select a vehicle type." }),
-  pickupDate: z.string().min(1, { message: "Please select a pickup date." }),
-  returnDate: z.string().min(1, { message: "Please select a return date." }),
-  pickupLocation: z.string().min(1, { message: "Please enter a pickup address." }),
-  returnLocation: z.string().min(1, { message: "Please enter a return address." }),
-  additionalRequirements: z.string().optional(),
+  firstName: z.string().trim().max(254).min(2, { message: "First name must be at least 2 characters." }),
+  lastName: z.string().trim().max(254).min(2, { message: "Last name must be at least 2 characters." }),
+  email: z.string().trim().max(254).email({ message: "Please enter a valid email address." }),
+  phone: z.string().trim().max(254).min(6, { message: "Please enter a valid phone number." }),
+  winzClientNumber: z.string().trim().regex(/^\d{9}$/, { message: "WINZ client number must be 9 digits." }).min(9, { message: "WINZ client number must be 9 digits." }).max(9, { message: "WINZ client number must be 9 digits." }),
+  vehicleType: z.string().trim().max(254).min(1, { message: "Please select a vehicle type." }),
+  pickupDate: z.string().trim().max(254).min(1, { message: "Please select a pickup date." }),
+  returnDate: z.string().trim().max(254).min(1, { message: "Please select a return date." }),
+  pickupLocation: z.string().trim().max(254).min(1, { message: "Please enter a pickup address." }),
+  returnLocation: z.string().trim().max(254).min(1, { message: "Please enter a return address." }),
+  additionalRequirements: z.string().trim().max(5000).optional(),
 });
 
 type WinzQuoteFormValues = z.infer<typeof winzQuoteFormSchema>;
 
 const WinzQuoteForm = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [captcha, setCaptcha] = useState('');
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
 
   const form = useForm<WinzQuoteFormValues>({
     resolver: zodResolver(winzQuoteFormSchema),
@@ -48,11 +51,12 @@ const WinzQuoteForm = () => {
   });
 
   const onSubmit = async (values: WinzQuoteFormValues) => {
+    if (!captcha) { toast.error('Please complete the security check.'); return; }
     setIsSubmitting(true);
 
     try {
       const { error } = await supabase.functions.invoke('send-email-resend', {
-        body: { enquiryType: 'winz', details: values, requestId: crypto.randomUUID() },
+        body: { enquiryType: 'winz', details: values, requestId, captcha },
       });
 
       if (error) {
@@ -65,6 +69,7 @@ const WinzQuoteForm = () => {
       console.error('Error sending WINZ quote request:', error);
       toast.error("Sorry, there was an error submitting your request. Please try again or call us directly at 0800 525 663.");
     } finally {
+      setRequestId(crypto.randomUUID());
       setIsSubmitting(false);
     }
   };
@@ -264,7 +269,8 @@ const WinzQuoteForm = () => {
             />
 
 
-            <Button type="submit" className="w-full" disabled={isSubmitting} size="lg">
+            <EnquiryCaptcha enquiryType="winz" requestId={requestId} details={{ ...form.watch(), additionalRequirements: form.watch('additionalRequirements') ?? '' }} onChange={setCaptcha} />
+                      <Button type="submit" className="w-full" disabled={isSubmitting || !captcha} size="lg">
               {isSubmitting ? "Submitting Request..." : "Request WINZ Quote"}
             </Button>
           </form>

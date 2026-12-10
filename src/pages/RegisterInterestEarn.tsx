@@ -11,6 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Check, Mail, Phone, ArrowRight, Truck, Wallet, ShieldCheck, TrendingUp } from 'lucide-react';
 import PageSEO from '@/components/PageSEO';
 import JsonLd from '@/components/JsonLd';
+import { EnquiryCaptcha } from '@/components/EnquiryCaptcha';
 import { supabase } from '@/integrations/supabase/client';
 import heroImage from '@/assets/earn-from-your-van-hero.jpg';
 
@@ -53,6 +54,8 @@ const steps = [
 const RegisterInterestEarn = () => {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [captcha, setCaptcha] = useState('');
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -60,10 +63,11 @@ const RegisterInterestEarn = () => {
   });
 
   const onSubmit = async (values: FormValues) => {
+    if (!captcha) { toast.error('Please complete the security check.'); return; }
     setIsSubmitting(true);
     try {
       const { error } = await supabase.functions.invoke('send-email-resend', {
-        body: { enquiryType: 'interest', details: values, requestId: crypto.randomUUID() },
+        body: { enquiryType: 'interest', details: values, requestId, captcha },
       });
 
       if (error) throw error;
@@ -74,6 +78,7 @@ const RegisterInterestEarn = () => {
     } catch (err) {
       toast.error('Sorry, we could not send your details. Please try again or call 0800 525 663.');
     } finally {
+      setRequestId(crypto.randomUUID());
       setIsSubmitting(false);
     }
   };
@@ -210,7 +215,8 @@ const RegisterInterestEarn = () => {
                           </FormItem>
                         )}
                       />
-                      <Button type="submit" variant="cta" className="w-full" size="lg" disabled={isSubmitting}>
+                      <EnquiryCaptcha enquiryType="interest" requestId={requestId} details={form.watch()} onChange={setCaptcha} />
+                      <Button type="submit" variant="cta" className="w-full" size="lg" disabled={isSubmitting || !captcha}>
                         {isSubmitting ? 'Sending...' : (
                           <span className="inline-flex items-center gap-2">
                             <Mail className="h-4 w-4" /> Register my interest

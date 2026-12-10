@@ -9,7 +9,7 @@ const fields: Record<string, string[]> = {
 export function publicEnquiry(input: unknown) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
   const body = input as Record<string, unknown>;
-  if (Object.keys(body).some(key => !['enquiryType','details','requestId'].includes(key))) return null;
+  if (Object.keys(body).some(key => !['enquiryType','details','requestId','captcha'].includes(key))) return null;
   if (typeof body.enquiryType !== 'string' || !fields[body.enquiryType]) return null;
   if (typeof body.requestId !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.requestId)) return null;
   if (!body.details || typeof body.details !== 'object' || Array.isArray(body.details)) return null;

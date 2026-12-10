@@ -8,25 +8,22 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { toast } from 'sonner';
+import { EnquiryCaptcha } from '@/components/EnquiryCaptcha';
 import { supabase } from '@/integrations/supabase/client';
 
 const contactFormSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  email: z.string().email({ message: "Please enter a valid email address." }),
-  phone: z.string().min(6, { message: "Please enter a valid phone number." }),
-  message: z.string().min(10, { message: "Message must be at least 10 characters." }),
-  captcha: z.string().min(1, { message: "Please solve the captcha." }),
+  name: z.string().trim().max(254).min(2, { message: "Name must be at least 2 characters." }),
+  email: z.string().trim().max(254).email({ message: "Please enter a valid email address." }),
+  phone: z.string().trim().max(254).min(6, { message: "Please enter a valid phone number." }),
+  message: z.string().trim().max(5000).min(10, { message: "Message must be at least 10 characters." }),
 });
 
 type ContactFormValues = z.infer<typeof contactFormSchema>;
 
 const ContactForm = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [captchaQuestion, setCaptchaQuestion] = useState(() => {
-    const num1 = Math.floor(Math.random() * 10) + 1;
-    const num2 = Math.floor(Math.random() * 10) + 1;
-    return { num1, num2, answer: (num1 + num2).toString() };
-  });
+  const [captcha, setCaptcha] = useState('');
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
 
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
@@ -35,29 +32,16 @@ const ContactForm = () => {
       email: "",
       phone: "",
       message: "",
-      captcha: "",
     },
   });
 
-  const refreshCaptcha = () => {
-    const num1 = Math.floor(Math.random() * 10) + 1;
-    const num2 = Math.floor(Math.random() * 10) + 1;
-    setCaptchaQuestion({ num1, num2, answer: (num1 + num2).toString() });
-    form.setValue('captcha', '');
-  };
-
   const onSubmit = async (values: ContactFormValues) => {
-    if (values.captcha !== captchaQuestion.answer) {
-      toast.error("Incorrect captcha answer. Please try again.");
-      refreshCaptcha();
-      return;
-    }
-
+    if (!captcha) { toast.error('Please complete the security check.'); return; }
     setIsSubmitting(true);
 
     try {
       const { error } = await supabase.functions.invoke('send-email-resend', {
-        body: { enquiryType: 'contact', details: { name: values.name, email: values.email, phone: values.phone, message: values.message }, requestId: crypto.randomUUID() },
+        body: { enquiryType: 'contact', details: { name: values.name, email: values.email, phone: values.phone, message: values.message }, requestId, captcha },
       });
 
       if (error) {
@@ -66,11 +50,12 @@ const ContactForm = () => {
 
       toast.success("Thank you! Your message has been sent successfully. We'll get back to you soon.");
       form.reset();
-      refreshCaptcha();
+      setRequestId(crypto.randomUUID());
     } catch (error) {
       console.error('Error sending email:', error);
       toast.error("Sorry, there was an error sending your message. Please try again or call us directly.");
     } finally {
+      setRequestId(crypto.randomUUID());
       setIsSubmitting(false);
     }
   };
@@ -143,36 +128,9 @@ const ContactForm = () => {
               )}
             />
 
-            <div className="border rounded-lg p-4 bg-muted/50">
-              <div className="flex items-center gap-4 mb-3">
-                <span className="text-sm font-medium">Security Check:</span>
-                <span className="text-lg font-mono">
-                  {captchaQuestion.num1} + {captchaQuestion.num2} = ?
-                </span>
-                <Button type="button" variant="outline" size="sm" onClick={refreshCaptcha}>
-                  Refresh
-                </Button>
-              </div>
-              <FormField
-                control={form.control}
-                name="captcha"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <Input 
-                        type="number" 
-                        placeholder="Enter the answer" 
-                        className="w-32"
-                        {...field} 
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <EnquiryCaptcha enquiryType="contact" requestId={requestId} details={form.watch()} onChange={setCaptcha} />
 
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
+            <Button type="submit" className="w-full" disabled={isSubmitting || !captcha}>
               {isSubmitting ? "Sending..." : "Send Message"}
             </Button>
           </form>

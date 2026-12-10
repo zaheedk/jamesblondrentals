@@ -26,6 +26,11 @@
 
 # Roadmap
 
+## CAPTCHA on website contact forms — 11 December 2026
+- [x] Protect main and eight branch contact forms, WINZ requests and vehicle-owner enquiries with submission-bound, expiring CAPTCHA verified before email sending.
+- [x] Connect the main Contact page's simulated send to the existing fixed-recipient email service and remove personal-data logging.
+- [x] Fourteen security tests pass; deployed email endpoint rejects missing/forged proofs and challenge endpoint returns signed challenges. Browser checks cover all 11 pages, actual challenge solving, changed-field reset, simulated branch/main sending and mobile fit with no runtime errors; preview build OK. No real test email sent.
+
 ## Booking-only navigation and logout — 11 December 2026
 - [x] Remove the website admin-dashboard exit from Booking Management on every hostname and expose Log out; restrict the booking hostname to booking-system pages.
 - [x] Fifteen route/staff tests pass; simulated signed-in admin-page redirects and desktop/mobile logout return to staff login with no runtime errors; preview build OK. Real staff-session verification remains unavailable with user-managed Supabase.
