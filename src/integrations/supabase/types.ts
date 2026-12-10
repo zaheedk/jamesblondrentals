@@ -3234,6 +3234,7 @@ export type Database = {
           _id: string
           _revision: number
           _snapshot: Json
+          _staff: string
         }
         Returns: string
       }
@@ -3289,7 +3290,7 @@ export type Database = {
         Returns: string
       }
       booking_maintenance_save: {
-        Args: { _data: Json; _id: string; _revision: number }
+        Args: { _data: Json; _id: string; _revision: number; _staff: string }
         Returns: number
       }
       booking_next_reservation_number: {
