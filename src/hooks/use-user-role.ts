@@ -10,16 +10,20 @@ export function useUserRole() {
   const { data: roles = [], isLoading } = useQuery({
     queryKey: ['user-roles', user?.id],
     queryFn: async (): Promise<AppRole[]> => {
+      if (!user) return [];
       const { data, error } = await supabase
         .from('user_roles')
         .select('role')
-        .eq('user_id', user!.id);
+        .eq('user_id', user.id);
 
       if (error) {
         console.error('Error fetching user roles:', error);
         return [];
       }
 
+      const managed = await supabase.from('booking_staff_access').select('staff_role,active,deleted').eq('user_id', user.id).maybeSingle();
+      if (managed.error) return [];
+      if (managed.data) return managed.data.active && !managed.data.deleted && managed.data.staff_role === 'company_admin' ? ['admin'] : [];
       return (data || []).map((r) => r.role);
     },
     enabled: !!user?.id,

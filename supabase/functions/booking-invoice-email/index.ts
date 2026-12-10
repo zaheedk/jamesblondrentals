@@ -1,3 +1,4 @@
+import { staffBookingCheck } from '../_shared/booking-staff-access.ts'
 import { customerBookingNumber } from '../_shared/customer-booking-number.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
@@ -20,10 +21,11 @@ Deno.serve(async req => {
   const userId = claims?.claims?.sub
   if (!userId) return json({ error: 'Staff sign-in required' }, 403)
   const { data: roles } = await admin.from('user_roles').select('role').eq('user_id', userId).in('role', ['admin', 'moderator']).limit(1)
-  if (!roles?.length) return json({ error: 'Staff sign-in required' }, 403)
+
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
   const { reservationId, html, requestId, kind, to, cc, message } = parsed.data
+  try { await staffBookingCheck(admin, userId, reservationId, 'documents'); await staffBookingCheck(admin, userId, reservationId, 'view_financials'); } catch { return json({ error: 'Document access denied' }, 403) }
   // The recipient always comes from the saved booking, never from the browser.
   const { data: r } = await admin.from('booking_reservations').select('id,reservation_no,customer_email,customer_first_name,customer_last_name').eq('id', reservationId).single()
   if (!r) return json({ error: 'Booking not found' }, 404)

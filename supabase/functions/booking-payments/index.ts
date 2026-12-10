@@ -1,3 +1,4 @@
+import { staffBookingCheck, staffPermissionCheck } from '../_shared/booking-staff-access.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3.23.8'
@@ -23,7 +24,8 @@ async function staff(req: Request, admin: Db, url: string, anon: string) {
   const id = data?.claims?.sub
   if (!id) return null
   const { data: roles } = await admin.from('user_roles').select('role').eq('user_id', id).in('role', ['admin', 'moderator']).limit(1)
-  return roles?.length ? id : null
+  const { data: permitted } = await admin.rpc('booking_staff_permission', { _user: id, _key: 'view_financials' })
+  return permitted === true ? id : null
 }
 
 async function settle(admin: Db, op: Record<string, any>, outcome: PxPostOutcome) {
@@ -70,6 +72,7 @@ Deno.serve(async req => {
     if (body.action === 'status') {
       const { data: op } = await admin.from('booking_payment_operations').select('*').eq('id', body.paymentId).not('reservation_id', 'is', null).single()
       if (!op) return json({ error: 'Payment not found' }, 404)
+      await staffBookingCheck(admin, userId, op.reservation_id, 'view_financials')
       if (['succeeded', 'failed'].includes(op.status) || op.kind === 'checkout') return json({ payment: op })
       const xml = await pxPostRequest(windcavePxPostStatus({ ...creds, txnId: op.txn_id }))
       return json({ payment: await settle(admin, op, windcavePxPostOutcome(xml, { txnId: op.txn_id, amount: Number(op.amount), type: op.kind === 'refund' ? 'Refund' : 'Purchase' })) })
@@ -78,6 +81,7 @@ Deno.serve(async req => {
     if (body.action === 'charge') {
       const { data: reservation } = await admin.from('booking_reservations').select('id,reservation_no').eq('id', body.reservationId).single()
       if (!reservation) return json({ error: 'Booking not found' }, 404)
+      await staffBookingCheck(admin, userId, reservation.id, 'charge_cards')
       const claim = await admin.rpc('booking_claim_payment_operation', { _request: body.requestId, _reservation: reservation.id, _booking: null, _interim: null, _kind: 'charge', _parent: null, _card: body.cardId, _amount: body.amount, _reference: bookingCardMerchantReference(reservation.reservation_no, body.requestId), _reason: '', _staff: userId })
       if (claim.error) return json({ error: claim.error.message }, 409)
       const op = claim.data.operation
@@ -92,6 +96,7 @@ Deno.serve(async req => {
 
     const { data: original } = await admin.from('booking_payment_operations').select('*').eq('id', body.paymentId).not('reservation_id', 'is', null).single()
     if (!original) return json({ error: 'Original payment not found' }, 404)
+    await staffBookingCheck(admin, userId, original.reservation_id, 'refund_payments')
     const { data: reservation } = await admin.from('booking_reservations').select('reservation_no').eq('id', original.reservation_id).single()
     if (!reservation) return json({ error: 'Booking not found' }, 404)
     const claim = await admin.rpc('booking_claim_payment_operation', { _request: body.requestId, _reservation: original.reservation_id, _booking: null, _interim: null, _kind: 'refund', _parent: original.id, _card: null, _amount: body.amount, _reference: bookingCardMerchantReference(reservation.reservation_no, body.requestId), _reason: body.reason, _staff: userId })

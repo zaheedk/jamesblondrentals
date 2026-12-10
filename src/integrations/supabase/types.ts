@@ -1473,6 +1473,106 @@ export type Database = {
           },
         ]
       }
+      booking_staff_access: {
+        Row: {
+          access_level: string
+          active: boolean
+          created_at: string
+          deleted: boolean
+          email: string
+          first_name: string
+          last_name: string
+          location_id: string | null
+          menus: NonNullable<Json>
+          notes: string
+          permissions: NonNullable<Json>
+          phone: string
+          revision: number
+          staff_role: string
+          title: string
+          updated_at: string
+          user_id: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_level?: string
+          active?: boolean
+          created_at?: string
+          deleted?: boolean
+          email: string
+          first_name?: string
+          last_name?: string
+          location_id?: string | null
+          menus?: NonNullable<Json>
+          notes?: string
+          permissions?: NonNullable<Json>
+          phone?: string
+          revision?: number
+          staff_role?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+          username?: string
+        }
+        Update: {
+          access_level?: string
+          active?: boolean
+          created_at?: string
+          deleted?: boolean
+          email?: string
+          first_name?: string
+          last_name?: string
+          location_id?: string | null
+          menus?: NonNullable<Json>
+          notes?: string
+          permissions?: NonNullable<Json>
+          phone?: string
+          revision?: number
+          staff_role?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_staff_access_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_staff_history: {
+        Row: {
+          action: string
+          changed_by: string
+          created_at: string
+          detail: NonNullable<Json>
+          id: string
+          staff_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          changed_by: string
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: string
+          staff_id: string
+        }
+        Update: {
+          action?: string
+          changed_by?: string
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: string
+          staff_id?: string
+        }
+        Relationships: []
+      }
       booking_system_parameters: {
         Row: {
           created_at: string
@@ -3314,6 +3414,26 @@ export type Database = {
           _settings: Json
         }
         Returns: string
+      }
+      booking_staff_booking: {
+        Args: { _booking: string; _permission?: string; _user: string }
+        Returns: boolean
+      }
+      booking_staff_location: {
+        Args: { _location: string; _user: string }
+        Returns: boolean
+      }
+      booking_staff_menu: {
+        Args: { _key: string; _user: string }
+        Returns: boolean
+      }
+      booking_staff_permission: {
+        Args: { _key: string; _user: string }
+        Returns: boolean
+      }
+      booking_staff_save: {
+        Args: { _actor: string; _data: Json; _revision: number; _user: string }
+        Returns: number
       }
       booking_system_setup_save: {
         Args: { _id: string; _kind: string; _payload: Json; _revision: number }

@@ -3,7 +3,8 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { useUserRole } from '@/hooks/use-user-role';
+import { useBookingStaff } from '@/hooks/use-booking-staff';
+import BookingStaffManagement from '@/components/admin/BookingStaffManagement';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -37,6 +38,7 @@ const sections = [
   { id: 'vehicles', label: 'Vehicles', icon: Car, description: 'Maintain vehicle identity, specifications, assignment and register status.' },
   { id: 'vehicle-status', label: 'Vehicle status', icon: ClipboardCheck, description: 'Vehicle cleaning, fuel, mileage and current location.' },
   { id: 'compliance', label: 'Compliance', icon: ShieldCheck, description: 'Monitor inspection, registration, road user charges and servicing.' },
+  { id: 'staff', label: 'Users & permissions', icon: ShieldCheck, description: 'Staff accounts, assigned locations and application access.' },
   { id: 'system-setup', label: 'System setup', icon: Settings2, description: 'Configure pricing structures, payment classifications and reference data.' },
   { id: 'system-parameters', label: 'System parameters', icon: Settings2, description: 'Yes/No and value settings that control how the booking system behaves.' },
   { id: 'company', label: 'Company', icon: Building2, description: 'Maintain the organisation details used by the booking workspace.' },
@@ -49,7 +51,7 @@ const sections = [
 const sectionGroups = [
   { label: 'Workspace', items: ['overview', 'reservations', 'daily-activity', 'reports'] },
   { label: 'Fleet administration', items: ['vehicles', 'vehicle-status', 'compliance'] },
-  { label: 'Booking configuration', items: ['system-setup', 'system-parameters', 'company', 'locations', 'category-types', 'categories', 'agencies', 'extras'] },
+  { label: 'Booking configuration', items: ['staff', 'system-setup', 'system-parameters', 'company', 'locations', 'category-types', 'categories', 'agencies', 'extras'] },
 ];
 const moduleLinks = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
@@ -63,7 +65,10 @@ const moduleLinks = [
 
 export default function AdminBookingManagement() {
   const { user, loading } = useAuth();
-  const { isOfficeAdmin, isLoading } = useUserRole();
+  const staffAccess = useBookingStaff();
+  const isOfficeAdmin = staffAccess.active; const isLoading = staffAccess.isLoading;
+  const canOpen = (id: string) => id === 'staff' ? staffAccess.companyAdmin : staffAccess.allowed(id);
+  const visibleSections = sections.filter(s => canOpen(s.id));
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const tab = sections.some(s => s.id === params.get('view')) ? params.get('view') : 'overview';
@@ -105,6 +110,8 @@ export default function AdminBookingManagement() {
   if (loading || isLoading) return <div className="p-8"><Skeleton className="h-72 w-full" /></div>;
   if (!user) return <Navigate to="/login" replace />;
   if (!isOfficeAdmin) return <div className="p-12 text-center"><h1 className="text-2xl font-semibold">Access restricted</h1><p className="mt-2 text-muted-foreground">This workspace is only available to office staff.</p><Button asChild variant="outline" className="mt-4"><Link to="/member-dashboard">Back to dashboard</Link></Button></div>;
+  if (staffAccess.error) return <div role="alert" className="p-8 text-destructive">Staff access could not be verified.</div>;
+  if (!canOpen(tab || 'overview')) return <div className="management-theme p-8"><h1 className="text-xl font-semibold">Access restricted</h1><Button className="mt-4" onClick={() => setParams({ view: visibleSections[0]?.id || 'reservations' })}>Back to workspace</Button></div>;
   if (tab === 'reservations' && params.get('desk-form')) return <div className="management-theme min-h-screen bg-background text-foreground">
     <PageSEO title="Booking form | James Blond Rentals" description="James Blond staff booking form." canonical="/admin/management" noindex />
     <main className="reservation-form-window w-full p-3 sm:p-5">
@@ -135,7 +142,7 @@ export default function AdminBookingManagement() {
       <div className="flex items-center gap-2"><Button variant="ghost" size="sm" className="management-shell-button" aria-label="Reservation quick search" onClick={() => setQuickSearchOpen(true)}><Search className="h-4 w-4" /><span className="hidden sm:inline">Reservation quick search</span></Button><Badge className="management-shell-badge hidden sm:inline-flex" variant="outline"><ShieldCheck className="mr-1.5 h-3 w-3" />Staff workspace</Badge><Button asChild variant="ghost" size="sm" className="management-shell-button"><Link to="/member-dashboard"><ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Admin dashboard</span></Link></Button></div>
     </header>
     <nav className="management-module-strip sticky top-14 z-40" aria-label="Booking management modules">
-      <div className="management-module-strip-inner">{moduleLinks.map(module => {
+      <div className="management-module-strip-inner">{moduleLinks.filter(m => canOpen(m.id)).map(module => {
         const active = tab === module.id || (module.id === 'vehicles' && tab === 'vehicle-status') || (module.id === 'company' && ['locations', 'category-types', 'categories', 'extras'].includes(tab));
         return <Button key={module.id} variant="ghost" className="management-module-link" aria-current={active ? 'page' : undefined} onClick={() => switchTab(module.id)}><module.icon className="h-5 w-5" /><span>{module.label}</span></Button>;
       })}</div>
@@ -143,12 +150,12 @@ export default function AdminBookingManagement() {
     <div className="flex min-h-[calc(100vh-8rem)]">
       <aside className={`${collapsed ? 'w-[68px]' : 'w-[248px]'} management-sidebar sticky top-32 hidden h-[calc(100vh-8rem)] shrink-0 flex-col border-r transition-[width] md:flex`}>
         <nav aria-label="Management sections" className="management-navigation flex-1 overflow-y-auto py-3">
-          {sectionGroups.map(group => <div key={group.label} className="management-nav-group">{!collapsed && <p className="management-nav-label">{group.label}</p>}{group.items.map(id => { const s = sections.find(item => item.id === id)!; return <Button key={s.id} variant="ghost" className={`management-nav-item w-full ${collapsed ? 'justify-center px-0' : 'justify-start'}`} title={s.label} aria-current={tab === s.id ? 'page' : undefined} aria-label={s.label} onClick={() => switchTab(s.id)}><s.icon className="h-4 w-4 shrink-0" />{!collapsed && <span className="ml-3 truncate">{s.label}</span>}</Button>; })}</div>)}
+          {sectionGroups.map(group => <div key={group.label} className="management-nav-group">{!collapsed && <p className="management-nav-label">{group.label}</p>}{group.items.filter(canOpen).map(id => { const s = sections.find(item => item.id === id)!; return <Button key={s.id} variant="ghost" className={`management-nav-item w-full ${collapsed ? 'justify-center px-0' : 'justify-start'}`} title={s.label} aria-current={tab === s.id ? 'page' : undefined} aria-label={s.label} onClick={() => switchTab(s.id)}><s.icon className="h-4 w-4 shrink-0" />{!collapsed && <span className="ml-3 truncate">{s.label}</span>}</Button>; })}</div>)}
         </nav>
         <div className="management-sidebar-footer">{!collapsed && <><span className="management-environment-dot" /><span>Staff administration</span></>}</div>
       </aside>
       <div className="min-w-0 flex-1">
-        <nav className="management-mobile-nav flex gap-1 overflow-x-auto border-b bg-card p-2 md:hidden" aria-label="Mobile management sections">{sections.map(s => <Button key={s.id} className="shrink-0" size="sm" variant={tab === s.id ? 'secondary' : 'ghost'} onClick={() => switchTab(s.id)}><s.icon className="mr-2 h-4 w-4" />{s.label}</Button>)}</nav>
+        <nav className="management-mobile-nav flex gap-1 overflow-x-auto border-b bg-card p-2 md:hidden" aria-label="Mobile management sections">{visibleSections.map(s => <Button key={s.id} className="shrink-0" size="sm" variant={tab === s.id ? 'secondary' : 'ghost'} onClick={() => switchTab(s.id)}><s.icon className="mr-2 h-4 w-4" />{s.label}</Button>)}</nav>
         <main className="management-page mx-auto w-full max-w-[1800px] p-4 md:p-6">
           <div className="management-page-header">
             <div className="min-w-0"><p className="management-page-kicker">Booking Management <span>/</span> {activeSection.label}</p><h1>{activeSection.label}</h1><p className="management-page-description">{activeSection.description}</p></div>
@@ -166,6 +173,7 @@ export default function AdminBookingManagement() {
               onAddVehicle={() => setEditing(null)}
             />}
             {(tab === 'vehicles' || tab === 'compliance') && <section><div className="management-toolbar flex flex-wrap gap-3"><div className="w-full sm:w-72"><label htmlFor="fleet-search" className="management-filter-label">Search fleet</label><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input id="fleet-search" className="pl-9" aria-label="Search fleet" placeholder="Registration, model or fleet number" value={query} onChange={e => setQuery(e.target.value)} /></div></div><div><label htmlFor="fleet-location-filter" className="management-filter-label">Location</label><select id="fleet-location-filter" aria-label="Filter location" className="management-native-select max-w-full" value={branch} onChange={e => setBranch(e.target.value)}><option value="">All locations</option>{branches.map(b => <option key={b.id} value={b.code}>{b.name}</option>)}</select></div><div><label htmlFor="fleet-status-filter" className="management-filter-label">Register status</label><select id="fleet-status-filter" aria-label="Filter fleet status" className="management-native-select" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div><span className="management-record-count">{filtered.length} vehicles</span></div>{fleetTable(filtered, tab === 'compliance')}</section>}
+            {tab === 'staff' && <BookingStaffManagement userId={user.id} locations={branches} />}
             {tab === 'company' && <BookingCompanySettings userId={user.id} />}
             {tab === 'system-parameters' && <BookingSystemParameters userId={user.id} />}
             {tab === 'vehicle-status' && <VehicleStatus key={user.id} vehicles={vehicles} branches={branches} />}

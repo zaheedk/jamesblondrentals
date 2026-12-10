@@ -1,3 +1,4 @@
+import { staffBookingCheck, staffPermissionCheck } from '../_shared/booking-staff-access.ts'
 import { customerBookingNumber } from '../_shared/customer-booking-number.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3.23.8'
@@ -58,7 +59,8 @@ async function staffUser(req: Request, admin: AdminClient, url: string, anonKey:
   const { data, error } = await userClient.auth.getClaims(authHeader.replace(/^Bearer\s+/i, ''))
   if (error || !data?.claims?.sub) return null
   const { data: roles, error: roleError } = await admin.from('user_roles').select('role').eq('user_id', data.claims.sub).in('role', ['admin', 'moderator']).limit(1)
-  if (roleError || !roles?.length) return null
+  const { data: permitted } = await admin.rpc('booking_staff_permission', { _user: data.claims.sub, _key: 'view_cards' })
+  if (permitted !== true) return null
   return data.claims.sub
 }
 
@@ -190,6 +192,8 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === 'check-windcave') {
+      const { data: companyAdmin } = await admin.rpc('has_role', { _user_id: userId, _role: 'admin' });
+      if (companyAdmin !== true) return json({ error: 'Company administrator required' }, 403)
       const response = await windcavePxPayRequest(windcavePxPayGenerateRequest({
         ...pxPayCredentials(), merchantReference: 'JB-PXPAY-CONNECTION-CHECK', txnId: bookingCardTxnId(crypto.randomUUID()),
         returnUrl: 'https://www.jamesblond.co.nz/admin/card-save-return',
@@ -200,6 +204,8 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === 'send-link') {
+      await staffBookingCheck(admin, userId, body.reservationId, 'view_cards')
+      await staffBookingCheck(admin, userId, body.reservationId, 'documents')
       if (!allowedStaffCardReturnOrigin(body.origin)) return json({ error: 'Link address is not allowed' }, 400)
       const { data: r } = await admin.from('booking_reservations').select('id,reservation_no,status,customer_email,customer_first_name,customer_last_name').eq('id', body.reservationId).single()
       if (!r) return json({ error: 'Reservation not found' }, 404)
@@ -226,7 +232,13 @@ Deno.serve(async (req) => {
       return json({ sent: true, to: recipient })
     }
 
-    if (body.action === 'confirm') return await confirmCardAttempt(admin, body.attemptId, body.result)
+    if (body.action === 'confirm') {
+      const { data: attempt } = await admin.from('booking_payment_methods').select('reservation_id').eq('id', body.attemptId).single()
+      if (!attempt?.reservation_id) return json({ error: 'Card attempt not found' }, 404)
+      await staffBookingCheck(admin, userId, attempt.reservation_id, 'view_cards')
+      return await confirmCardAttempt(admin, body.attemptId, body.result)
+    }
+    await staffBookingCheck(admin, userId, body.reservationId, 'view_cards')
 
     if (!allowedStaffCardReturnOrigin(body.returnOrigin)) return json({ error: 'Return address is not allowed' }, 400)
     const { data: reservation, error: reservationError } = await admin.from('booking_reservations').select('id,reservation_no,status,customer_id,customer_email,customer_phone,customer_mobile').eq('id', body.reservationId).single()

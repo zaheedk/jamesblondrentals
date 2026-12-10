@@ -49,3 +49,5 @@
 
 - RCM proxy signs server-side, permits public search and verified owner/admin reads, and denies generic writes; restoration uses dedicated validated operations, never reopening the relay.
 - RCM quote access uses hashed expiring fragment credentials, live email scope and a summary whitelist; bare references only request fixed-recipient emails. Financial writes await verified provider contracts.
+- Staff accounts are administered only through booking-staff with server-verified company-admin identity and revision-checked booking_staff_save; managed roles remain in a separate access table and override legacy elevated roles, preventing privilege inheritance.
+- Staff booking and financial access uses booking_staff_booking/location/permission guards in RLS, atomic saves and provider actions; the cross-location exception permits new creation only, never reading or editing another location's existing records.
