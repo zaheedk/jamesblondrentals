@@ -38,9 +38,9 @@ export default function StaffLoginForm() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.'); }
     finally { setSubmitting(false); }
   };
-  return <Card className="mx-auto w-full max-w-md">
-    <CardHeader><CardTitle className="text-2xl">James Blond Staff Login</CardTitle></CardHeader>
-    <CardContent>
+  return <Card className="mx-auto w-full max-w-md rounded-sm shadow-sm">
+    <CardHeader className="border-b bg-muted/40"><CardTitle className="text-xl">Staff sign in</CardTitle></CardHeader>
+    <CardContent className="pt-6">
       <form onSubmit={submit} className="space-y-5">
         {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
         <div className="space-y-2"><Label htmlFor="staff-username">Username</Label><div className="relative">

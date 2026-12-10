@@ -1,5 +1,5 @@
 import React from 'react';
-import { useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import { ResourcePreloader } from '@/components/ResourcePreloader';
@@ -8,13 +8,20 @@ import SiteJsonLd from '@/components/SiteJsonLd';
 import ChristchurchBreadcrumbs from '@/components/ChristchurchBreadcrumbs';
 import SocialProofNotifications from '@/components/SocialProofNotifications';
 import FloatingPhoneButton from './FloatingPhoneButton';
-import { isBookingHost } from '@/lib/booking-host';
+import { isBookingHost, isStaffSystemPath, BOOKING_DASHBOARD } from '@/lib/booking-host';
 
 const CHROMELESS_ROUTES = ['/admin/management', '/admin/rental-agreement', '/photos', '/photo-gallery', '/ra', '/embed/'];
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
-  const isChromeless = isBookingHost(window.location.hostname) || CHROMELESS_ROUTES.some(route => location.pathname.startsWith(route));
+  const bookingHost = isBookingHost(window.location.hostname);
+  const isChromeless = CHROMELESS_ROUTES.some(route => location.pathname.startsWith(route));
+
+  if (bookingHost) {
+    return <div className="management-theme min-h-screen bg-background text-foreground">
+      {isStaffSystemPath(location.pathname) ? children : <Navigate to={BOOKING_DASHBOARD} replace />}
+    </div>;
+  }
 
   if (isChromeless) {
     return (

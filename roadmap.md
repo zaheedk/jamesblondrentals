@@ -26,6 +26,11 @@
 
 # Roadmap
 
+## Enterprise staff system presentation — 11 December 2026
+- [x] Isolate staff-host navigation from public pages and customer portal; apply the existing enterprise theme to login and replace portal exit links with staff sign-out.
+- [x] Thirty-eight tests pass; simulated desktop/mobile checks confirm enterprise login, dashboard/sign-out, no public navigation/footer/provider controls and public/customer-page redirects; customer login unchanged and preview build OK.
+- [ ] Real staff-session dashboard verification — blocked: user-managed Supabase cannot mint an authorised session; simulated checks are not live staff verification.
+
 ## Staff username login — 11 December 2026
 - [x] Add server-only username/password login with private identity resolution and attempt limits; staff signup and provider buttons remain unavailable on the staff hostname.
 - [x] Thirty-six tests pass, including unknown/disabled/deleted/duplicate staff and mismatched sessions; simulated username success/failure, dashboard navigation, registration blocking and mobile layout pass; customer login unchanged and preview build OK.

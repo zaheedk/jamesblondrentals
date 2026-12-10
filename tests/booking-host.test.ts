@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { isBookingHost, loginDestination } from '../src/lib/booking-host';
+import { isBookingHost, isStaffSystemPath, loginDestination } from '../src/lib/booking-host';
 
 test('booking address opens the booking dashboard after login', () => {
   expect(loginDestination('bookings.jamesblond.co.nz')).toBe('/admin/management');
@@ -18,4 +18,10 @@ test('external navigation state is rejected', () => {
   for (const requested of ['https://example.com', '//example.com', '/\\example.com', { pathname: '/admin' }]) {
     expect(loginDestination('www.jamesblond.co.nz', requested)).toBe('/member-dashboard');
   }
+});
+test('staff system does not serve public website or customer-portal pages', () => {
+  for (const path of ['/price-guide', '/contact', '/vehicles', '/fleet/cars', '/member-dashboard', '/register', '/faq']) expect(isStaffSystemPath(path)).toBe(false);
+});
+test('staff booking forms, agreements, photos and recovery remain accessible', () => {
+  for (const path of ['/', '/login', '/admin/management', '/admin/rental-agreement', '/admin/card-save-return', '/ra', '/photos', '/photo-gallery', '/reset-password']) expect(isStaffSystemPath(path)).toBe(true);
 });
