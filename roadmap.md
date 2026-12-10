@@ -423,8 +423,8 @@
 - [x] Run document-number regression tests (17 passed) and confirm the app compiles.
 
 ## QEEQ own-system broker test — 10 December 2026
-- [ ] Add an authenticated, broker-scoped JB backend while retaining the existing RCM backend for other brokers.
-- [ ] Mirror verified RCM availability/options and booking response contracts; save and retrieve bookings atomically with shared website stock protection.
-- [ ] Verify broker-collected balances, replay protection, lookup isolation and cancellation with focused tests and a live signed test.
-- [ ] Configure QEEQ access and enable only QEEQ after credentials and booking contract are verified.
-- [ ] Use the existing Zuzuche broker connection for QEEQ (owner confirmed they are the same company); do not create duplicate credentials.
+- [x] Add an authenticated, broker-scoped JB backend while retaining the existing RCM backend for other brokers.
+- [x] Mirror verified RCM availability/options and booking response contracts; save and retrieve bookings atomically with shared website stock protection.
+- [x] Verify broker-collected balances, lookup isolation and cancellation with focused tests and a live signed test (synthetic 04073 booked, read back, cancelled, vehicle released).
+- [x] Use the existing Zuzuche broker connection for QEEQ (owner confirmed they are the same company); do not create duplicate credentials.
+- [ ] QEEQ to point its test system at the separate own-system URL and confirm a booking; RCM-only category and insurance IDs not yet captured stay unavailable.

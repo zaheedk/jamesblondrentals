@@ -75,5 +75,6 @@ export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   if (!ref) return { status: "ERR", error: "Missing Parameter 'refno', broker booking reference." };
   const selectedQuote = { ...q, vehiclecategorytypeid: types[q.vehicle_type] || 0, selected_insurance: ins, selected_extras: extras.selected, extras_total: extras.total, after_hours_total: q.after_hours.total, estimated_total: money.total, branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, source: "broker_api" };
   const r = await db.rpc("broker_booking_save", { _broker: brokerId, _reference: ref.slice(0, 100), _hash: await hash(body), _payload: body, _quote: selectedQuote, _candidates: g.ids, _branch: s.branch, _start: new Date(timestamp(s.pickup)).toISOString(), _end: new Date(timestamp(s.dropoff)).toISOString(), _name: name, _email: email, _phone: phone, _age: s.age, _collected: roundMoney(money.collected) }); fail(r.error);
-  return ok(base, bookingResults(r.data));
+  const flagged = { agentinfo: records(base.agentinfo).map(a => ({ ...a, agentcollected: money.collected > 0 ? "1" : "0" })) };
+  return ok(flagged, bookingResults(r.data));
 }

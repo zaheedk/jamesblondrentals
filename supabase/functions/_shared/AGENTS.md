@@ -3,3 +3,5 @@
 - Customer email and document numbers, including PDF filenames, use the shared display formatter and persisted sequential website booking number; internal identifiers remain unchanged in verification, signatures, storage and secure URLs to preserve matching.
 - Keep database number resolution separate from the pure customer-number formatter so browser document rendering never imports server-only dependencies.
 - New Windcave merchant references use the saved five-digit booking number; transaction IDs remain unique and existing checkout/card-save results retain exact original matching so in-flight payments still reconcile.
+- Own-system broker tests use the separate /agent/jb/booking/v3.2/ URL and per-broker jb_test_enabled; the normal broker URL keeps forwarding to RCM, so testing cannot redirect live broker traffic.
+- Broker own-system bookings reuse interim allocation under its advisory lock and record agent-collected money only from that booking's agentcollected instruction; reference retries must match the original request hash.
