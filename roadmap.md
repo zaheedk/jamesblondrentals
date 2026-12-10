@@ -451,3 +451,10 @@
 - [x] Produce and validate a 10-page Word developer guide covering every implemented method, examples, signing, collection, errors and current limitations; inspect all pages.
 - [x] Prepare a one-page Word reply attaching the documentation and explicitly requesting sanitised error evidence, as the owner requested at 11:04 UTC.
 - [ ] ECR to retry supported signed calls and supply sanitised details if they still fail; awaiting ECR, not a local change.
+
+## Open existing and new bookings — 11 December 2026
+- [ ] Enable local customer-detail maintenance on imported RCM copies without changing their original charges or live RCM records.
+- [ ] Bring website, phone and broker bookings into Booking Management with preserved live availability, verified payments and booking identity.
+- [ ] Connect agreement printing alongside existing fees, payments and booking documents.
+- [ ] Verify staff user-setup status and report remaining access-control gaps accurately.
+- [ ] Test booking maintenance, source isolation and document/payment totals.
