@@ -26,6 +26,11 @@
 
 # Roadmap
 
+## Staff password entry — 11 December 2026
+- [x] Add optional confirmed password entry to new and existing staff; blank retains current credentials and only server-verified administrators can apply changes through Auth.
+- [x] Fifteen focused tests pass; synthetic create/edit, mismatch rejection, blank preservation and credential clearing pass with no runtime errors or mobile overflow; preview build OK and booking-staff deployed.
+- [ ] Real signed-in password save and staff login — blocked: user-managed Supabase cannot mint an authorised administrator session.
+
 ## Additional-driver existing-record lookup — 8 December 2026
 - [x] Reuse the staff-only primary-driver search in additional-driver surname, email and mobile fields; selection fills contact, address and licence details without changing the primary driver or existing customer record
 - [x] Read primary/additional-driver form, shared lookup, live search function, portal reuse/sync and agreement display; portal remains owner-scoped and no background process searches staff customer records

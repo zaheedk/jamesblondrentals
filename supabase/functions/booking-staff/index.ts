@@ -2,11 +2,12 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3.23.8';
 import { customerAccess, AccessError } from '../_shared/customer-access.ts';
 import { staffPermissions, staffMenus, accessLevels } from '../_shared/booking-staff-policy.ts';
+import { staffPasswordError, setStaffPassword } from '../_shared/booking-staff-password.ts';
 const json = (data: unknown, status=200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const Details = z.object({ first_name:z.string().trim().min(1).max(80),last_name:z.string().trim().min(1).max(80),username:z.string().max(80),title:z.string().max(120),email:z.string().trim().email().max(254),phone:z.string().max(30),location_id:z.string().uuid().nullable(),staff_role:z.enum(['company_admin','standard']),access_level:z.enum(['head_office_manager','head_office_operator','location_manager','location_operator']),permissions:z.record(z.boolean()).refine(p=>Object.keys(p).every(k=>k in staffPermissions)),menus:z.record(z.boolean()).refine(p=>Object.keys(p).every(k=>k in staffMenus)),notes:z.string().max(4000),active:z.boolean(),deleted:z.boolean() }).strict();
 const Body=z.discriminatedUnion('action',[
  z.object({action:z.literal('list')}),z.object({action:z.literal('history'),userId:z.string().uuid()}),
- z.object({action:z.literal('save'),userId:z.string().uuid().nullable(),revision:z.number().int().min(0),details:Details}),
+ z.object({action:z.literal('save'),userId:z.string().uuid().nullable(),revision:z.number().int().min(0),details:Details,password:z.string().optional()}),
  z.object({action:z.literal('invite'),userId:z.string().uuid()}),z.object({action:z.literal('reset'),userId:z.string().uuid()})
 ]);
 Deno.serve(async req=>{
@@ -33,6 +34,8 @@ Deno.serve(async req=>{
   }
   if(b.action==='save'){
    const d=b.details;
+   const passwordError=staffPasswordError(b.password);if(passwordError)return json({error:passwordError},400);
+   if(b.password&&(!d.active||d.deleted))return json({error:'Enable staff access before setting a password'},400);
    if(d.staff_role==='standard'&&['location_manager','location_operator'].includes(d.access_level)&&!d.location_id)return json({error:'Choose the assigned location'},400);
    let id=b.userId;
    if(!id){
@@ -47,7 +50,10 @@ Deno.serve(async req=>{
    const identity=await access.admin.auth.admin.getUserById(id);if(identity.error)throw identity.error;
    if(identity.data.user.email?.toLowerCase()!==d.email.toLowerCase())return json({error:'The email must match this sign-in account; create a separate staff entry for another address'},400);
    const saved=await access.admin.rpc('booking_staff_save',{_actor:access.user.id,_user:id,_revision:b.revision,_data:d});if(saved.error)throw saved.error;
-   return json({userId:id,revision:saved.data});
+   // Apply credentials only after identity and revision-checked staff access have been saved.
+   const credentialError=b.password?await setStaffPassword(id,b.password,(user,attributes)=>access.admin.auth.admin.updateUserById(user,attributes)):null;
+   if(b.password&&!credentialError)await access.admin.from('booking_staff_history').insert({staff_id:id,changed_by:access.user.id,action:'password_set'});
+   return json({userId:id,revision:saved.data,passwordError:credentialError,passwordChanged:!!b.password&&!credentialError});
   }
   const {data:s,error}=await access.admin.from('booking_staff_access').select('email,active,deleted').eq('user_id',b.userId).single();if(error||!s)throw new AccessError('Save staff details first',400);
   if(!s.active||s.deleted)throw new AccessError('Enable staff access before sending an account email',400);
