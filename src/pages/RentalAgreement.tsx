@@ -28,6 +28,7 @@ import { uploadVehiclePhoto } from "@/lib/upload-vehicle-photo";
 import { upsertPhotoBatch } from "@/lib/photo-batch-index";
 import type { RCMBookingInfoResponse } from "@/lib/api/rcm-api-types";
 import jsPDF from "jspdf";
+import { loadDeskAgreement } from "@/lib/desk-agreement";
 
 const getAuthHeaders = async () => {
   const { data: { session } } = await supabase.auth.getSession();
@@ -47,7 +48,9 @@ const parseMoneyValue = (value: unknown) => {
 const RentalAgreement = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [reservationRef, setReservationRef] = useState(searchParams.get("ref") || "");
+  const deskId = searchParams.get("desk");
+  const [deskRevision, setDeskRevision] = useState<number | null>(null);
+  const [reservationRef, setReservationRef] = useState(searchParams.get("desk") || searchParams.get("ref") || "");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -100,7 +103,7 @@ const RentalAgreement = () => {
   }, []);
 
   useEffect(() => {
-    if (searchParams.get("ref")) {
+    if (searchParams.get("ref") || deskId) {
       fetchBookingInfo();
     }
   }, []);
@@ -118,6 +121,22 @@ const RentalAgreement = () => {
     setSignedAt(null);
     setPdfUrl(null);
     try {
+      if (deskId) {
+        const result = await loadDeskAgreement(deskId);
+        setDeskRevision(result.row.revision);
+        setBookingData(result.data);
+        const b = result.data.bookinginfo?.[0];
+        setKmsOut(String(b?.kmsout ?? '')); setKmsIn(String(b?.kmsin ?? ''));
+        setFuelOut(b?.fuelout || ''); setFuelIn(b?.fuelin || '');
+        setVehicleRego(b?.vehiclerego || '');
+        if (result.signed) {
+          setAlreadySigned(true); setSaved(true);
+          setExistingSignature(result.signed.hirer_signature);
+          setExistingAdditionalSig(result.signed.additional_driver_signature);
+          setSignedAt(result.signed.signed_at);
+        }
+        return;
+      }
       // Check if agreement already exists in Supabase
       const { data: existingAgreements } = await supabase
         .from("bookings")
@@ -1142,6 +1161,17 @@ const RentalAgreement = () => {
       };
 
       const bookingInfo = bookingData.bookinginfo?.[0];
+      if (deskId) {
+        if (deskRevision == null) throw new Error('Reopen the booking agreement before signing.');
+        const result = await supabase.functions.invoke('booking-maintenance', { body: { action: 'sign', id: deskId, revision: deskRevision, snapshot: bookingData, hirer: hirerSignature, additional: additionalDriverSignature || null } });
+        if (result.error || result.data?.error) throw new Error(result.data?.error || 'Agreement could not be saved');
+        const read = await loadDeskAgreement(deskId);
+        if (!read.signed) throw new Error('The signed agreement could not be verified');
+        setBookingData(read.data); setSaved(true); setAlreadySigned(true);
+        setExistingSignature(read.signed.hirer_signature); setExistingAdditionalSig(read.signed.additional_driver_signature); setSignedAt(read.signed.signed_at);
+        toast.success('Rental agreement saved against this booking.');
+        return;
+      }
       const { data: saveResult, error: saveError } = await supabase.functions.invoke("save-rental-agreement", {
         body: {
           reservationRef,

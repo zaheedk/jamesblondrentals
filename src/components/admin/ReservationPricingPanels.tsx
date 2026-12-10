@@ -161,11 +161,12 @@ export function BookingPaymentsPanel(props: CommonProps & { renterName: string; 
   const fees = financial ? actualFeeLines(financial.extra_fees) : [];
   const payments = financial ? actualPayments(financial.payments) : [];
   const [cards, setCards] = useState<{ id: string; label: string }[]>([]);
-  const setup = useSetup(!financial);
+  const setup = useSetup(true);
   const context = useContext(props, setup.data?.categoryTypes || []);
   const draft = useMemo(() => !financial && setup.data ? calculateDraftPrice(setup.data.records, context, props.formData.pricing_selection) : null, [financial, setup.data, context.pickup, context.end, context.pickupLocationId, context.returnLocationId, context.categoryId, context.driverAge, props.formData.pricing_selection]);
   const agentPaid = draft ? agentCollectedAmount(draft, props.formData.pricing_selection.agent_collects || []) : 0;
-  const total = financial ? actualBalance(financial) : draft?.grandTotal != null ? Math.round((draft.grandTotal - agentPaid) * 100) / 100 : null;
+  const additions = financial && setup.data ? addedExtraFees(setup.data.records, context, props.formData.pricing_selection, financial.days || 1, Number(financial.total_rates || 0)) : null;
+  const total = financial ? additions ? actualBalance(financial) + additions.total : null : draft?.grandTotal != null ? Math.round((draft.grandTotal - agentPaid) * 100) / 100 : null;
   return <section className="reservation-payment-summary"><div className="reservation-payment-renter"><span>Renter’s name</span><strong>{props.renterName}</strong><span>Email</span><strong>{props.customerEmail || '—'}</strong><span>Vehicle</span><strong>{props.vehicleDescription}</strong><span>Pickup Date</span><strong>{props.pickup ? `${props.pickup.replace('T', ' ')} · ${props.locationName(props.pickupLocationId)}` : '—'}</strong><span>Dropoff Date</span><strong>{props.end ? `${props.end.replace('T', ' ')} · ${props.locationName(props.returnLocationId)}` : '—'}</strong></div>
     <div className="reservation-rate-lines"><div><strong>Rate and Fees</strong><strong>Days / Nights</strong><strong>Qty</strong><strong>Rates</strong><strong>Total</strong></div>{financial ? <>
       <div><span>Rental rate · RCM saved</span><span>{financial.days ?? '—'}</span><span>1</span><span>{nzd(financial.daily_rates)}</span><span>{nzd(financial.total_rates)}</span></div>
@@ -187,7 +188,7 @@ export function useInvoiceActions(props: InvoiceProps) {
   const setup = useSetup(true);
   const context = useContext(props, setup.data?.categoryTypes || []);
   const desk = useQuery({ queryKey: ['desk-invoice-payments', props.reservationId], enabled: !!props.reservationId, queryFn: async () => {
-    const result = await supabase.from('booking_payment_operations').select('kind,amount,status,created_at,provider_reference').eq('reservation_id', props.reservationId!).eq('status', 'succeeded').order('created_at');
+    const result = await supabase.from('booking_payment_operations').select('kind,amount,status,created_at,provider_reference').eq('reservation_id', props.reservationId || '').eq('status', 'succeeded').order('created_at');
     if (result.error) throw result.error;
     return result.data;
   } });

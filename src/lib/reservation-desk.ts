@@ -10,7 +10,7 @@ export type DeskVehicle = Tables<'vehicles'>;
 export type DeskCategory = Tables<'vehicle_categories'>;
 export type DeskLocation = Tables<'branches'>;
 export const deskStatuses = { quotation: 'Quotation draft', reservation: 'Reservation draft', cancelled: 'Cancelled', on_hire: 'Hired · RCM', returned: 'Returned · RCM' };
-export const isReadOnlyReservation = (r: Partial<DeskReservation> | null) => r?.status === 'cancelled' || r?.source?.startsWith('rcm-import-') === true;
+export const isReadOnlyReservation = (r: Partial<DeskReservation> | null) => r?.status === 'cancelled' || r?.status === 'returned' || r?.source?.startsWith('rcm-import-') === true || !!r?.interim_id;
 // Booking forms open in their own browser window, so a save in one window has to
 // tell every other open window (sheet, enquiry list) to reload its drafts.
 export const DESK_SYNC_KEY = 'booking-desk-changed';

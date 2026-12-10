@@ -3,6 +3,9 @@ project_id = "jlwvqbrtdzwrcwelyylv"
 [functions.interim-bookings]
 verify_jwt = false
 
+[functions.booking-maintenance]
+verify_jwt = false
+
 [functions]
   [functions.auth-email-hook]
     verify_jwt = false
