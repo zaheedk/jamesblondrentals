@@ -518,3 +518,8 @@
 - [x] 37 focused tests pass; synthetic desktop/mobile staff create/save/reopen/menu checks pass, no runtime errors or horizontal overflow; signed-out endpoint refuses access; build OK.
 - [ ] Real staff invitation, login and cross-location read/write verification — blocked: user-managed Supabase cannot mint a test session. MFA, IP restrictions, agent portal roles and provider-unsupported unlinked refunds are not implemented.
 - Two intentionally elevated read helpers remain advisor-flagged: booking permission checks return only the caller’s own access decision, and just-created readback returns only the creator’s new booking for five minutes; 12 older security warnings remain unchanged.
+
+## RCM availability check before confirming — 11 December 2026
+- [x] Website and broker bookings check RCM first; fully booked in RCM refuses, RCM unreachable confirms and emails staff to check RCM.
+- [x] 5 rule tests pass; booking service redeployed and starts normally.
+- [ ] Live check against RCM — waits on the RCM API coming back.

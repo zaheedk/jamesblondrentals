@@ -1,0 +1,59 @@
+// Pre-confirmation availability check against RCM (owner rule: our system is main).
+// RCM reachable + category fully booked => refuse. RCM unreachable/unclear => confirm and alert staff.
+import { normalizedName, record, records, type RecordValue } from "./broker-jb-policy.ts";
+import { bookingStaffRecipients } from "./booking-staff-recipients.ts";
+
+export type RcmCheck = { result: "available" | "unavailable" | "unchecked"; reason: string; checked_at: string };
+export interface RcmQuery { branch: string; pickup: string; dropoff: string; age: number; category: string }
+
+const BRANCH_LOCATIONS: Record<string, string> = { AKL: "West Auckland - Kelston", AAP: "Auckland Airport", CAP: "Christchurch Airport", CHC: "Christchurch Central", HML: "Hamilton", WLG: "Wellington CBD", WLGAP: "Wellington Airport" };
+const apiDate = (v: string) => `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`;
+
+/** Builds the RCM step2 request from saved RCM setup ids; null when the booking can't be mapped. */
+export function rcmStep2Request(q: RcmQuery, setup: RecordValue): RecordValue | null {
+  const loc = records(setup.locations).find(x => normalizedName(x.location) === normalizedName(BRANCH_LOCATIONS[q.branch]));
+  const ages = records(setup.driverages).filter(x => Number(x.driverage) <= q.age).sort((a, b) => Number(b.driverage) - Number(a.driverage));
+  if (!loc || !ages[0]) return null;
+  return { method: "step2", vehiclecategorytypeid: 0, pickuplocationid: Number(loc.id), dropofflocationid: Number(loc.id), pickupdate: apiDate(q.pickup), pickuptime: q.pickup.slice(11, 16), dropoffdate: apiDate(q.dropoff), dropofftime: q.dropoff.slice(11, 16), ageid: Number(ages[0].id) };
+}
+
+/** Interprets an RCM step2 reply for one category. Only a clear "not available" refuses. */
+export function interpretRcmStep2(reply: unknown, category: string): Omit<RcmCheck, "checked_at"> {
+  const r = record(reply);
+  if (String(r.status).toUpperCase() !== "OK") return { result: "unchecked", reason: `RCM replied with an error: ${String(r.error || r.status || "unknown").slice(0, 200)}` };
+  const car = records(record(r.results).availablecars).find(x => normalizedName(x.vehiclecategory) === normalizedName(category));
+  if (!car) return { result: "unchecked", reason: `RCM did not list category ${category}` };
+  return Number(car.available) === 1 ? { result: "available", reason: "RCM shows the category available" } : { result: "unavailable", reason: String(car.availablemessage || "RCM shows the category fully booked") };
+}
+
+async function sign(secret: string, body: string) {
+  const enc = new TextEncoder(), key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return [...new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(body)))].map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+export async function checkRcmAvailability(q: RcmQuery, setup: RecordValue, send: typeof fetch = fetch): Promise<RcmCheck> {
+  const checked_at = new Date().toISOString();
+  const key = Deno.env.get("RCM_API_KEY")?.trim(), secret = Deno.env.get("RCM_API_SECRET")?.trim();
+  if (!key || !secret) return { result: "unchecked", reason: "RCM credentials are not configured", checked_at };
+  const request = rcmStep2Request(q, setup);
+  if (!request) return { result: "unchecked", reason: "Branch or driver age has no RCM mapping", checked_at };
+  const body = JSON.stringify(request);
+  try {
+    const res = await send(`https://apis.rentalcarmanager.com/booking/v3.2?apikey=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", signature: await sign(secret, body) }, body, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return { result: "unchecked", reason: `RCM unreachable (HTTP ${res.status})`, checked_at };
+    return { ...interpretRcmStep2(await res.json(), q.category), checked_at };
+  } catch (e) {
+    return { result: "unchecked", reason: `RCM unreachable (${e instanceof Error ? e.name : "error"})`, checked_at };
+  }
+}
+
+/** Staff alert for bookings confirmed without an RCM answer; best effort, never blocks the booking. */
+export async function alertUncheckedBooking(label: string, details: string[], check: RcmCheck, send: typeof fetch = fetch) {
+  const key = Deno.env.get("RESEND_API_KEY");
+  if (!key || check.result !== "unchecked") return;
+  try {
+    await send("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `rcm-unchecked-${label}`.slice(0, 250) }, body: JSON.stringify({
+      from: "James Blond Rentals <info@jamesblond.co.nz>", to: bookingStaffRecipients(), subject: `Check RCM availability — ${label}`,
+      text: ["This booking was confirmed in our system without an RCM availability answer. Please check RCM and block the vehicle.", `Reason: ${check.reason}`, "", ...details].join("\n") }) });
+  } catch { /* staff can still see the booking on the desk */ }
+}

@@ -15,3 +15,4 @@
 - Staff username authentication resolves private saved accounts server-side, rate-limits attempts and returns only verified matching password-session tokens; it never creates accounts or publicly exposes username/email mappings.
 - Public enquiries require ALTCHA proofs signed server-side and bound to the full enquiry and request ID with ten-minute expiry; fixed-recipient email idempotency prevents replayed proofs from sending duplicate messages.
 - Vehicle-register reads for booking work use active managed-staff reservation and view/create rights, not legacy administrator roles; customer booking and financial reads retain their separate location scope.
+- Website and broker bookings check RCM step2 before saving: a clear RCM "not available" refuses; unreachable/unmapped confirms, records quote.rcm_check and emails staff, because our system is main and RCM outages must not stop bookings.

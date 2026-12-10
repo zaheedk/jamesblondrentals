@@ -28,6 +28,7 @@ export function staffEmail(record:StaffReservation,vehicle:{registration:string;
       "NEW WEBSITE BOOKING REQUEST — MANUAL RCM ENTRY REQUIRED",
       "This is a saved, unpaid request pending staff confirmation, not an RCM reservation. Check final charges and record the confirmed booking in RCM. Retain the website hold to prevent duplicate allocation.",
       `Website reference: ${record.reference}`, `Status: ${record.status}`, "Payment: UNPAID — no payment collected",
+      `RCM availability check: ${(q as any)?.rcm_check?.result==="available"?"available in RCM":(q as any)?.rcm_check?`NOT CHECKED — ${(q as any).rcm_check.reason}; check RCM manually`:"not recorded"}`,
       "", "CUSTOMER", `Name: ${record.customer_name}`, `Email: ${record.customer_email}`, `Phone: ${record.customer_phone}`, `Driver age: ${record.driver_age===26?"26+":record.driver_age}`, ...(q?.driver_age_entered?[`Driver age entered: ${q.driver_age_entered}`]:[]), ...(q?.flight_number?[`Flight number: ${q.flight_number}`]:[]),
       "", "HIRE DETAILS", `Category: ${q.category}`, `Allocated registration: ${vehicle.registration}`, `Vehicle model: ${vehicle.model}`,
       `Pickup branch: ${branch}`, `Return branch: ${branch}`, `Pickup: ${date(record.starts_at)} (NZ time)`, `Return: ${date(record.ends_at)} (NZ time)`, `Hire duration: ${q.days} days`,

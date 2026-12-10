@@ -9,6 +9,7 @@ import { paymentAction } from "./payments.ts";
 import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
 import { brokerAction } from "./broker.ts";
+import { alertUncheckedBooking, checkRcmAvailability } from "../_shared/rcm-availability.ts";
 // Temporary booking desk staff (need the moderator role) get the whole desk.
 const SHEET_STAFF_EMAILS=["frontdesk@jamesblond.co.nz"];
 
@@ -172,7 +173,13 @@ Deno.serve(async req=>{
     if(flight && !/^[A-Z0-9 -]{2,10}$/.test(flight))throw new Error("Please enter a valid flight number.");
     const extras=selectExtras(selected.quote.extras,body.extras);const afterHoursTotal=selected.quote.after_hours.total;
     const q={...selected.quote,selected_insurance:insurance,selected_extras:extras.selected,extras_total:extras.total,after_hours_total:afterHoursTotal,estimated_total:Math.round((selected.quote.rental+insurance.total+extras.total+afterHoursTotal)*100)/100,branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,promo_code:s.promo_code?.trim()||"",...(ageRaw?{driver_age_entered:Number(ageRaw)}:{}),...(flight?{flight_number:flight}:{})};
+    // Our system is main; RCM is checked before confirming (fully booked refuses, unreachable confirms and alerts staff).
+    const setupRow=await db.from("booking_broker_contracts").select("response").eq("method","step1").maybeSingle();
+    const rcm=await checkRcmAvailability({branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,age:s.age,category:selected.quote.category},(setupRow.data?.response as any)?.results||{});
+    if(rcm.result==="unavailable")return respond({error:"Sorry, that vehicle is no longer available for these dates. Please search again."},409);
+    (q as any).rcm_check=rcm;
     const result=await db.rpc("interim_submit",{_request_id:body.request_id,_candidates:selected.ids,_branch:s.branch,_start:new Date(timestamp(s.pickup)).toISOString(),_end:new Date(timestamp(s.dropoff)).toISOString(),_name:name,_email:email,_phone:phone,_age:s.age,_quote:q});fail(result.error);
+    await alertUncheckedBooking(`website-${body.request_id}`,[`Website booking ${String((result.data as any)?.reference||"")}`,`Category: ${selected.quote.category}`,`Branch: ${s.branch}`,`Pickup: ${s.pickup}`,`Return: ${s.dropoff}`,`Customer: ${name}, ${email}, ${phone}`],rcm);
     const notification_status=await emailStaff(body.request_id);
     return respond({...result.data,payment_status:"unpaid",notification_status});
   }catch(e){return respond({error:e instanceof Error?e.message:"Booking request failed. Please call us."},400);}
