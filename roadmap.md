@@ -467,6 +467,8 @@
 - [ ] Real signed-in form save, sheet drag and PDF opening — blocked: user-managed Supabase cannot mint a staff test session; synthetic PDF and database transaction checks are not live staff verification.
 
 ## Staff management — 11 December 2026
-- [ ] Create screenshot-aligned staff list, user details, access levels, permissions, menu access and account actions.
-- [ ] Enforce location-only booking/financial access with a separate cross-location new-booking exception.
-- [ ] Verify access rules and staff management flow; record any live-session blocker.
+- [x] Create screenshot-aligned staff list, user details, access levels, permissions, menu access, notes, access history and account actions; do not import screenshot users with duplicate sign-in emails.
+- [x] Enforce assigned-pickup-location booking/financial reads and edits through RLS, save guards and payment/document actions; permit cross-location creation with a five-minute creator-only save confirmation.
+- [x] 37 focused tests pass; synthetic desktop/mobile staff create/save/reopen/menu checks pass, no runtime errors or horizontal overflow; signed-out endpoint refuses access; build OK.
+- [ ] Real staff invitation, login and cross-location read/write verification — blocked: user-managed Supabase cannot mint a test session. MFA, IP restrictions, agent portal roles and provider-unsupported unlinked refunds are not implemented.
+- Two intentionally elevated read helpers remain advisor-flagged: booking permission checks return only the caller’s own access decision, and just-created readback returns only the creator’s new booking for five minutes; 12 older security warnings remain unchanged.
