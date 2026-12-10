@@ -1573,6 +1573,28 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_staff_login_limits: {
+        Row: {
+          attempts: number
+          key: string
+          updated_at: string
+          window_started: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          key: string
+          updated_at?: string
+          window_started?: string
+        }
+        Update: {
+          attempts?: number
+          key?: string
+          updated_at?: string
+          window_started?: string
+        }
+        Relationships: []
+      }
       booking_system_parameters: {
         Row: {
           created_at: string
@@ -3422,6 +3444,10 @@ export type Database = {
       booking_staff_created_read: { Args: { _id: string }; Returns: Json }
       booking_staff_location: {
         Args: { _location: string; _user: string }
+        Returns: boolean
+      }
+      booking_staff_login_allow: {
+        Args: { _key: string; _limit: number }
         Returns: boolean
       }
       booking_staff_menu: {
