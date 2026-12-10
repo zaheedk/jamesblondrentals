@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { backendFor, bookingResults, brokerSearch, collectedBalance, localDate, selectBrokerExtras } from '../supabase/functions/_shared/broker-jb-policy';
+
+describe('QEEQ / Zuzuche own-system test', () => {
+  it('uses the existing Zuzuche connection only on the isolated test URL', () => {
+    expect(backendFor('/agent-api/agent/jb/booking/v3.2/', 'ZUZUCHE', 'rcm', true)).toBe('jb');
+    expect(backendFor('/agent-api/agent/booking/v3.2/', 'ZUZUCHE', 'rcm', true)).toBe('rcm');
+    expect(() => backendFor('/agent-api/agent/jb/booking/v3.2/', 'OTHER', 'rcm', true)).toThrow();
+    expect(() => backendFor('/agent-api/agent/jb/booking/v3.2/', 'ZUZUCHE', 'rcm', false)).toThrow();
+  });
+  it('keeps RCM location and age IDs instead of treating them as ages or array positions', () => {
+    const setup={locations:[{id:17,location:'Hamilton'}],driverages:[{id:8,driverage:25}],categorytypes:[{id:1,vehiclecategorytype:'Car'}]};
+    expect(brokerSearch({pickuplocationid:17,dropofflocationid:17,pickupdate:'18/01/2027',dropoffdate:'21/01/2027',pickuptime:'10:00',dropoffTime:'11:00',ageid:8,vehiclecategorytypeid:1},setup)).toEqual({branch:'HML',pickup:'2027-01-18T10:00',dropoff:'2027-01-21T11:00',age:25,group:'Car'});
+  });
+  it('rejects invalid calendar dates and times', () => {
+    expect(() => localDate('31/02/2027','10:00')).toThrow();
+    expect(() => localDate('18/01/2027','25:00')).toThrow();
+  });
+  it('shows zero owing when the broker collects all rental and insurance', () => expect(collectedBalance({agentcollected:1},500,100,0,0)).toEqual({total:600,collected:600,balance:0}));
+  it('leaves uncollected extras and after-hours owing, with no bond in the rental balance', () => expect(collectedBalance({agentcollected:1},500,100,25,30)).toEqual({total:655,collected:600,balance:55}));
+  it('includes extra fees only with an explicit collection instruction', () => expect(collectedBalance({agentcollected:1,agentcollectedfees:['extras','after_hours']},500,100,25,30)).toEqual({total:655,collected:655,balance:0}));
+  it('never assumes a payment has been collected from the broker identity', () => expect(collectedBalance({},500,100,0,0).balance).toBe(600));
+  it('rejects ambiguous payment collection flags', () => expect(() => collectedBalance({agentcollected:'yes'},500,100,0,0)).toThrow());
+  it('prices optional fees at server values times quantity and rejects duplicates', () => {
+    const options=[{id:5,totalfeeamount:50,maxquantity:3}];
+    expect(selectBrokerExtras(options,[{id:5,qty:2,totalfeeamount:1}]).total).toBe(100);
+    expect(() => selectBrokerExtras(options,[{id:5,qty:1},{id:5,qty:1}])).toThrow();
+  });
+  it('returns the five-digit saved number and zero balance without inventing provider payments', () => {
+    const result=bookingResults({booking_number:'04067',status:'accepted',agent_collected_amount:600,payload:{customer:{firstname:'Test'},pickuplocationid:17,dropofflocationid:17,vehiclecategoryid:6},quote:{category:'Premium Compact',days:3,rental:500,estimated_total:600,selected_insurance:{total:100}}});
+    expect(result.reservationref).toBe('04067');
+    expect(result.reservationno).toBe(4067);
+    expect(result.bookinginfo[0].balanceowing).toBe(0);
+    expect(result.paymentinfo).toEqual([]);
+  });
+});

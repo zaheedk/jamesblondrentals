@@ -1,0 +1,78 @@
+export type RecordValue = Record<string, unknown>;
+export const record = (v: unknown): RecordValue => v && typeof v === 'object' && !Array.isArray(v) ? v as RecordValue : {};
+export const records = (v: unknown): RecordValue[] => Array.isArray(v) ? v.map(record) : [];
+export const roundMoney = (n: number) => Math.round(n * 100) / 100;
+export const normalizedName = (v: unknown) => String(v ?? '').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+export function localDate(date: unknown, time: unknown): string {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(date));
+  if (!match || !/^\d{2}:\d{2}$/.test(String(time))) throw new Error('Invalid pickup or dropoff date/time');
+  const value = `${match[3]}-${match[2]}-${match[1]}T${time}`;
+  const parsed = new Date(`${value}:00Z`);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0,16) !== value) throw new Error('Invalid pickup or dropoff date/time');
+  return value;
+}
+
+export function brokerSearch(body: RecordValue, setup: RecordValue) {
+  const pickup = records(setup.locations).find(x => String(x.id) === String(body.pickuplocationid));
+  const dropoff = records(setup.locations).find(x => String(x.id) === String(body.dropofflocationid));
+  if (!pickup || !dropoff) throw new Error('Invalid location');
+  if (String(pickup.id) !== String(dropoff.id)) throw new Error('One-way bookings are not enabled for this test');
+  const branches: Record<string,string> = { 'West Auckland - Kelston':'AKL', 'Auckland Airport':'AAP', 'Christchurch Airport':'CAP', 'Christchurch Central':'CHC', 'Hamilton':'HML', 'Wellington CBD':'WLG', 'Wellington Airport':'WLGAP' };
+  const branch = branches[String(pickup.location)];
+  if (!branch) throw new Error('Location is not available in our booking system');
+  const age = records(setup.driverages).find(x => String(x.id) === String(body.ageid));
+  if (!age) throw new Error('Invalid driver age ID');
+  const type = records(setup.categorytypes).find(x => String(x.id) === String(body.vehiclecategorytypeid));
+  if (Number(body.vehiclecategorytypeid || 0) !== 0 && !type) throw new Error('Invalid vehicle category type');
+  return { branch, pickup: localDate(body.pickupdate, body.pickuptime), dropoff: localDate(body.dropoffdate, body.dropofftime ?? body.dropoffTime), age: Number(age.driverage), ...(type ? {group:String(type.vehiclecategorytype)} : {}) };
+}
+
+export function collectedBalance(body: RecordValue, rental: number, insurance: number, extras: number, afterHours: number) {
+  const total = roundMoney(rental + insurance + extras + afterHours);
+  // The authenticated per-booking instruction, not the agency's usual terms, determines collection.
+  const flag = body.agentcollected;
+  if (flag !== undefined && ![true,false,0,1,'0','1'].includes(flag as never)) throw new Error('Invalid agentcollected flag');
+  const collected = flag === true || flag === 1 || flag === '1';
+  const feeCollection = body.agentcollectedfees;
+  if (feeCollection !== undefined && !Array.isArray(feeCollection)) throw new Error('Invalid agentcollectedfees');
+  const kinds = Array.isArray(feeCollection) ? feeCollection : [];
+  if (kinds.some(x => !['extras','after_hours'].includes(String(x)))) throw new Error('Invalid agent-collected fee type');
+  const amount = collected ? roundMoney(rental + insurance + (kinds.includes('extras') ? extras : 0) + (kinds.includes('after_hours') ? afterHours : 0)) : 0;
+  return { total, collected: amount, balance: roundMoney(total - amount) };
+}
+
+export function selectBrokerExtras(options: RecordValue[], picked: unknown) {
+  if (picked === undefined) return {selected: [], total:0};
+  if (!Array.isArray(picked) || picked.length > 20) throw new Error('Invalid optionalfees');
+  const seen = new Set<string>();
+  const selected = picked.map(value => {
+    const p = record(value), id = String(p.id), qty = Number(p.qty);
+    const option = options.find(x => String(x.id) === id);
+    if (!option || seen.has(id) || !Number.isInteger(qty) || qty < 1 || qty > Number(option.maxquantity || 1)) throw new Error('Invalid optional fee or quantity');
+    seen.add(id);
+    return {...option, qty, total:roundMoney(Number(option.totalfeeamount) * qty)};
+  });
+  return {selected, total:roundMoney(selected.reduce((sum, x) => sum + x.total, 0))};
+}
+
+export function backendFor(path: string, ref: string, configured: string, testEnabled: boolean) {
+  if (/\/agent\/jb\/booking\/v3\.2\/?$/.test(path)) {
+    if (ref.toUpperCase() !== 'ZUZUCHE' || !testEnabled) throw new Error('Own-system testing is not enabled for this broker');
+    return 'jb';
+  }
+  return configured === 'jb' ? 'jb' : 'rcm';
+}
+
+export function bookingResults(saved: RecordValue) {
+  const p = record(saved.payload), c = record(p.customer), q = record(saved.quote);
+  const number = String(saved.booking_number ?? '');
+  if (!/^\d{5}$/.test(number)) throw new Error('Booking number missing');
+  const cancelled = saved.status === 'cancelled';
+  return {
+    reservationref:number, reservationno:Number(number),
+    bookinginfo:[{reservationref:number,reservationno:Number(number),bookingstatus:cancelled?'Cancelled':'Reservation',pickuplocationid:Number(p.pickuplocationid),dropofflocationid:Number(p.dropofflocationid),pickupdate:p.pickupdate,dropoffdate:p.dropoffdate,pickuptime:p.pickuptime,dropofftime:p.dropofftime ?? p.dropoffTime,vehiclecategoryid:Number(p.vehiclecategoryid),vehiclecategorytypeid:Number(q.vehiclecategorytypeid),vehiclecategory:q.category,numberofdays:Number(q.days),totalcost:Number(q.estimated_total),totalrateafterdiscount:Number(q.rental),totalinsuranceamount:Number(record(q.selected_insurance).total),agentcollected:Number(saved.agent_collected_amount)>0?1:0,totalpayments:Number(saved.agent_collected_amount),balanceowing:roundMoney(Number(q.estimated_total)-Number(saved.agent_collected_amount)),refno:saved.agent_reference}],
+    customerinfo:[{firstname:c.firstname,lastname:c.lastname,email:c.email,mobile:c.mobile,phone:c.phone}],
+    paymentinfo:[],
+  };
+}
