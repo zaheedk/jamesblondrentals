@@ -437,6 +437,7 @@
 
 ## Economy Car Rentals onboarding — 10 December 2026
 - [x] Confirm Economy Car Rentals will use our booking system at the shared broker endpoint.
-- [ ] Securely issue a dedicated API key and signing secret for the owner to copy to Economy Car Rentals; awaiting the secure form.
-- [ ] Register ECR with server-only credential references and JB routing, without requiring RCM credentials or changing Zuzuche.
-- [ ] Test credential matching and broker routing, deploy, and provide the handover details; signed certification awaits Economy Car Rentals' test.
+- [x] Securely issue a dedicated API key and signing secret for the owner to copy to Economy Car Rentals.
+- [x] Register ECR with server-only credential references and JB routing, without requiring RCM credentials or changing Zuzuche.
+- [x] Deploy and verify signed availability, options, booking creation, lookup and cancellation through the shared public endpoint; synthetic booking 04074 was cancelled and its vehicle released; 20 credential/routing/permission tests pass.
+- [ ] Economy Car Rentals to complete its own integration certification; unknown numeric broker metadata remains omitted rather than reusing Zuzuche's identity.
