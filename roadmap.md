@@ -434,3 +434,9 @@
 - [x] Keep QEEQ/Zuzuche on its existing credentials using JB; leave other brokers' provider defaults on RCM.
 - [x] Deploy agent-api and interim-bookings, run 12 routing/contract tests and verify the shared public address returns the expected RCM-shaped invalid-key response.
 - [ ] Verify QEEQ's signed shared-endpoint search/booking/lookup — blocked by unavailable staff session on this user-managed backend; awaits QEEQ's signed test call. The earlier signed booking test used the superseded separate address.
+
+## Economy Car Rentals onboarding — 10 December 2026
+- [x] Confirm Economy Car Rentals will use our booking system at the shared broker endpoint.
+- [ ] Securely issue a dedicated API key and signing secret for the owner to copy to Economy Car Rentals; awaiting the secure form.
+- [ ] Register ECR with server-only credential references and JB routing, without requiring RCM credentials or changing Zuzuche.
+- [ ] Test credential matching and broker routing, deploy, and provide the handover details; signed certification awaits Economy Car Rentals' test.
