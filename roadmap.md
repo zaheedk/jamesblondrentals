@@ -427,3 +427,4 @@
 - [ ] Mirror verified RCM availability/options and booking response contracts; save and retrieve bookings atomically with shared website stock protection.
 - [ ] Verify broker-collected balances, replay protection, lookup isolation and cancellation with focused tests and a live signed test.
 - [ ] Configure QEEQ access and enable only QEEQ after credentials and booking contract are verified.
+- [ ] Use the existing Zuzuche broker connection for QEEQ (owner confirmed they are the same company); do not create duplicate credentials.
