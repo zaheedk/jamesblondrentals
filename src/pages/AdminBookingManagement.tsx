@@ -119,6 +119,7 @@ export default function AdminBookingManagement() {
     </main>
   </div>;
 
+  if (tab === 'reservations' && params.get('desk') === 'sheet' && !staffAccess.permission('booking_sheet')) return <div className="p-8">Reservation sheet access is restricted.</div>;
   if (tab === 'reservations' && params.get('desk') === 'sheet') return <div className="management-theme min-h-screen bg-background text-foreground">
     <PageSEO title="Reservation sheet | James Blond Rentals" description="James Blond staff reservation sheet." canonical="/admin/management" noindex />
     <main className="w-full min-w-0 p-3 sm:p-5">
