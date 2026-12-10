@@ -1,5 +1,5 @@
 import {test,expect} from "bun:test";
-import {displaySearchResults,type Source,type Vehicle,type Search} from "../supabase/functions/interim-bookings/engine";
+import {available,displaySearchResults,quote,type Source,type Vehicle,type Search} from "../supabase/functions/interim-bookings/engine";
 import raw from "../supabase/functions/interim-bookings/source-data.json";
 const clean=(rows:Record<string,unknown>[])=>rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v==null?"":String(v)])));
 const source:Source={rates:raw.rates,insurance:clean(raw.insurance),extras:clean(raw.extras),mileage:clean(raw.mileage)};
@@ -24,4 +24,13 @@ test("available and unavailable categories appear together without unrelated bra
  expect(results.map(r=>r.category)).toEqual(["Premium Compact","Premium 7-Seater SUV"]);
  expect(results[0].available).toBe(true);
  expect(results[1].available).toBe(false);
+});
+test("the five new Hamilton vehicles are available and priced for website booking",()=>{
+ const hamilton:Search={...s,branch:"HML"};
+ for(const registration of ["HBB957","KTM809","MJB835","RRS564","SEQ179"]){
+  const vehicle=raw.vehicles.find(vehicle=>vehicle.registration===registration);
+  expect(vehicle).toMatchObject({branch:"HML",status:"clear",reason:null});
+  expect(available(vehicle as Vehicle,hamilton,[],now)).toBe(true);
+  expect(quote(vehicle as Vehicle,hamilton,source,now).rental).toBeGreaterThan(0);
+ }
 });
