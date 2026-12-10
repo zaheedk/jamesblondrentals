@@ -57,7 +57,13 @@ async function bookingInfo(reservationref: string) {
   return data?.results ?? null;
 }
 
-async function rcmGet(path: string) {
+// RCM requires website keys to use API v3.2 only; the v3.1 edit endpoints put
+// the key in the URL, so they stay disabled until a v3.2 equivalent is verified.
+async function rcmGet(_path: string): Promise<string> {
+  throw new Error('Booking updates are temporarily paused; our office will update this booking');
+}
+
+async function legacyRcmGet(path: string) {
   const res = await fetch(RCM_HOST + path, { headers: { signature: await hmacHex(path) } });
   const text = await res.text();
   const errMatch = /rcmErrors\s*=\s*\[(.*?)\]/s.exec(text);
