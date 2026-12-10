@@ -26,6 +26,11 @@
 
 # Roadmap
 
+## Existing staff save error — 11 December 2026
+- [x] Reproduce timestamp rejection on an existing staff record; send only editable details for Save, disable, remove and restore actions without loosening server validation.
+- [x] Twenty-four staff regression tests pass; the reproduced timestamp-bearing edit now saves and reopens with revision 2 and no errors in a simulated staff session; preview build OK.
+- [ ] Real signed-in staff save/readback — blocked: user-managed Supabase cannot mint an authorised administrator session.
+
 ## Granular staff menu access — 11 December 2026
 - [x] Add supplied reservation, report, financial, sales, other, vehicle and setup access groups; save explicit menu choices without expanding existing staff rights.
 - [x] Filter dashboard shortcuts/panels, navigation, reservation actions, report choices and setup options; direct page access follows the same visibility checks while server location and financial restrictions remain unchanged.

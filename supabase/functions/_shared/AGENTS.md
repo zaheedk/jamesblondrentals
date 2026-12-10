@@ -8,6 +8,7 @@
 - Broker own-system bookings reuse interim allocation under its advisory lock and record agent-collected money only from that booking's agentcollected instruction; reference retries must match the original request hash.
 
 - Staff accounts are administered only through booking-staff with server-verified company-admin identity and revision-checked booking_staff_save; managed roles remain in a separate access table and override legacy elevated roles, preventing privilege inheritance.
+- Staff save requests explicitly select editable fields from read records, excluding timestamps and unknown metadata so strict server validation remains intact for edits and account actions.
 - Optional staff passwords go only to Supabase Auth after the identity-matched, revision-checked staff save; never store or return credentials, and report password failure separately to preserve the saved revision.
 - Staff booking and financial access uses booking_staff_booking/location/permission guards in RLS, atomic saves and provider actions; the cross-location exception permits new creation only, never reading or editing another location's existing records.
 - Staff navigation uses the shared grouped menu catalogue and explicit child rights plus action permissions; missing managed-staff rights deny visibility, and filtering never replaces server-side location or financial checks.

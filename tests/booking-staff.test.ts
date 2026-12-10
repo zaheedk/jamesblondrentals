@@ -1,6 +1,7 @@
 import { test, expect } from 'bun:test';
 import { staffAllows, staffMenuAllowed, staffSectionAllowed, defaultPermissions, defaultMenus, type StaffAccess } from '../supabase/functions/_shared/booking-staff-policy';
 import { staffPasswordError, setStaffPassword } from '../supabase/functions/_shared/booking-staff-password';
+import { staffEditableDetails } from '../supabase/functions/_shared/booking-staff-details';
 const staff=(level:string):StaffAccess=>({user_id:'staff',first_name:'Test',last_name:'Operator',username:'test',email:'test@example.com',title:'',phone:'',location_id:'Hamilton',staff_role:'standard',access_level:level,permissions:{...defaultPermissions(),charge_cards:true},menus:defaultMenus(),notes:'',active:true,deleted:false,revision:1});
 for(const level of ['location_manager','location_operator']) {
  test(`${level} reads only assigned location booking data`,()=>{expect(staffAllows(staff(level),'view_bookings','Hamilton')).toBe(true);expect(staffAllows(staff(level),'view_bookings','West Auckland')).toBe(false);});
@@ -23,3 +24,13 @@ test('financial report cannot be shown without financial rights',()=>{const s=st
 test('unassigned or unknown menu rights never grant visibility',()=>{expect(staffMenuAllowed(staff('location_operator'),'setup:season')).toBe(false);expect(staffMenuAllowed({...staff('location_operator'),menus:{'setup:unknown':true}},'setup:unknown')).toBe(false);});
 test('module disappears when all child rights are denied',()=>{const s=staff('location_operator');expect(staffSectionAllowed(s,'reports')).toBe(true);expect(staffSectionAllowed({...s,menus:{reports:true}},'reports')).toBe(false);});
 test('disabled company administrator has no menu access',()=>{const s={...staff('head_office_manager'),staff_role:'company_admin'};expect(staffMenuAllowed(s,'setup:staff')).toBe(true);expect(staffMenuAllowed({...s,active:false},'setup:staff')).toBe(false);});
+test('existing staff saves exclude timestamps and all database metadata',()=>{
+ const record={...staff('location_manager'),created_at:'2026-12-10T19:00:00Z',updated_at:'2026-12-10T20:00:00Z',unexpected_metadata:'not editable'};
+ const details=staffEditableDetails(record);
+ expect(Object.keys(details).sort()).toEqual(['first_name','last_name','username','title','email','phone','location_id','staff_role','access_level','permissions','menus','notes','active','deleted'].sort());
+ expect(details.location_id).toBe('Hamilton');expect(details.permissions).toEqual(record.permissions);expect(details.menus).toEqual(record.menus);
+});
+test('staff account actions retain their requested active and deleted values',()=>{
+ expect(staffEditableDetails({...staff('location_operator'),active:false}).active).toBe(false);
+ expect(staffEditableDetails({...staff('location_operator'),active:false,deleted:true}).deleted).toBe(true);
+});
