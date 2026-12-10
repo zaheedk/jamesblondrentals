@@ -338,6 +338,51 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_agreements: {
+        Row: {
+          additional_driver_signature: string | null
+          created_at: string
+          hirer_signature: string
+          reservation_id: string
+          signed_at: string
+          signed_by: string
+          signed_by_name: string
+          snapshot: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          additional_driver_signature?: string | null
+          created_at?: string
+          hirer_signature: string
+          reservation_id: string
+          signed_at?: string
+          signed_by: string
+          signed_by_name: string
+          snapshot: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          additional_driver_signature?: string | null
+          created_at?: string
+          hirer_signature?: string
+          reservation_id?: string
+          signed_at?: string
+          signed_by?: string
+          signed_by_name?: string
+          snapshot?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_agreements_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: true
+            referencedRelation: "booking_reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_broker_contracts: {
         Row: {
           created_at: string
@@ -1280,6 +1325,7 @@ export type Database = {
           flight_number: string
           form_data: NonNullable<Json>
           id: string
+          interim_id: string | null
           licence_expiry: string | null
           licence_issued_in: string
           licence_number: string
@@ -1322,6 +1368,7 @@ export type Database = {
           flight_number?: string
           form_data?: NonNullable<Json>
           id?: string
+          interim_id?: string | null
           licence_expiry?: string | null
           licence_issued_in?: string
           licence_number?: string
@@ -1363,6 +1410,7 @@ export type Database = {
           flight_number?: string
           form_data?: NonNullable<Json>
           id?: string
+          interim_id?: string | null
           licence_expiry?: string | null
           licence_issued_in?: string
           licence_number?: string
@@ -1393,6 +1441,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_reservations_interim_id_fkey"
+            columns: ["interim_id"]
+            isOneToOne: false
+            referencedRelation: "interim_reservations"
             referencedColumns: ["id"]
           },
           {
@@ -3172,6 +3227,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      booking_agreement_save: {
+        Args: {
+          _additional: string
+          _hirer: string
+          _id: string
+          _revision: number
+          _snapshot: Json
+        }
+        Returns: string
+      }
       booking_apply_windcave_operation: {
         Args: {
           _amount: number
@@ -3222,6 +3287,10 @@ export type Database = {
       booking_format_reservation_number: {
         Args: { _number: number; _prefix: string }
         Returns: string
+      }
+      booking_maintenance_save: {
+        Args: { _data: Json; _id: string; _revision: number }
+        Returns: number
       }
       booking_next_reservation_number: {
         Args: { _location: string }
