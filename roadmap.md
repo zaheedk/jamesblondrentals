@@ -441,3 +441,13 @@
 - [x] Register ECR with server-only credential references and JB routing, without requiring RCM credentials or changing Zuzuche.
 - [x] Deploy and verify signed availability, options, booking creation, lookup and cancellation through the shared public endpoint; synthetic booking 04074 was cancelled and its vehicle released; 20 credential/routing/permission tests pass.
 - [ ] Economy Car Rentals to complete its own integration certification; unknown numeric broker metadata remains omitted rather than reusing Zuzuche's identity.
+
+## Staff access and main booking-system readiness — 10 December 2026
+- [x] Review staff permissions, live staff-booking separation, notification wording and rental-agreement dependencies; draft the cutover plan.
+- [ ] Present the plan for review; implementation and live cutover await approval and readiness checks.
+
+## ECR documentation and reported endpoint failure — 10 December 2026
+- [x] Public endpoint reachable; ECR logs show unsupported search calls and a bad signature. Real signed ECR step1/step2/step3 calls returned OK during this review.
+- [x] Produce and validate a 10-page Word developer guide covering every implemented method, examples, signing, collection, errors and current limitations; inspect all pages.
+- [x] Prepare a one-page Word reply attaching the documentation and explicitly requesting sanitised error evidence, as the owner requested at 11:04 UTC.
+- [ ] ECR to retry supported signed calls and supply sanitised details if they still fail; awaiting ECR, not a local change.
