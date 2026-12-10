@@ -151,7 +151,7 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
           <p className="text-sm text-muted-foreground">{sheetDays.length} days · {start} – {finish}</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="text-[11px] text-muted-foreground">Empty day: new booking · Booking: edit · Press and hold: change vehicle</span>
+          <span className="text-[11px] text-muted-foreground">Empty day: new booking · Click booking: edit · Drag up/down: change vehicle</span>
           <div className="flex gap-1"><Button variant="outline" size="sm" onClick={resetSheet}>Today</Button><Button variant="outline" size="icon" aria-label="Previous fortnight" onClick={() => moveSheet(shiftSheetDate(start, -14))}><ChevronLeft className="h-4 w-4" /></Button><Button variant="outline" size="icon" aria-label="Next fortnight" onClick={() => moveSheet(shiftSheetDate(start, 14))}><ChevronRight className="h-4 w-4" /></Button></div>
         </div>
       </div>

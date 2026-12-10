@@ -147,6 +147,12 @@ export function draftAllocationPayload(reservation: DeskReservation, vehicleId: 
   });
 }
 
+// Mouse and pen movement starts a vehicle drag immediately; touch retains the
+// press-and-hold gesture so a vertical page scroll is not mistaken for a move.
+export function shouldStartSheetDrag(pointerType: string, deltaY: number) {
+  return (pointerType === 'mouse' || pointerType === 'pen') && Math.abs(deltaY) >= 4;
+}
+
 export function draftConflict(vehicleId: string, start: string, end: string, reservations: DeskReservation[], skipId?: string, turnaroundHours = 0) {
   const padding = turnaroundHours * 3600000;
   return reservations.some(r => r.id !== skipId && ['reservation', 'on_hire', 'maintenance'].includes(r.status) && r.vehicle_id === vehicleId && Date.parse(r.pickup_at) < Date.parse(end) + padding && Date.parse(r.return_at) > Date.parse(start) - padding);

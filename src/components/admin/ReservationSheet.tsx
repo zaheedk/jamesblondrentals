@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { maintenanceDetails } from '../../../supabase/functions/_shared/booking-maintenance-policy';
-import { localTime, deskDate, draftConflict, draftAllocationPayload, categoryMatches, isReadOnlyReservation, notifyDeskChanged, type DeskReservation, type DeskVehicle, type DeskCategory, type DeskLocation } from '@/lib/reservation-desk';
+import { localTime, deskDate, draftConflict, draftAllocationPayload, categoryMatches, isReadOnlyReservation, notifyDeskChanged, shouldStartSheetDrag, type DeskReservation, type DeskVehicle, type DeskCategory, type DeskLocation } from '@/lib/reservation-desk';
 
 // RCM-style sheet colours, kept as one palette so every bar reads the same as RCM.
 export const sheetLegend = [
@@ -36,7 +36,7 @@ export default function ReservationSheet({ rows, vehicles, categories, locations
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [drag, setDrag] = useState<{ r: DeskReservation; y0: number; dy: number; target?: string } | null>(null);
   const [saving, setSaving] = useState(false);
-  const hold = useRef<number>(); const moved = useRef(false); const gridRef = useRef<HTMLDivElement>(null);
+  const hold = useRef<number>(); const moved = useRef(false); const pressed = useRef<{ id: string; y0: number } | null>(null); const gridRef = useRef<HTMLDivElement>(null);
   const code = (id: string) => locations.find(l => l.id === id)?.code || '?';
   const startMs = (d: string) => { const local = localTime(d); return Date.parse(local.slice(0,10) + 'T00:00:00Z') + (Number(local.slice(11,13)) * 60 + Number(local.slice(14,16))) * 60000; };
   const originLocal = Date.parse(days[0] + 'T00:00:00Z');
@@ -74,11 +74,29 @@ export default function ReservationSheet({ rows, vehicles, categories, locations
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
   });
 
-  const press = (e: React.PointerEvent, r: DeskReservation) => {
-    if (e.button !== 0 || saving || isReadOnlyReservation(r)) return; moved.current = false; const y0 = e.clientY;
-    hold.current = window.setTimeout(() => { moved.current = true; setDrag({ r, y0, dy: 0, target: r.vehicle_id || undefined }); }, 300);
+  const beginDrag = (r: DeskReservation, y0: number) => {
+    window.clearTimeout(hold.current);
+    moved.current = true;
+    setDrag({ r, y0, dy: 0, target: r.vehicle_id || undefined });
   };
-  const release = (r: DeskReservation) => { window.clearTimeout(hold.current); if (!moved.current || isReadOnlyReservation(r)) onEdit(r); };
+  const press = (e: React.PointerEvent<HTMLButtonElement>, r: DeskReservation) => {
+    if (e.button !== 0 || saving || isReadOnlyReservation(r)) return;
+    moved.current = false;
+    pressed.current = { id: r.id, y0: e.clientY };
+    // Keep receiving movement after the pointer leaves the narrow booking bar.
+    e.currentTarget.setPointerCapture(e.pointerId);
+    hold.current = window.setTimeout(() => beginDrag(r, e.clientY), 300);
+  };
+  const slide = (e: React.PointerEvent, r: DeskReservation) => {
+    const start = pressed.current;
+    if (!drag && start?.id === r.id && shouldStartSheetDrag(e.pointerType, e.clientY - start.y0)) beginDrag(r, start.y0);
+  };
+  const release = (r: DeskReservation) => {
+    window.clearTimeout(hold.current);
+    pressed.current = null;
+    if (!moved.current || isReadOnlyReservation(r)) onEdit(r);
+  };
+  const cancel = () => { window.clearTimeout(hold.current); pressed.current = null; moved.current = false; setDrag(null); };
   const width = days.length * DAY_W;
 
   return <div className="management-table-frame overflow-auto max-h-[75dvh] text-[11px] bg-card select-none" style={{ touchAction: drag ? 'none' : undefined }}>
@@ -102,7 +120,7 @@ export default function ReservationSheet({ rows, vehicles, categories, locations
                 return <button type="button" key={r.id} title={`${r.reservation_no}: ${r.customer_first_name} ${r.customer_last_name}\n${code(r.pickup_location_id)} ${deskDate(r.pickup_at)} → ${code(r.return_location_id)} ${deskDate(r.return_at)}`}
                   className={`absolute top-[2px] rounded-sm px-1 text-left truncate font-medium shadow-sm cursor-pointer ${dragging ? 'opacity-80 ring-2 ring-primary z-30 cursor-grabbing' : 'z-10 hover:brightness-110'}`}
                   style={{ left: LEFT_W + left, width: w, height: ROW_H - 4, background: k.bg, color: k.fg, transform: dragging ? `translateY(${drag.dy}px)` : undefined }}
-                  onPointerDown={e => press(e, r)} onPointerUp={() => release(r)} onPointerLeave={() => { if (!moved.current) window.clearTimeout(hold.current); }}
+                  onPointerDown={e => press(e, r)} onPointerMove={e => slide(e, r)} onPointerUp={() => release(r)} onPointerCancel={cancel}
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onEdit(r); } }}>
                   {r.reservation_no}: {[r.customer_first_name, r.customer_last_name].filter(Boolean).join(' ') || '—'}, {code(r.pickup_location_id)}-{code(r.return_location_id)}
                 </button>;

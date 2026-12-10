@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test';
 import { createClient } from '@supabase/supabase-js';
-import { instant, localTime, draftConflict, draftAllocationPayload, categoryMatches, draftVehicles, draftSchema, isReadOnlyReservation, formDataDefaults, emptyAdditionalDriver, type DeskReservation, type DeskVehicle, type DeskLocation, type DeskCategory } from '../src/lib/reservation-desk';
+import { instant, localTime, draftConflict, draftAllocationPayload, categoryMatches, draftVehicles, draftSchema, isReadOnlyReservation, formDataDefaults, emptyAdditionalDriver, shouldStartSheetDrag, type DeskReservation, type DeskVehicle, type DeskLocation, type DeskCategory } from '../src/lib/reservation-desk';
 
 const id = '00000000-0000-4000-8000-000000000001';
 const other = '00000000-0000-4000-8000-000000000002';
@@ -110,6 +110,13 @@ const url=process.env.VITE_SUPABASE_URL; const key=process.env.VITE_SUPABASE_PUB
   for(const table of ['booking_payment_methods','booking_payment_method_secrets']) {
     const r=await client.from(table).select('*'); expect(r.data??[]).toEqual([]);
   }
+});
+test('mouse and pen drags start without a press-and-hold delay', () => {
+  expect(shouldStartSheetDrag('mouse', 4)).toBe(true);
+  expect(shouldStartSheetDrag('mouse', -4)).toBe(true);
+  expect(shouldStartSheetDrag('pen', 8)).toBe(true);
+  expect(shouldStartSheetDrag('mouse', 3)).toBe(false);
+  expect(shouldStartSheetDrag('touch', 20)).toBe(false);
 });
 test('on-hire and maintenance bookings still prevent overlapping vehicle moves', () => {
   expect(draftConflict(id,row.pickup_at,row.return_at,[{...row,status:'on_hire'}])).toBe(true);
