@@ -133,7 +133,7 @@ const RentalAgreement = () => {
     setPdfUrl(null);
     try {
       if (deskId) {
-        const result = await loadDeskAgreement(deskId);
+        const result = await loadDeskAgreement(deskId, searchParams.get('paper') === '1');
         setDeskRevision(result.row.revision);
         setBookingData(result.data);
         const b = result.data.bookinginfo?.[0];

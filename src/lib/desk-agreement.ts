@@ -34,7 +34,7 @@ export function agreementBookingData(r: DeskReservation, financial: RcmFinancial
   };
 }
 
-export async function loadDeskAgreement(id: string) {
+export async function loadDeskAgreement(id: string, current = false) {
   const r = await supabase.from('booking_reservations').select('*').eq('id', id).single();
   if (r.error) throw r.error;
   const row = r.data;
@@ -48,7 +48,7 @@ export async function loadDeskAgreement(id: string) {
     supabase.from('booking_payment_operations').select('kind,amount,created_at').eq('reservation_id', id).eq('status', 'succeeded'),
   ]);
   for (const result of [signed, financial, locations, category, types, vehicle, paid]) if (result.error) throw result.error;
-  if (signed.data) return { row, signed: signed.data, data: signed.data.snapshot as NonNullable<RCMBookingInfoResponse['results']> };
+  if (signed.data && !current) return { row, signed: signed.data, data: signed.data.snapshot as NonNullable<RCMBookingInfoResponse['results']> };
   const records: SetupConfigRecord[] = [];
   for (let offset = 0; ; offset += 1000) {
     const setup = await supabase.from('booking_system_setup').select('*').in('kind', ['season', 'rate_band', 'rate', 'extra_fee', 'mileage', 'insurance', 'rate_discount']).order('id').range(offset, offset + 999);

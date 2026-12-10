@@ -5,22 +5,26 @@ import { isReadOnlyReservation, formDataDefaults, type DeskReservation } from '.
 import type { DraftPriceContext, RcmFinancial } from '../src/lib/reservation-pricing';
 
 const id = '00000000-0000-4000-8000-000000000001';
-test('customer maintenance excludes dates, allocation, status and payment state', () => {
-  expect(maintenanceDetails({ customer_last_name: 'Hirer', customer_email: 'test@example.com', pickup_at: '2026-12-12', vehicle_id: id, status: 'accepted', amount_paid: 500 })).toEqual({ customer_last_name: 'Hirer', customer_email: 'test@example.com' });
+test('staff maintenance includes booking dates and vehicles but excludes payment state', () => {
+  expect(maintenanceDetails({ customer_last_name: 'Hirer', pickup_at: '2026-12-12T09:00:00Z', vehicle_id: id, status: 'reservation', amount_paid: 500, hirer_signature: 'forged' })).toEqual({ customer_last_name: 'Hirer', pickup_at: '2026-12-12T09:00:00Z', vehicle_id: id, status: 'reservation' });
+});
+test('staff maintenance includes both pickup and return location and time', () => {
+  const details = { pickup_location_id: id, return_location_id: id, pickup_at: '2026-12-12T09:00:00Z', return_at: '2026-12-15T10:00:00Z' };
+  expect(maintenanceDetails(details)).toEqual(details);
 });
 test('customer maintenance recognises imports and linked new bookings', () => {
   expect(maintenanceSource({ source: 'rcm-import-export' })).toBe(true);
   expect(maintenanceSource({ source: 'agent_api', interim_id: id })).toBe(true);
   expect(maintenanceSource({ source: 'office' })).toBe(false);
 });
-test('closed bookings stay read-only while an on-hire customer can be updated', () => {
-  expect(closedMaintenance('cancelled')).toBe(true);
-  expect(closedMaintenance('returned')).toBe(true);
+test('staff can edit historical and active booking details', () => {
+  expect(closedMaintenance('cancelled')).toBe(false);
+  expect(closedMaintenance('returned')).toBe(false);
   expect(closedMaintenance('on_hire')).toBe(false);
 });
-test('imported and live bookings cannot be moved through the draft allocation path', () => {
-  expect(isReadOnlyReservation({ source: 'rcm-import-export', status: 'reservation' })).toBe(true);
-  expect(isReadOnlyReservation({ source: 'jb-live', interim_id: id, status: 'reservation' })).toBe(true);
+test('imported and live bookings are eligible for staff vehicle moves', () => {
+  expect(isReadOnlyReservation({ source: 'rcm-import-export', status: 'reservation' })).toBe(false);
+  expect(isReadOnlyReservation({ source: 'jb-live', interim_id: id, status: 'reservation' })).toBe(false);
   expect(isReadOnlyReservation({ source: 'office', status: 'reservation' })).toBe(false);
 });
 const row = { id, reservation_no: 'JB-04072', pickup_at: '2026-12-10T03:00:00Z', return_at: '2026-12-11T03:00:00Z', customer_first_name: 'Test', customer_last_name: 'Hirer', form_data: formDataDefaults, additional_drivers: [], customer_email: 'test@example.com' } as unknown as DeskReservation;

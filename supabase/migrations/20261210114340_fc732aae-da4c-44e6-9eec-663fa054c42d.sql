@@ -1,0 +1,8 @@
+DO $$ DECLARE definition text; BEGIN
+ SELECT pg_get_functiondef('public.booking_maintenance_save(uuid,integer,jsonb,uuid)'::regprocedure) INTO definition;
+ definition=replace(definition,'staff_note=r.notes,status=CASE WHEN r.status=''cancelled'' THEN ''cancelled'' WHEN r.status=''returned'' THEN ''completed'' ELSE status END','staff_note=r.notes,quote=quote||jsonb_build_object(''dropoff_branch'',d.code,''category'',c.name,''flight_number'',r.flight_number),status=CASE WHEN r.status=''cancelled'' THEN ''cancelled'' WHEN r.status=''returned'' THEN ''completed'' WHEN status IN (''cancelled'',''completed'') THEN CASE WHEN payment_status=''paid'' THEN ''accepted'' ELSE ''pending_review'' END ELSE status END');
+ EXECUTE definition;
+ SELECT pg_get_functiondef('public.booking_sync_live_desk()'::regprocedure) INTO definition;
+ definition=replace(definition,'DO UPDATE SET status=excluded.status,pickup_at=excluded.pickup_at,return_at=excluded.return_at,vehicle_id=excluded.vehicle_id,updated_at=now()', 'DO UPDATE SET status=CASE WHEN excluded.status=''reservation'' AND booking_reservations.status IN (''on_hire'',''maintenance'') THEN booking_reservations.status ELSE excluded.status END,pickup_at=excluded.pickup_at,return_at=excluded.return_at,pickup_location_id=excluded.pickup_location_id,return_location_id=excluded.return_location_id,category_id=excluded.category_id,vehicle_id=excluded.vehicle_id,updated_at=now()');
+ EXECUTE definition;
+END $$;

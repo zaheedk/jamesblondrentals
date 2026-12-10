@@ -78,14 +78,14 @@ test('draft cancellation requires a reason', () => {
   expect(draftSchema.safeParse({...form,status:'cancelled'}).success).toBe(false);
   expect(draftSchema.safeParse({...form,status:'cancelled',cancel_reason:'Customer no longer requires vehicle'}).success).toBe(true);
 });
-test('counter and financial states cannot be posted by the draft form', () => {
-  expect(draftSchema.safeParse({...form,status:'on_hire'}).success).toBe(false);
-  expect(draftSchema.safeParse({...form,status:'returned'}).success).toBe(false);
+test('staff booking details accept hire and return statuses without financial fields', () => {
+  expect(draftSchema.safeParse({...form,status:'on_hire'}).success).toBe(true);
+  expect(draftSchema.safeParse({...form,status:'returned'}).success).toBe(true);
 });
-test('RCM copies and cancelled drafts are read-only while office drafts remain editable', () => {
-  expect(isReadOnlyReservation({source:'rcm-import-2026-12-08',status:'reservation'})).toBe(true);
-  expect(isReadOnlyReservation({source:'rcm-import-2026-12-08',status:'on_hire'})).toBe(true);
-  expect(isReadOnlyReservation({source:'office',status:'cancelled'})).toBe(true);
+test('all booking sources are editable in staff maintenance', () => {
+  expect(isReadOnlyReservation({source:'rcm-import-2026-12-08',status:'reservation'})).toBe(false);
+  expect(isReadOnlyReservation({source:'rcm-import-2026-12-08',status:'on_hire'})).toBe(false);
+  expect(isReadOnlyReservation({source:'office',status:'cancelled'})).toBe(false);
   expect(isReadOnlyReservation({source:'office',status:'reservation'})).toBe(false);
 });
 test('drafts validate surname, dates, email and request identity', () => {
@@ -110,4 +110,8 @@ const url=process.env.VITE_SUPABASE_URL; const key=process.env.VITE_SUPABASE_PUB
   for(const table of ['booking_payment_methods','booking_payment_method_secrets']) {
     const r=await client.from(table).select('*'); expect(r.data??[]).toEqual([]);
   }
+});
+test('on-hire and maintenance bookings still prevent overlapping vehicle moves', () => {
+  expect(draftConflict(id,row.pickup_at,row.return_at,[{...row,status:'on_hire'}])).toBe(true);
+  expect(draftConflict(id,row.pickup_at,row.return_at,[{...row,status:'maintenance'}])).toBe(true);
 });
