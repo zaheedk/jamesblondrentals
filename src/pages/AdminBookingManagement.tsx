@@ -166,7 +166,7 @@ export default function AdminBookingManagement() {
           {error ? <div role="alert" className="management-alert"><p className="text-destructive">Fleet records could not be loaded. {error.message}</p><Button variant="outline" className="mt-3" onClick={refresh}>Try again</Button></div> : fetching ? <Skeleton className="h-72 w-full" /> : <>
             {tab === 'overview' && <BookingManagementOverview
               userId={user.id}
-              displayName={user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Staff member'}
+              displayName={staffAccess.record?.first_name?.trim() || user.user_metadata?.first_name?.trim() || (user.user_metadata?.full_name || user.user_metadata?.name || '').trim().split(/\s+/)[0] || 'Staff member'}
               vehicles={vehicles}
               branches={branches}
               onNavigate={switchTab}
