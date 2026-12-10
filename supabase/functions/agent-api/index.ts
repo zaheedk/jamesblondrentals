@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
 
   const { data: broker } = await admin
     .from("agent_brokers")
-    .select("id, shared_secret, rcm_credential_ref, active, rate_limit_per_min, jb_test_enabled")
+    .select("id, shared_secret, rcm_credential_ref, active, rate_limit_per_min, api_backend")
     .eq("api_key", apiKey)
     .maybeSingle();
 
@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
 
   const ref = String(broker.rcm_credential_ref).toUpperCase();
   let backend = "rcm";
-  try { backend = backendFor(url.pathname, ref, "rcm", broker.jb_test_enabled === true); } catch (e) { return rcmError(e instanceof Error ? e.message : "Not enabled"); }
+  try { backend = backendFor(url.pathname, broker.api_backend); } catch (e) { return rcmError(e instanceof Error ? e.message : "Not enabled"); }
   if (backend === "jb") {
     let payload: unknown;
     try { payload = JSON.parse(rawBody); } catch { return rcmError("Invalid JSON request"); }

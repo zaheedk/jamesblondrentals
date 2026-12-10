@@ -56,12 +56,12 @@ export function selectBrokerExtras(options: RecordValue[], picked: unknown) {
   return {selected, total:roundMoney(selected.reduce((sum, x) => sum + x.total, 0))};
 }
 
-export function backendFor(path: string, ref: string, configured: string, testEnabled: boolean) {
-  if (/\/agent\/jb\/booking\/v3\.2\/?$/.test(path)) {
-    if (ref.toUpperCase() !== 'ZUZUCHE' || !testEnabled) throw new Error('Own-system testing is not enabled for this broker');
-    return 'jb';
+export function backendFor(path: string, configured: string) {
+  if (!/^\/(?:agent-api\/)?agent\/booking\/v3\.2\/?$/.test(path)) {
+    throw new Error('Use the shared broker endpoint /agent/booking/v3.2/');
   }
-  return configured === 'jb' ? 'jb' : 'rcm';
+  if (configured !== 'jb' && configured !== 'rcm') throw new Error('Agent configuration error');
+  return configured;
 }
 
 export function bookingResults(saved: RecordValue) {

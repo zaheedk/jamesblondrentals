@@ -1,4 +1,4 @@
-// Own-system broker replies in RCM agent API v3.2 shape. Used only by the isolated JB test URL in agent-api.
+// Own-system broker replies in RCM agent API v3.2 shape, selected server-side at the shared broker endpoint.
 import { available, quote, timestamp, type Occupancy, type Search, type Source, type Vehicle } from "./engine.ts";
 import { brokerSearch, bookingResults, collectedBalance, record, records, roundMoney, selectBrokerExtras, normalizedName, type RecordValue } from "../_shared/broker-jb-policy.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
@@ -45,8 +45,8 @@ async function owned(db: Db, broker: string, body: RecordValue) {
 }
 export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   const brokerId = String(input.broker_id), body = record(input.payload);
-  const b = await db.from("agent_brokers").select("id,name,jb_test_enabled,active").eq("id", brokerId).single(); fail(b.error);
-  if (!b.data?.active || !b.data.jb_test_enabled) throw new Error("Own-system testing is not enabled");
+  const b = await db.from("agent_brokers").select("id,name,api_backend,active").eq("id", brokerId).single(); fail(b.error);
+  if (!b.data?.active || b.data.api_backend !== "jb") throw new Error("Own-system booking is not enabled");
   const c = await contracts(db), setup = record(c.step1.results);
   const base = { agentinfo: record(c.step2).agentinfo ?? [] };
   const method = String(body.method);

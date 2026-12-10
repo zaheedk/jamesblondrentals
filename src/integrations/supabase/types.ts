@@ -148,6 +148,7 @@ export type Database = {
       agent_brokers: {
         Row: {
           active: boolean
+          api_backend: string
           api_key: string
           created_at: string
           id: string
@@ -161,6 +162,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          api_backend?: string
           api_key: string
           created_at?: string
           id?: string
@@ -173,6 +175,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          api_backend?: string
           api_key?: string
           created_at?: string
           id?: string

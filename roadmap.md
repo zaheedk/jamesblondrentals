@@ -395,7 +395,7 @@
 - [ ] Live Windcave charge, refund and website card payment — needs a staff login and a real card
 
 ## Broker API switch (9 Dec 2026)
-- [ ] Agent API reads booking_agencies.api_backend per broker; "jb" path needs live availability, firm pricing, booking/lookup/cancel in RCM response format and the agent-collected flag from the booking call (sample broker-paid request needed).
+- [x] Agent API reads authenticated agent_brokers.api_backend per broker on the shared endpoint; JB availability, pricing, booking/lookup/cancel and per-booking agent collection are implemented for verified contracts.
 
 ## Show unavailable vehicles — 9 December 2026
 - [x] Show all branch vehicle categories without stock counts and verified next dates; retain reservation safety.
@@ -404,7 +404,7 @@
 ## Broker API on our booking system (built, kept OFF until owner switches)
 - [x] Capture real RCM broker requests/replies per method (agent_api_samples)
 - [ ] Build JB backend replies for step2, step3, booking, bookinginfo matching captured RCM schema exactly
-- [ ] Test in practice mode, then per-broker switch via booking_agencies.api_backend
+- [x] Verify the QEEQ/Zuzuche backend with a signed synthetic booking, lookup and cancellation; provider switching uses agent_brokers.api_backend.
 
 ## Missing website booking confirmation
 - [x] Connect customer confirmations to Windcave/Klarna verification and reuse the booking document template/company settings.
@@ -427,4 +427,10 @@
 - [x] Mirror verified RCM availability/options and booking response contracts; save and retrieve bookings atomically with shared website stock protection.
 - [x] Verify broker-collected balances, lookup isolation and cancellation with focused tests and a live signed test (synthetic 04073 booked, read back, cancelled, vehicle released).
 - [x] Use the existing Zuzuche broker connection for QEEQ (owner confirmed they are the same company); do not create duplicate credentials.
-- [ ] QEEQ to point its test system at the separate own-system URL and confirm a booking; RCM-only category and insurance IDs not yet captured stay unavailable.
+- [ ] QEEQ to confirm a booking through the shared /agent/booking/v3.2/ address; RCM-only category and insurance IDs not yet captured stay unavailable.
+
+## Shared broker endpoint — 10 December 2026
+- [x] Save the owner's one-endpoint requirement and replace URL-based provider selection with authenticated broker configuration.
+- [x] Keep QEEQ/Zuzuche on its existing credentials using JB; leave other brokers' provider defaults on RCM.
+- [x] Deploy agent-api and interim-bookings, run 12 routing/contract tests and verify the shared public address returns the expected RCM-shaped invalid-key response.
+- [ ] Verify QEEQ's signed shared-endpoint search/booking/lookup — blocked by unavailable staff session on this user-managed backend; awaits QEEQ's signed test call. The earlier signed booking test used the superseded separate address.

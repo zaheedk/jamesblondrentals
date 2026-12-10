@@ -1,0 +1,3 @@
+ALTER TABLE public.agent_brokers ADD COLUMN api_backend text NOT NULL DEFAULT 'rcm' CHECK (api_backend IN ('rcm', 'jb'));
+UPDATE public.agent_brokers SET api_backend = 'jb' WHERE upper(rcm_credential_ref) = 'ZUZUCHE' AND jb_test_enabled = true;
+COMMENT ON COLUMN public.agent_brokers.api_backend IS 'Server-controlled booking provider for the shared /agent/booking/v3.2/ endpoint. Brokers never select a provider through the URL.';

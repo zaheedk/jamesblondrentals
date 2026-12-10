@@ -2,11 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { backendFor, bookingResults, brokerSearch, collectedBalance, localDate, selectBrokerExtras } from '../supabase/functions/_shared/broker-jb-policy';
 
 describe('QEEQ / Zuzuche own-system test', () => {
-  it('uses the existing Zuzuche connection only on the isolated test URL', () => {
-    expect(backendFor('/agent-api/agent/jb/booking/v3.2/', 'ZUZUCHE', 'rcm', true)).toBe('jb');
-    expect(backendFor('/agent-api/agent/booking/v3.2/', 'ZUZUCHE', 'rcm', true)).toBe('rcm');
-    expect(() => backendFor('/agent-api/agent/jb/booking/v3.2/', 'OTHER', 'rcm', true)).toThrow();
-    expect(() => backendFor('/agent-api/agent/jb/booking/v3.2/', 'ZUZUCHE', 'rcm', false)).toThrow();
+  it('uses the same endpoint for both server-selected booking providers', () => {
+    for (const path of ['/agent/booking/v3.2/', '/agent-api/agent/booking/v3.2/', '/agent-api/agent/booking/v3.2']) {
+      expect(backendFor(path, 'jb')).toBe('jb');
+      expect(backendFor(path, 'rcm')).toBe('rcm');
+    }
+  });
+  it('does not let a separate test address or a caller-selected provider change routing', () => {
+    for (const backend of ['jb', 'rcm']) {
+      expect(() => backendFor('/agent-api/agent/jb/booking/v3.2/', backend)).toThrow('shared broker endpoint');
+      expect(() => backendFor('/agent-api/agent/rcm/booking/v3.2/', backend)).toThrow('shared broker endpoint');
+    }
+  });
+  it('rejects invalid provider configuration rather than silently changing systems', () => {
+    expect(() => backendFor('/agent-api/agent/booking/v3.2/', 'other')).toThrow('Agent configuration error');
   });
   it('keeps RCM location and age IDs instead of treating them as ages or array positions', () => {
     const setup={locations:[{id:17,location:'Hamilton'}],driverages:[{id:8,driverage:25}],categorytypes:[{id:1,vehiclecategorytype:'Car'}]};
