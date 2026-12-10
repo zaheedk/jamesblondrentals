@@ -10,3 +10,4 @@
 
 - All-category public search is opt-in and display-only; next dates verify the original hire duration, rates and branch rules, while strict reservation and voice allocation remain unchanged.
 - Public extras come from extras.ts (explicit per-vehicle-type offers plus per-category km bundles); opening hours, after-hours windows, the after-hours switch and fee are read per request from staff-editable booking_location_settings (fee per after-hours pickup and per return; closed times rejected; no hours configured = no restriction), never hard-coded.
+- RCM booking exports override website availability until the RCM API returns: every import must upsert its current/upcoming bookings into interim_occupancies (kind imported, source_key rcm-<number>, inactive when cancelled), because the website and broker engines only see interim_occupancies.

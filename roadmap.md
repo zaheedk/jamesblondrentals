@@ -523,3 +523,7 @@
 - [x] Website and broker bookings check RCM first; fully booked in RCM refuses, RCM unreachable confirms and emails staff to check RCM.
 - [x] 5 rule tests pass; booking service redeployed and starts normally.
 - [ ] Live check against RCM — waits on the RCM API coming back.
+
+## RCM export overrides website availability — 11 December 2026
+- [x] Load 302 current/upcoming RCM bookings into website/broker availability so new bookings avoid them.
+- [ ] 26 existing website bookings overlap RCM bookings — waiting on owner choice of how to resolve.
