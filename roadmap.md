@@ -465,3 +465,8 @@
 - [x] Enable staff editing for imported and live bookings, including locations/times and vehicle moves; shared locks, revision checks and live holds retain financial verification. Rolled-back database edits/readback pass.
 - [x] Enable reservation-sheet dragging through the same atomic save; 52 focused tests pass. Fixed existing ambiguous-field validator blocking fee/driver saves.
 - [ ] Real signed-in form save, sheet drag and PDF opening — blocked: user-managed Supabase cannot mint a staff test session; synthetic PDF and database transaction checks are not live staff verification.
+
+## Staff management — 11 December 2026
+- [ ] Create screenshot-aligned staff list, user details, access levels, permissions, menu access and account actions.
+- [ ] Enforce location-only booking/financial access with a separate cross-location new-booking exception.
+- [ ] Verify access rules and staff management flow; record any live-session blocker.
