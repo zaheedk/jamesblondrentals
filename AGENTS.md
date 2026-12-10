@@ -1,5 +1,5 @@
 # Project Architecture Rules
-- Reservations stay in an isolated draft desk until cutover; see src/components/admin/AGENTS.md to avoid changing live bookings.
+- Office drafts keep isolated allocation until cutover; imports and UUID-linked live bookings use staff customer maintenance and immutable agreements without changing original charges or holds.
 - Booking setup keeps private operational settings beside the shared location/category directories; atomic staff-only saves prevent partial records, and IANA time zones replace fixed GMT offsets to handle daylight saving.
 - The booking management workspace extends the existing vehicle register through private detail records and atomic staff-authorised saves; live RCM/interim allocation stays separate until an explicit cutover, preventing admin edits from silently changing bookable stock.
 - Customer-file access uses private Storage policies and short-lived signed links; only office staff or the verified owner of the exact booking may read them, preventing booking-number and public-link exposure.

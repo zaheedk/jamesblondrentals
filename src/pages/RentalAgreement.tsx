@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { Loader2, Search, FileText, CheckCircle, Download, ShieldCheck, Camera, X, ImageIcon, Send, Upload, Trash2 } from "lucide-react";
+import { Loader2, Search, FileText, CheckCircle, Download, Printer, ShieldCheck, Camera, X, ImageIcon, Send, Upload, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -1163,7 +1163,8 @@ const RentalAgreement = () => {
       const bookingInfo = bookingData.bookinginfo?.[0];
       if (deskId) {
         if (deskRevision == null) throw new Error('Reopen the booking agreement before signing.');
-        const result = await supabase.functions.invoke('booking-maintenance', { body: { action: 'sign', id: deskId, revision: deskRevision, snapshot: bookingData, hirer: hirerSignature, additional: additionalDriverSignature || null } });
+        const snapshot = { ...bookingData, bookinginfo: bookingData.bookinginfo?.map((b, i) => i === 0 ? { ...b, kmsout: kmsOut, kmsin: kmsIn, fuelout: fuelOut, fuelin: fuelIn } : b) };
+        const result = await supabase.functions.invoke('booking-maintenance', { body: { action: 'sign', id: deskId, revision: deskRevision, snapshot, hirer: hirerSignature, additional: additionalDriverSignature || null } });
         if (result.error || result.data?.error) throw new Error(result.data?.error || 'Agreement could not be saved');
         const read = await loadDeskAgreement(deskId);
         if (!read.signed) throw new Error('The signed agreement could not be verified');
@@ -1290,6 +1291,16 @@ const RentalAgreement = () => {
 
       <div className="min-h-screen bg-muted/30 py-8 px-4">
         <div className="max-w-4xl mx-auto">
+          {deskId && bookingData && <div className="mb-4 flex justify-end"><Button variant="outline" onClick={async () => {
+            const win = window.open('', '_blank');
+            if (!win) { toast.error('Allow pop-ups to print the agreement.'); return; }
+            const blob = await generatePdf();
+            if (!blob) { win.close(); return; }
+            const url = URL.createObjectURL(blob);
+            win.location.href = url;
+            win.onload = () => { win.focus(); win.print(); };
+            window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+          }}><Printer className="mr-2 h-4 w-4" />Print agreement</Button></div>}
           {loading && (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />

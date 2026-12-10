@@ -453,8 +453,9 @@
 - [ ] ECR to retry supported signed calls and supply sanitised details if they still fail; awaiting ECR, not a local change.
 
 ## Open existing and new bookings — 11 December 2026
-- [ ] Enable local customer-detail maintenance on imported RCM copies without changing their original charges or live RCM records.
-- [ ] Bring website, phone and broker bookings into Booking Management with preserved live availability, verified payments and booking identity.
-- [ ] Connect agreement printing alongside existing fees, payments and booking documents.
-- [ ] Verify staff user-setup status and report remaining access-control gaps accurately.
-- [ ] Test booking maintenance, source isolation and document/payment totals.
+- [x] Enable local customer-detail maintenance on imported RCM copies without changing their original charges or live RCM records.
+- [x] Bring website, phone and broker bookings into Booking Management with preserved live availability, verified payments and booking identity — 75 records linked without duplication; broker saves reuse the same record.
+- [x] Connect the existing electronic agreement presentation, PDF/print and immutable staff-signed snapshot to the exact JB booking UUID alongside fees, payments and documents.
+- [x] Verify staff user-setup status — broad roles only; no user-management screen or per-area permissions. Full staff-access implementation remains separate unfinished work, not a completed cutover.
+- [x] Test booking maintenance, source isolation and document/payment totals — 36 tests pass; unsigned-in staff screen redirects to login, agreement access denied, no runtime errors; build OK.
+- [ ] Verify signed-in customer saves, fee saves, card charge/refund and agreement signing/printing end-to-end — blocked: this user-managed backend cannot provide a staff test session; no live card payment authorised.

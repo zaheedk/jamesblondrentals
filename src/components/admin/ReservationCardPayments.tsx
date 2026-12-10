@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { Loader2, RefreshCw, RotateCcw, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
@@ -14,6 +14,7 @@ const errorText = async (error: unknown) => error instanceof FunctionsHttpError 
 const label: Record<string, string> = { succeeded: 'Approved', failed: 'Declined', review: 'Check status', processing: 'Processing', creating: 'Processing', ready: 'Processing' };
 
 export default function ReservationCardPayments({ reservationId, total, cards, disabled }: { reservationId?: string; total: number | null; cards: Card[]; disabled: boolean }) {
+  const client = useQueryClient();
   const payments = useQuery({ queryKey: ['booking-desk-payments', reservationId], enabled: !!reservationId, queryFn: async () => {
     const result = await supabase.from('booking_payment_operations').select('id,kind,parent_id,amount,status,provider_reference,reason,failure_reason,created_at').eq('reservation_id', reservationId!).order('created_at');
     if (result.error) throw result.error;
@@ -42,7 +43,9 @@ export default function ReservationCardPayments({ reservationId, total, cards, d
     setBusy(true); setError('');
     const body = dialog.kind === 'charge' ? { action: 'charge', requestId, reservationId, cardId, amount: value } : { action: 'refund', requestId, paymentId: dialog.payment.id, amount: value, reason: reason.trim() };
     const { data, error: invokeError } = await supabase.functions.invoke('booking-payments', { body });
-    await payments.refetch(); setBusy(false);
+    await payments.refetch();
+    await client.invalidateQueries({ queryKey: ['desk-invoice-payments', reservationId] });
+    setBusy(false);
     if (invokeError) { setError(await errorText(invokeError)); return; }
     const status = data?.payment?.status;
     if (status === 'succeeded') { toast.success(dialog.kind === 'charge' ? `Charged ${nzd(value)}` : `Refunded ${nzd(value)}`); setDialog(null); }
@@ -52,6 +55,7 @@ export default function ReservationCardPayments({ reservationId, total, cards, d
   const check = async (payment: DeskPayment) => {
     const { error: invokeError } = await supabase.functions.invoke('booking-payments', { body: { action: 'status', paymentId: payment.id } });
     if (invokeError) toast.error(await errorText(invokeError)); await payments.refetch();
+    await client.invalidateQueries({ queryKey: ['desk-invoice-payments', reservationId] });
   };
 
   return <>
