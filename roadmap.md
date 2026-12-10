@@ -461,6 +461,7 @@
 - [ ] Verify signed-in customer saves, fee saves, card charge/refund and agreement signing/printing end-to-end — blocked: this user-managed backend cannot provide a staff test session; no live card payment authorised.
 
 ## Editable bookings and paper agreements — 11 December 2026
-- [ ] Documents Agreement opens a printable PDF without photos, with handwritten signature spaces.
-- [ ] Enable staff editing for imported and live bookings, including locations/times and vehicle moves; preserve financial verification and allocation safety.
-- [ ] Enable reservation-sheet dragging through the same atomic save and verify targeted rules.
+- [x] Documents Agreement opens a printable PDF without photos, with handwritten signature spaces; synthetic browser opens the PDF and both pages visually inspected.
+- [x] Enable staff editing for imported and live bookings, including locations/times and vehicle moves; shared locks, revision checks and live holds retain financial verification. Rolled-back database edits/readback pass.
+- [x] Enable reservation-sheet dragging through the same atomic save; 52 focused tests pass. Fixed existing ambiguous-field validator blocking fee/driver saves.
+- [ ] Real signed-in form save, sheet drag and PDF opening — blocked: user-managed Supabase cannot mint a staff test session; synthetic PDF and database transaction checks are not live staff verification.
