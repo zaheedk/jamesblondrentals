@@ -6,3 +6,6 @@
 - Broker routing uses the authenticated agent_brokers.api_backend on the shared /agent/booking/v3.2/ endpoint; URL paths cannot select a provider, preventing caller-controlled switching.
 - New broker keys and signing secrets resolve server-side env references; retain legacy credential matching without copying secrets into new broker records.
 - Broker own-system bookings reuse interim allocation under its advisory lock and record agent-collected money only from that booking's agentcollected instruction; reference retries must match the original request hash.
+
+- Staff accounts are administered only through booking-staff with server-verified company-admin identity and revision-checked booking_staff_save; managed roles remain in a separate access table and override legacy elevated roles, preventing privilege inheritance.
+- Staff booking and financial access uses booking_staff_booking/location/permission guards in RLS, atomic saves and provider actions; the cross-location exception permits new creation only, never reading or editing another location's existing records.

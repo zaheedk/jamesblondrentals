@@ -3419,6 +3419,7 @@ export type Database = {
         Args: { _booking: string; _permission?: string; _user: string }
         Returns: boolean
       }
+      booking_staff_created_read: { Args: { _id: string }; Returns: Json }
       booking_staff_location: {
         Args: { _location: string; _user: string }
         Returns: boolean

@@ -74,8 +74,9 @@ export default function ReservationDraftEditor({ entry, kind, locations, categor
       if (response.data && typeof response.data === 'object' && 'error' in response.data) throw new Error(String(response.data.error));
       const savedId = maintained ? entry?.id : String(response.data);
       if (!savedId) throw new Error('Booking identity missing');
-      const read = await supabase.from('booking_reservations').select('id,revision,form_data,additional_drivers').eq('id', savedId).single();
-      if (read.error || read.data.revision !== (entry?.revision || 0) + 1 || JSON.stringify(savedFormData(read.data.form_data)) !== JSON.stringify(parsed.form_data) || JSON.stringify(savedAdditionalDrivers(read.data.additional_drivers)) !== JSON.stringify(parsed.additional_drivers)) {
+      const read = maintained ? await supabase.from('booking_reservations').select('id,revision,form_data,additional_drivers').eq('id', savedId).single() : await supabase.rpc('booking_staff_created_read', { _id: savedId });
+      const proof = read.data as { revision: number; form_data: unknown; additional_drivers: unknown } | null;
+      if (read.error || !proof || proof.revision !== (entry?.revision || 0) + 1 || JSON.stringify(savedFormData(proof.form_data)) !== JSON.stringify(parsed.form_data) || JSON.stringify(savedAdditionalDrivers(proof.additional_drivers)) !== JSON.stringify(parsed.additional_drivers)) {
         setError('Save returned, but the booking could not be verified. Reopen it before trying again.');
         return;
       }
