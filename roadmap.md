@@ -459,3 +459,8 @@
 - [x] Verify staff user-setup status — broad roles only; no user-management screen or per-area permissions. Full staff-access implementation remains separate unfinished work, not a completed cutover.
 - [x] Test booking maintenance, source isolation and document/payment totals — 36 tests pass; unsigned-in staff screen redirects to login, agreement access denied, no runtime errors; build OK.
 - [ ] Verify signed-in customer saves, fee saves, card charge/refund and agreement signing/printing end-to-end — blocked: this user-managed backend cannot provide a staff test session; no live card payment authorised.
+
+## Editable bookings and paper agreements — 11 December 2026
+- [ ] Documents Agreement opens a printable PDF without photos, with handwritten signature spaces.
+- [ ] Enable staff editing for imported and live bookings, including locations/times and vehicle moves; preserve financial verification and allocation safety.
+- [ ] Enable reservation-sheet dragging through the same atomic save and verify targeted rules.
