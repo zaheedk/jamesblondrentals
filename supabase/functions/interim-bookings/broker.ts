@@ -45,10 +45,11 @@ async function owned(db: Db, broker: string, body: RecordValue) {
 }
 export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   const brokerId = String(input.broker_id), body = record(input.payload);
-  const b = await db.from("agent_brokers").select("id,name,api_backend,active").eq("id", brokerId).single(); fail(b.error);
+  const b = await db.from("agent_brokers").select("id,name,rcm_credential_ref,api_backend,active").eq("id", brokerId).single(); fail(b.error);
   if (!b.data?.active || b.data.api_backend !== "jb") throw new Error("Own-system booking is not enabled");
   const c = await contracts(db), setup = record(c.step1.results);
-  const base = { agentinfo: record(c.step2).agentinfo ?? [] };
+  // Reuse schema templates, never another broker's identity or unknown provider IDs.
+  const base = { agentinfo: records(record(c.step2).agentinfo).filter(a => normalizedName(a.agentcode) === normalizedName(b.data.rcm_credential_ref)) };
   const method = String(body.method);
   if (method === "step1" || method === "locations" || method === "driverages") return ok(base, setup);
   if (method === "cancelreasons") return ok(base, { cancelreasons: [{ id: 1, reason: "Customer cancelled" }] });

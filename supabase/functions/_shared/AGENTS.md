@@ -4,4 +4,5 @@
 - Keep database number resolution separate from the pure customer-number formatter so browser document rendering never imports server-only dependencies.
 - New Windcave merchant references use the saved five-digit booking number; transaction IDs remain unique and existing checkout/card-save results retain exact original matching so in-flight payments still reconcile.
 - Broker routing uses the authenticated agent_brokers.api_backend on the shared /agent/booking/v3.2/ endpoint; URL paths cannot select a provider, preventing caller-controlled switching.
+- New broker keys and signing secrets resolve server-side env references; retain legacy credential matching without copying secrets into new broker records.
 - Broker own-system bookings reuse interim allocation under its advisory lock and record agent-collected money only from that booking's agentcollected instruction; reference retries must match the original request hash.

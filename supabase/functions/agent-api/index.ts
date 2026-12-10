@@ -3,6 +3,7 @@
 // request body, same HMAC-SHA256 "signature" header, same response shapes.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { backendFor } from "../_shared/broker-jb-policy.ts";
+import { brokerCredential, brokerKeyMatches } from "../_shared/broker-credentials.ts";
 
 const RCM_AGENT_URL = "https://apis.rentalcarmanager.com/agent/booking/v3.2/";
 
@@ -82,11 +83,19 @@ Deno.serve(async (req) => {
     return rcmError("Invalid API Key");
   }
 
-  const { data: broker } = await admin
+  const brokerFields = "id, api_key, shared_secret, rcm_credential_ref, active, rate_limit_per_min, api_backend";
+  const { data: existing } = await admin
     .from("agent_brokers")
-    .select("id, shared_secret, rcm_credential_ref, active, rate_limit_per_min, api_backend")
+    .select(brokerFields)
     .eq("api_key", apiKey)
     .maybeSingle();
+  const readSecret = (name: string) => Deno.env.get(name);
+  let broker = existing && brokerKeyMatches(apiKey, existing.api_key, readSecret) ? existing : null;
+  if (!broker) {
+    const { data: configured } = await admin.from("agent_brokers")
+      .select(brokerFields).like("api_key", "env:%").eq("active", true).limit(100);
+    broker = configured?.find(candidate => brokerKeyMatches(apiKey, candidate.api_key, readSecret)) ?? null;
+  }
 
   if (!broker || !broker.active) {
     await log({ api_key_prefix: keyPrefix, method, status: "ERR", error: "invalid key", duration_ms: Date.now() - started });
@@ -94,7 +103,9 @@ Deno.serve(async (req) => {
   }
 
   const signature = req.headers.get("signature") ?? url.searchParams.get("signature") ?? "";
-  const expected = await hmacHex(broker.shared_secret, rawBody);
+  const signingSecret = brokerCredential(broker.shared_secret, readSecret);
+  if (!signingSecret) return rcmError("Agent configuration error");
+  const expected = await hmacHex(signingSecret, rawBody);
   if (!signature || !safeEqual(signature, expected)) {
     await log({ broker_id: broker.id, api_key_prefix: keyPrefix, method, status: "ERR", error: "bad signature", duration_ms: Date.now() - started });
     return rcmError("Invalid Signature");
