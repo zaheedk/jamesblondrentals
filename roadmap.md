@@ -26,6 +26,12 @@
 
 # Roadmap
 
+## Granular staff menu access — 11 December 2026
+- [x] Add supplied reservation, report, financial, sales, other, vehicle and setup access groups; save explicit menu choices without expanding existing staff rights.
+- [x] Filter dashboard shortcuts/panels, navigation, reservation actions, report choices and setup options; direct page access follows the same visibility checks while server location and financial restrictions remain unchanged.
+- [x] Forty access/dashboard/report tests pass; simulated administrator save/reopen and restricted-staff dashboard/report visibility, direct page denial and mobile layout pass with no runtime errors; preview build OK and booking-staff deployed.
+- [ ] Real signed-in staff access save/readback and navigation — blocked: user-managed Supabase cannot mint an authorised staff session; simulated checks are not live staff verification.
+
 ## Staff password entry — 11 December 2026
 - [x] Add optional confirmed password entry to new and existing staff; blank retains current credentials and only server-verified administrators can apply changes through Auth.
 - [x] Fifteen focused tests pass; synthetic create/edit, mismatch rejection, blank preservation and credential clearing pass with no runtime errors or mobile overflow; preview build OK and booking-staff deployed.

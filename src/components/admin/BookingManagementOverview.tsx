@@ -1,3 +1,4 @@
+import { useBookingStaff } from '@/hooks/use-booking-staff';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -64,6 +65,7 @@ function ActivitySection({ title, rows, kind, onOpen, date }: { title: string; r
 }
 
 export default function BookingManagementOverview({ userId, displayName, vehicles, branches, onNavigate, onDesk, onActivity, onAddVehicle }: Props) {
+  const access = useBookingStaff();
   const client = useQueryClient();
   const today = nzTodayKey();
   const [activityLocation, setActivityLocation] = useState('');
@@ -73,6 +75,7 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
   const [utilisationLocation, setUtilisationLocation] = useState('');
   const { data: rows = [], isLoading, error } = useQuery({
     queryKey: ['booking-management-overview', userId],
+    enabled: access.permission('view_bookings') && access.allowed('reservations'),
     queryFn: async () => {
       const result: OverviewReservation[] = [];
       for (let offset = 0; ; offset += 500) {
@@ -101,15 +104,15 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
   const openForm = (kind: 'reservation' | 'quotation') => openDeskFormWindow(window.location.pathname, { form: 'new', kind }, userId);
   const openSheet = () => window.open(`${window.location.pathname}?view=reservations&desk=sheet`, '_blank', 'noopener');
   const quickLinks = [
-    { label: 'Quick reservation', icon: Plus, action: () => openForm('reservation') },
-    { label: 'Reservation sheet', icon: CalendarDays, action: openSheet },
-    { label: 'Reservation enquiry & update', icon: Search, action: () => onDesk('enquiry') },
-    { label: 'Unallocated reservations', icon: ClipboardCheck, action: () => onDesk('unallocated') },
-    { label: 'New quotation draft', icon: FileText, action: () => openForm('quotation') },
-    { label: 'Vehicle register', icon: Car, action: () => onNavigate('vehicles') },
-    { label: 'Vehicle status', icon: ClipboardCheck, action: () => onNavigate('vehicle-status') },
-    { label: 'Add vehicle', icon: Plus, action: onAddVehicle },
-    { label: 'Compliance due', icon: ShieldCheck, action: () => onNavigate('compliance') },
+    { visible: access.menu('reservation:quick-reservation'), label: 'Quick reservation', icon: Plus, action: () => openForm('reservation') },
+    { visible: access.menu('reservation:sheet'), label: 'Reservation sheet', icon: CalendarDays, action: openSheet },
+    { visible: access.menu('reservation:enquiry'), label: 'Reservation enquiry & update', icon: Search, action: () => onDesk('enquiry') },
+    { visible: access.menu('reservation:allocate'), label: 'Unallocated reservations', icon: ClipboardCheck, action: () => onDesk('unallocated') },
+    { visible: access.menu('reservation:new-quotation'), label: 'New quotation draft', icon: FileText, action: () => openForm('quotation') },
+    { visible: access.allowed('vehicles'), label: 'Vehicle register', icon: Car, action: () => onNavigate('vehicles') },
+    { visible: access.allowed('vehicle-status'), label: 'Vehicle status', icon: ClipboardCheck, action: () => onNavigate('vehicle-status') },
+    { visible: access.allowed('vehicles'), label: 'Add vehicle', icon: Plus, action: onAddVehicle },
+    { visible: access.allowed('compliance'), label: 'Compliance due', icon: ShieldCheck, action: () => onNavigate('compliance') },
   ];
   const utilisationData = [
     { name: 'Available', value: utilisation.available, color: 'hsl(var(--primary))' },
@@ -133,10 +136,10 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
     'My workspace': <Panel title="My workspace" icon={UserRound} className="management-welcome-panel">
         <img src="/lovable-uploads/900107e8-dbcb-44ce-96a9-0588959abf24.png" alt="James Blond Rentals" className="management-dashboard-logo" />
         <div className="management-welcome-copy"><span>Welcome back</span><strong>{displayName}</strong><p>Your fleet and reservation workspace</p></div>
-        <Button variant="outline" size="sm" onClick={() => onNavigate('reservations')}>Open reservations <ArrowRight className="ml-2 h-3.5 w-3.5" /></Button>
+        {access.allowed('reservations') && <Button variant="outline" size="sm" onClick={() => onNavigate('reservations')}>Open reservations <ArrowRight className="ml-2 h-3.5 w-3.5" /></Button>}
       </Panel>,
     'Quick menu': <Panel title="Quick menu" icon={ListChecks} className="management-quick-menu">
-        <nav aria-label="Dashboard quick menu">{quickLinks.map(link => <button type="button" key={link.label} onClick={link.action}><span className="management-quick-icon"><link.icon className="h-4 w-4" /></span><span>{link.label}</span><ChevronRight className="ml-auto h-3.5 w-3.5" /></button>)}</nav>
+        <nav aria-label="Dashboard quick menu">{quickLinks.filter(link=>link.visible).map(link => <button type="button" key={link.label} onClick={link.action}><span className="management-quick-icon"><link.icon className="h-4 w-4" /></span><span>{link.label}</span><ChevronRight className="ml-auto h-3.5 w-3.5" /></button>)}</nav>
       </Panel>,
     'Message board': <Panel title="Message board" icon={MessageSquare} action={<Badge variant="outline">Later stage</Badge>}>
         <div className="management-dashboard-placeholder"><Bell className="h-5 w-5" /><p>No staff messages.</p><span>Message publishing will be connected in a later stage.</span></div>
@@ -166,13 +169,13 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
       </Panel>,
     'Forward bookings': <Panel title="Forward bookings" icon={CircleDollarSign}>
         <LocationFilter value={bookingLocation} onChange={setBookingLocation} branches={branches} label="Forward bookings location" />
-        <ForwardRevenue userId={userId} branch={branchCode(bookingLocation)} />
+        {access.permission('view_financials') && access.menu('report:forward-bookings-report') && <ForwardRevenue userId={userId} branch={branchCode(bookingLocation)} />}
         {[{ label: 'Next 30 days', rows: next30 }, { label: 'Next 365 days', rows: next365 }].map(item => <div className="management-forward-stat" key={item.label}>
           <div><span>{item.label}</span><strong>{item.rows.length}</strong></div>
           <div className="management-forward-bar" aria-hidden="true"><span style={{ width: `${item.rows.length ? Math.max(8, (item.rows.filter(row => row.vehicle_id).length / item.rows.length) * 100) : 0}%` }} /></div>
           <div className="management-forward-legend"><span>{item.rows.filter(row => row.vehicle_id).length} allocated</span><span>{item.rows.filter(row => !row.vehicle_id).length} unallocated</span></div>
         </div>)}
-        <Button variant="outline" size="sm" className="mt-4 w-full" onClick={() => onDesk('unallocated')}>Review unallocated <ArrowRight className="ml-2 h-3.5 w-3.5" /></Button>
+        {access.menu('reservation:allocate') && <Button variant="outline" size="sm" className="mt-4 w-full" onClick={() => onDesk('unallocated')}>Review unallocated <ArrowRight className="ml-2 h-3.5 w-3.5" /></Button>}
       </Panel>,
     'Fleet utilisation': <Panel title="Fleet utilisation" icon={Car} action={<Badge variant="outline">{utilisation.total} vehicles</Badge>}>
         <Select value={utilisationLocation || 'all'} onValueChange={next => setUtilisationLocation(next === 'all' ? '' : next)}>
@@ -191,8 +194,10 @@ export default function BookingManagementOverview({ userId, displayName, vehicle
         <p className="management-data-note mt-3">Based on current register status and imported RCM hired records.</p>
       </Panel>,
     'Fleet at a glance': <Panel title="Fleet at a glance" icon={ClipboardCheck}>
-        <div className="management-glance-grid"><button type="button" onClick={() => onNavigate('vehicles')}><strong>{vehicles.length}</strong><span>Total vehicles</span></button><button type="button" onClick={() => onNavigate('compliance')}><strong>{registration.length + inspection.length}</strong><span>Expiry items</span></button><button type="button" onClick={() => onDesk('enquiry')}><strong>{activity.pickups.length + activity.dropoffs.length}</strong><span>Today’s activity</span></button><button type="button" onClick={() => onNavigate('locations')}><strong>{branches.length}</strong><span>Locations</span></button></div>
+        <div className="management-glance-grid">{access.allowed('vehicles') && <button type="button" onClick={() => onNavigate('vehicles')}><strong>{vehicles.length}</strong><span>Total vehicles</span></button>}{access.allowed('compliance') && <button type="button" onClick={() => onNavigate('compliance')}><strong>{registration.length + inspection.length}</strong><span>Expiry items</span></button>}{access.menu('reservation:enquiry') && <button type="button" onClick={() => onDesk('enquiry')}><strong>{activity.pickups.length + activity.dropoffs.length}</strong><span>Today’s activity</span></button>}{access.allowed('locations') && <button type="button" onClick={() => onNavigate('locations')}><strong>{branches.length}</strong><span>Locations</span></button>}</div>
       </Panel>,
   };
-  return <DashboardLayout key={userId} userId={userId} panels={panels} />;
+  const panelRights: Record<string, boolean> = { 'Quick menu': quickLinks.some(l=>l.visible), 'Daily activity': access.allowed('daily-activity'), 'Rego / inspection expiry': access.allowed('compliance'), 'Maintenance due': access.allowed('compliance'), 'Forward bookings': access.allowed('reservations') && access.permission('view_bookings'), 'Fleet utilisation': access.allowed('vehicles'), 'Fleet at a glance': access.allowed('vehicles') || access.allowed('compliance') || access.menu('reservation:enquiry') || access.allowed('locations') };
+  const visiblePanels = Object.fromEntries(Object.entries(panels).filter(([key])=>panelRights[key] !== false));
+  return <DashboardLayout key={userId} userId={userId} panels={visiblePanels} />;
 }

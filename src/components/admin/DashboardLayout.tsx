@@ -62,6 +62,6 @@ export default function DashboardLayout({ userId, panels }: { userId: string; pa
   };
   return <TooltipProvider><LayoutContext.Provider value={{ layout, move, toggle: id => setLayout(current => ({ ...current, collapsed: current.collapsed.includes(id) ? current.collapsed.filter(item => item !== id) : [...current.collapsed, id] })) }}>
     <div className="flex flex-wrap items-center justify-end gap-3 mb-3"><span role="status" className={`text-xs ${saved ? 'text-muted-foreground' : 'text-destructive'}`}>{saved ? 'Layout saved on this browser' : 'Layout could not be saved on this browser'}</span><Button variant="outline" size="sm" onClick={() => setLayout(defaultDashboardLayout())}><RotateCcw className="mr-2 h-3.5 w-3.5" />Reset layout</Button></div>
-    <DndContext sensors={sensors} collisionDetection={dashboardCollision} onDragEnd={drop}><div className="management-dashboard-grid">{layout.columns.map((ids, index) => <Column key={index} index={index} ids={ids} panels={panels} />)}</div></DndContext>
+    <DndContext sensors={sensors} collisionDetection={dashboardCollision} onDragEnd={drop}><div className="management-dashboard-grid">{layout.columns.map((ids, index) => <Column key={index} index={index} ids={ids.filter(id=>panels[id] != null)} panels={panels} />)}</div></DndContext>
   </LayoutContext.Provider></TooltipProvider>;
 }
