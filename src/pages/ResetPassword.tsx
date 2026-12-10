@@ -27,6 +27,7 @@ import {
 import { Lock, EyeOff, Eye } from 'lucide-react';
 import PageSEO from '@/components/PageSEO';
 import { completePasswordRecovery } from '@/lib/complete-password-recovery';
+import { isBookingHost, BOOKING_DASHBOARD } from '@/lib/booking-host';
 
 
 const formSchema = z.object({
@@ -101,7 +102,7 @@ export default function ResetPassword() {
           const { data: verified, error: authError } = await supabase.auth.getUser();
           return !authError && !!verified.user;
         },
-        destination => navigate(destination, { replace: true }),
+        destination => navigate(isBookingHost(window.location.hostname) ? BOOKING_DASHBOARD : destination, { replace: true }),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save your password. Please try again.');

@@ -8,12 +8,13 @@ import SiteJsonLd from '@/components/SiteJsonLd';
 import ChristchurchBreadcrumbs from '@/components/ChristchurchBreadcrumbs';
 import SocialProofNotifications from '@/components/SocialProofNotifications';
 import FloatingPhoneButton from './FloatingPhoneButton';
+import { isBookingHost } from '@/lib/booking-host';
 
 const CHROMELESS_ROUTES = ['/admin/management', '/admin/rental-agreement', '/photos', '/photo-gallery', '/ra', '/embed/'];
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
-  const isChromeless = CHROMELESS_ROUTES.some(route => location.pathname.startsWith(route));
+  const isChromeless = isBookingHost(window.location.hostname) || CHROMELESS_ROUTES.some(route => location.pathname.startsWith(route));
 
   if (isChromeless) {
     return (

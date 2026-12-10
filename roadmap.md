@@ -26,6 +26,11 @@
 
 # Roadmap
 
+## Staff booking address — 11 December 2026
+- [x] Route the booking hostname root and successful login to Booking Management; retain customer-site destinations and staff permissions.
+- [x] Thirty-one routing/recovery/staff tests pass; simulated password login, root entry and existing-session dashboard opening pass with no runtime errors; preview build OK.
+- [ ] Real staff login and email-link/OAuth return verification — blocked: user-managed Supabase cannot mint a staff session; new-origin email/OAuth returns require the Supabase redirect allowlist.
+
 ## Existing staff save error — 11 December 2026
 - [x] Reproduce timestamp rejection on an existing staff record; send only editable details for Save, disable, remove and restore actions without loosening server validation.
 - [x] Twenty-four staff regression tests pass; the reproduced timestamp-bearing edit now saves and reopens with revision 2 and no errors in a simulated staff session; preview build OK.

@@ -9,6 +9,7 @@ import { wellingtonAliases } from "./seo/wellington";
 import { lazyWithRetry } from "@/lib/lazy-with-retry";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import { isBookingHost, BOOKING_DASHBOARD } from '@/lib/booking-host';
 
 // Lazy load heavy pages to reduce initial bundle size
 const Index = lazyWithRetry(() => import("./pages/Index"));
@@ -257,7 +258,7 @@ const App = () => {
               <Routes>
                 <Route path="/" element={
                   <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
-                    <Index />
+                    {isBookingHost(window.location.hostname) ? <Navigate to={BOOKING_DASHBOARD} replace /> : <Index />}
                   </Suspense>
                 } />
                 <Route path="/about" element={<About />} />

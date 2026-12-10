@@ -27,6 +27,7 @@ import {
 import { Mail, Lock, EyeOff, Eye, WifiOff } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { isBookingHost, loginDestination } from '@/lib/booking-host';
 
 const formSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -38,8 +39,9 @@ type FormValues = z.infer<typeof formSchema>;
 export default function LoginForm() {
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from || '/member-dashboard';
-  const { signIn, signInWithProvider } = useAuth();
+  const bookingHost = isBookingHost(window.location.hostname);
+  const from = loginDestination(window.location.hostname, location.state?.from);
+  const { user, loading, signIn, signInWithProvider } = useAuth();
   const { toast } = useToast();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,6 +51,9 @@ export default function LoginForm() {
     location.state?.message || null
   );
   const [networkStatus, setNetworkStatus] = useState<'online' | 'offline' | 'unknown'>('unknown');
+  useEffect(() => {
+    if (bookingHost && !loading && user) navigate(from, { replace: true });
+  }, [bookingHost, loading, user, from, navigate]);
   
   // Check network status on load and update on changes
   useEffect(() => {
@@ -131,7 +136,7 @@ export default function LoginForm() {
   return (
     <Card className="mx-auto w-full max-w-md">
       <CardHeader>
-        <CardTitle className="text-2xl">Login</CardTitle>
+        <CardTitle className="text-2xl">{bookingHost ? 'James Blond Staff Login' : 'Login'}</CardTitle>
         <CardDescription>
           Enter your email and password to access your account
         </CardDescription>
@@ -230,7 +235,7 @@ export default function LoginForm() {
                   setError(null);
                   const { error: otpError } = await supabase.auth.signInWithOtp({
                     email,
-                    options: { emailRedirectTo: `${window.location.origin}/member-dashboard` },
+                    options: { emailRedirectTo: `${window.location.origin}${from}`, shouldCreateUser: !bookingHost },
                   });
                   setIsSubmitting(false);
                   if (otpError) {
@@ -288,14 +293,14 @@ export default function LoginForm() {
           Sign in with Google
         </Button>
       </CardContent>
-      <CardFooter className="flex justify-center">
+      {!bookingHost && <CardFooter className="flex justify-center">
         <p className="text-sm text-center">
           Don't have an account?{" "}
           <Link to="/register" className="text-primary hover:underline">
             Sign up
           </Link>
         </p>
-      </CardFooter>
+      </CardFooter>}
     </Card>
   );
 }

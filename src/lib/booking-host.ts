@@ -1,0 +1,13 @@
+export const BOOKING_HOST = 'bookings.jamesblond.co.nz';
+export const BOOKING_DASHBOARD = '/admin/management';
+
+export function isBookingHost(hostname: string): boolean {
+  return hostname.toLowerCase() === BOOKING_HOST;
+}
+
+export function loginDestination(hostname: string, requested?: unknown): string {
+  if (isBookingHost(hostname)) return BOOKING_DASHBOARD;
+  // Never let navigation state send credentials or the session to another origin.
+  if (typeof requested === 'string' && requested.startsWith('/') && !requested.startsWith('//') && !requested.includes('\\')) return requested;
+  return '/member-dashboard';
+}

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, AuthError } from '@supabase/supabase-js';
 import { useToast } from "@/hooks/use-toast";
+import { isBookingHost, BOOKING_DASHBOARD } from '@/lib/booking-host';
 
 type AuthContextType = {
   user: User | null;
@@ -99,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider,
         options: {
-          redirectTo: redirectUrl
+          redirectTo: isBookingHost(window.location.hostname) ? `${redirectUrl}${BOOKING_DASHBOARD}` : redirectUrl
         }
       });
       
