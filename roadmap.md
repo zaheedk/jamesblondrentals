@@ -421,3 +421,9 @@
 - [x] Apply five-digit references to generated rental agreements, email attachments and downloaded filenames.
 - [x] Stop infringement documents falling back to internal references.
 - [x] Run document-number regression tests (17 passed) and confirm the app compiles.
+
+## QEEQ own-system broker test — 10 December 2026
+- [ ] Add an authenticated, broker-scoped JB backend while retaining the existing RCM backend for other brokers.
+- [ ] Mirror verified RCM availability/options and booking response contracts; save and retrieve bookings atomically with shared website stock protection.
+- [ ] Verify broker-collected balances, replay protection, lookup isolation and cancellation with focused tests and a live signed test.
+- [ ] Configure QEEQ access and enable only QEEQ after credentials and booking contract are verified.
