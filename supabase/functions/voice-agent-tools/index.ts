@@ -27,7 +27,7 @@ async function sendStaffSms(to: string, message: string): Promise<string> {
   return String(data.MessageID);
 }
 
-const RCM_API_URL = "https://api.rentalcarmanager.com/v3.2";
+const RCM_API_URL = "https://apis.rentalcarmanager.com/booking/v3.2";
 // Server-only credentials; never fall back to historical exposed literals.
 const RCM_API_KEY = Deno.env.get("RCM_SITE_API_KEY") || Deno.env.get("RCM_API_KEY") || "";
 const RCM_API_SECRET = Deno.env.get("RCM_SITE_API_SECRET") || Deno.env.get("RCM_API_SECRET") || "";
@@ -75,7 +75,7 @@ async function rcmCall(method: string, payload: Record<string, unknown>): Promis
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     if (attempt > 0) await new Promise((r) => setTimeout(r, 700 * attempt));
     try {
-      const res = await fetch(`${RCM_API_URL}?apikey=${RCM_API_KEY}`, {
+      const res = await fetch(`${RCM_API_URL}/${RCM_API_KEY}?apikey=${RCM_API_KEY}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json", signature },
         body,

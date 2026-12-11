@@ -49,3 +49,5 @@
 
 - RCM proxy signs server-side, permits public search and verified owner/admin reads, and denies generic writes; restoration uses dedicated validated operations, never reopening the relay.
 - RCM quote access uses hashed expiring fragment credentials, live email scope and a summary whitelist; bare references only request fixed-recipient emails. Financial writes await verified provider contracts.
+
+- RCM website API calls use https://apis.rentalcarmanager.com/booking/v3.2/<key>?apikey=<key> (key in both path and query); the api.rentalcarmanager.com/v3.2 form returns 401.

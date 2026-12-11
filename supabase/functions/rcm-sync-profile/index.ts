@@ -48,7 +48,7 @@ const b64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(
 async function bookingInfo(reservationref: string) {
   if (!RCM_KEY) throw new Error('RCM is not configured');
   const body = JSON.stringify({ method: 'bookinginfo', reservationref });
-  const res = await fetch(`${RCM_HOST}/v3.2?apikey=${RCM_KEY}`, {
+  const res = await fetch(`https://apis.rentalcarmanager.com/booking/v3.2/${RCM_KEY}?apikey=${RCM_KEY}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', signature: await hmacHex(body) },
     body,

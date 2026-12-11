@@ -46,7 +46,7 @@ async function rcm(body: Record<string, unknown>) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(RCM_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const sig = Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(s))))
     .map((b) => b.toString(16).padStart(2, '0')).join('')
-  const res = await fetch(`https://api.rentalcarmanager.com/v3.2?apikey=${RCM_KEY}`, {
+  const res = await fetch(`https://apis.rentalcarmanager.com/booking/v3.2/${RCM_KEY}?apikey=${RCM_KEY}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', signature: sig }, body: s,
   })
   const data = await res.json().catch(() => null)

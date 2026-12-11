@@ -60,7 +60,7 @@ async function rcmPost(body: Record<string, unknown>) {
   const raw = JSON.stringify(body)
   let res!: Response
   for (let attempt = 0; attempt < 4; attempt++) {
-    res = await fetch(`${RCM_HOST}/v3.2?apikey=${RCM_KEY}`, {
+    res = await fetch(`https://apis.rentalcarmanager.com/booking/v3.2/${RCM_KEY}?apikey=${RCM_KEY}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', signature: await hmacHex(raw) },
       body: raw,

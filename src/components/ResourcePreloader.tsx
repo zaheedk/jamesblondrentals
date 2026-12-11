@@ -31,7 +31,7 @@ export const ResourcePreloader = () => {
     const preconnectDomains = [
       'https://www.google-analytics.com',
       'https://www.googletagmanager.com',
-      'https://api.rentalcarmanager.com'
+      'https://apis.rentalcarmanager.com'
     ];
 
     preconnectDomains.forEach(domain => {
