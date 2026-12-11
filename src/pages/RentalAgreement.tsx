@@ -369,10 +369,11 @@ const RentalAgreement = () => {
       const rowH = 3.8;
 
       pdf.setFontSize(7.5);
-      const savedY = Y;
+      let detailsY = Y;
 
       for (let i = 0; i < maxRows; i++) {
-        const rowY = savedY + i * rowH;
+        const rowY = detailsY;
+        let hirerLineCount = 1;
 
         if (i < hirerRows.length) {
           const [label, value] = hirerRows[i];
@@ -382,12 +383,10 @@ const RentalAgreement = () => {
           pdf.setFont("helvetica", "normal");
           pdf.setTextColor("#333333");
           const lines = wrapText(value, valueW);
+          hirerLineCount = lines.length;
           pdf.text(lines[0] || "", ML + labelW, rowY);
-          // If address wraps, add extra line
-          if (lines.length > 1) {
-            for (let j = 1; j < lines.length; j++) {
-              pdf.text(lines[j], ML + labelW, rowY + j * 3);
-            }
+          for (let j = 1; j < lines.length; j++) {
+            pdf.text(lines[j], ML + labelW, rowY + j * 3);
           }
         }
 
@@ -400,9 +399,11 @@ const RentalAgreement = () => {
           pdf.setTextColor("#333333");
           pdf.text(value, rightColX + labelW, rowY);
         }
+
+        detailsY += rowH + Math.max(0, hirerLineCount - 1) * 3;
       }
 
-      Y = savedY + maxRows * rowH + 3;
+      Y = detailsY + 3;
 
       // ─── RENTAL DETAILS ───
       checkPage(20);
