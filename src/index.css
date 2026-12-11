@@ -762,3 +762,17 @@
 .reservation-agent-collects label { display: inline-flex; gap: 0.3rem; align-items: center; }
 .reservation-fee-table.unit-price > div { grid-template-columns: minmax(200px, 1fr) 65px 70px 100px 100px; }
 .reservation-fee-table.unit-price input[type="number"][aria-label$="unit price"] { width: 90px; }
+
+/* Booking form polish */
+.reservation-form-page .reservation-form-content { background: hsl(var(--muted) / .45); padding: 8px; }
+.reservation-primary-driver, .reservation-additional-drivers, .reservation-form-section, .reservation-notes-section { border-radius: 6px; box-shadow: 0 1px 2px hsl(var(--foreground) / .05); }
+.reservation-form-section { padding: 6px 10px 8px; }
+.reservation-form-section > h3, .reservation-section-bar h3 { padding-bottom: 4px; margin-bottom: 6px; border-bottom: 1px solid hsl(var(--border)); font-size: 11px !important; letter-spacing: .04em !important; text-transform: uppercase !important; }
+.reservation-section-bar { padding: 4px 10px 0; }
+.reservation-driver-grid { padding: 4px 10px 8px; }
+.reservation-field-row > label { color: hsl(var(--muted-foreground)); font-weight: 500; }
+.reservation-form-page input:not([type="checkbox"]):not([type="radio"]), .reservation-form-page select { border-radius: 4px; border: 1px solid hsl(var(--input)); background-color: hsl(var(--background)); transition: border-color .15s, box-shadow .15s; }
+.reservation-form-page input:not([type="checkbox"]):not([type="radio"]):focus, .reservation-form-page select:focus { outline: none; border-color: hsl(var(--primary)); box-shadow: 0 0 0 2px hsl(var(--primary) / .18); }
+.reservation-form-page input:disabled, .reservation-form-page select:disabled { background-color: hsl(var(--muted)); opacity: .75; }
+.reservation-datetime { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(92px, 1fr) auto; align-items: center; gap: 6px; }
+.reservation-datetime-hint { padding: 2px 7px; border-radius: 999px; background: hsl(var(--primary) / .1); color: hsl(var(--primary)); font-size: 10px; font-weight: 600; white-space: nowrap; }

@@ -26,3 +26,18 @@ export function YesNoControl({ id, label, value, onChange, disabled = false }: {
 export function CheckboxControl({ id, label, checked, onChange, disabled = false }: { id: string; label: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
   return <label className="reservation-check" htmlFor={id}><input id={id} type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} />{label}</label>;
 }
+
+const QUARTER_HOURS = Array.from({ length: 96 }, (_, index) => `${String(Math.floor(index / 4)).padStart(2, '0')}:${String((index % 4) * 15).padStart(2, '0')}`);
+const timeLabel = (time: string) => { const [h, m] = time.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+
+/** Separate date and time pickers that read and write one local "YYYY-MM-DDTHH:mm" value. */
+export function DateTimeControl({ id, label, value, onChange, disabled = false, defaultTime = '09:00', hint }: { id: string; label: string; value: string; onChange: (value: string) => void; disabled?: boolean; defaultTime?: string; hint?: string }) {
+  const [date = '', rawTime = ''] = value ? value.split('T') : [];
+  const time = rawTime.slice(0, 5);
+  const times = time && !QUARTER_HOURS.includes(time) ? [time, ...QUARTER_HOURS].sort() : QUARTER_HOURS;
+  return <FormRow id={id} label={label}><div className="reservation-datetime">
+    <Input id={id} type="date" aria-label={`${label.replace(/[:*\s]+$/g, '')} date`} disabled={disabled} value={date} onChange={event => onChange(event.target.value ? `${event.target.value}T${time || defaultTime}` : '')} />
+    <select aria-label={`${label.replace(/[:*\s]+$/g, '')} time`} className="management-native-select" disabled={disabled || !date} value={time} onChange={event => onChange(`${date}T${event.target.value}`)}>{!time && <option value="">Time…</option>}{times.map(option => <option key={option} value={option}>{timeLabel(option)}</option>)}</select>
+    {hint && <span className="reservation-datetime-hint">{hint}</span>}
+  </div></FormRow>;
+}
