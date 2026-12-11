@@ -39,7 +39,7 @@ export async function checkRcmAvailability(q: RcmQuery, setup: RecordValue, send
   if (!request) return { result: "unchecked", reason: "Branch or driver age has no RCM mapping", checked_at };
   const body = JSON.stringify(request);
   try {
-    const res = await send(`https://apis.rentalcarmanager.com/booking/v3.2?apikey=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", signature: await sign(secret, body) }, body, signal: AbortSignal.timeout(8000) });
+    const res = await send(`https://api.rentalcarmanager.com/v3.2?apikey=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", signature: await sign(secret, body) }, body, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return { result: "unchecked", reason: `RCM unreachable (HTTP ${res.status})`, checked_at };
     return { ...interpretRcmStep2(await res.json(), q.category), checked_at };
   } catch (e) {

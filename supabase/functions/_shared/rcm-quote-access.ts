@@ -16,7 +16,7 @@ export async function readRcmQuote(reference: string): Promise<Record<string, an
   const body = JSON.stringify(/^\d{1,7}$/.test(reference) ? { method: 'bookinginfo', reservationno: reference } : { method: 'bookinginfo', reservationref: reference });
   const signingKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret.trim()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const signature = Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', signingKey, new TextEncoder().encode(body)))).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
-  const response = await fetch(`https://apis.rentalcarmanager.com/booking/v3.2?apikey=${encodeURIComponent(key.trim())}`, { method: 'POST', headers: { 'Content-Type': 'application/json', signature }, body, signal: AbortSignal.timeout(25000) });
+  const response = await fetch(`https://api.rentalcarmanager.com/v3.2?apikey=${encodeURIComponent(key.trim())}`, { method: 'POST', headers: { 'Content-Type': 'application/json', signature }, body, signal: AbortSignal.timeout(25000) });
   if (!response.ok) throw new Error('Quote lookup unavailable');
   const result = await response.json();
   if (result?.status !== 'OK' || !result.results?.bookinginfo?.[0] || result.results?.customerinfo?.length !== 1) throw new Error('Quote lookup unavailable');

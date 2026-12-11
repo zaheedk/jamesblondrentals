@@ -13,7 +13,7 @@ const corsHeaders = {
 
 const RCM_KEY = Deno.env.get('RCM_API_KEY');
 const RCM_SECRET = Deno.env.get('RCM_API_SECRET');
-const RCM_HOST = 'https://apis.rentalcarmanager.com';
+const RCM_HOST = 'https://api.rentalcarmanager.com';
 const CLOSED = ['returned', 'cancelled', 'canceled', 'completed', 'closed', 'no show'];
 const COUNTRY_IDS: Record<string, number> = { 'new zealand': 2, nz: 2 };
 
@@ -48,7 +48,7 @@ const b64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(
 async function bookingInfo(reservationref: string) {
   if (!RCM_KEY) throw new Error('RCM is not configured');
   const body = JSON.stringify({ method: 'bookinginfo', reservationref });
-  const res = await fetch(`${RCM_HOST}/booking/v3.2?apikey=${RCM_KEY}`, {
+  const res = await fetch(`${RCM_HOST}/v3.2?apikey=${RCM_KEY}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', signature: await hmacHex(body) },
     body,

@@ -27,7 +27,7 @@ async function sendStaffSms(to: string, message: string): Promise<string> {
   return String(data.MessageID);
 }
 
-const RCM_API_URL = "https://apis.rentalcarmanager.com/booking/v3.2";
+const RCM_API_URL = "https://api.rentalcarmanager.com/v3.2";
 // Server-only credentials; never fall back to historical exposed literals.
 const RCM_API_KEY = Deno.env.get("RCM_SITE_API_KEY") || Deno.env.get("RCM_API_KEY") || "";
 const RCM_API_SECRET = Deno.env.get("RCM_SITE_API_SECRET") || Deno.env.get("RCM_API_SECRET") || "";

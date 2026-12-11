@@ -14,7 +14,7 @@ import { findQuotedCar, isAvailable, pickAlternatives, type RcmCar } from './alt
 
 const FROM_EMAIL = 'James Blond Rentals <info@jamesblond.co.nz>'
 const SITE_URL = 'https://www.jamesblond.co.nz'
-const RCM_HOST = 'https://apis.rentalcarmanager.com'
+const RCM_HOST = 'https://api.rentalcarmanager.com'
 const RCM_KEY = Deno.env.get('RCM_API_KEY')
 const RCM_SECRET = Deno.env.get('RCM_API_SECRET')
 
@@ -60,7 +60,7 @@ async function rcmPost(body: Record<string, unknown>) {
   const raw = JSON.stringify(body)
   let res!: Response
   for (let attempt = 0; attempt < 4; attempt++) {
-    res = await fetch(`${RCM_HOST}/booking/v3.2?apikey=${RCM_KEY}`, {
+    res = await fetch(`${RCM_HOST}/v3.2?apikey=${RCM_KEY}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', signature: await hmacHex(raw) },
       body: raw,

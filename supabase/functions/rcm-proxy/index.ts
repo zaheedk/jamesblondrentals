@@ -3,7 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { shouldTryAgentFallback } from './agent-fallback.ts';
 import { accessForMethod, ownsBooking, parseProxyBody } from './access-policy.ts';
 
-const RCM_API_BASE = 'https://apis.rentalcarmanager.com/booking/v3.2';
+const RCM_API_BASE = 'https://api.rentalcarmanager.com/v3.2';
 const RCM_AGENT_API_BASE = 'https://apis.rentalcarmanager.com/agent/booking/v3.2/';
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
