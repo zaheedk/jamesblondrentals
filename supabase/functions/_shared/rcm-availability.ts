@@ -47,6 +47,31 @@ export async function checkRcmAvailability(q: RcmQuery, setup: RecordValue, send
   }
 }
 
+/** Fetch one fresh step2 reply for all categories; availability must never use the photo cache. */
+export async function rcmSearchSnapshot(q: Omit<RcmQuery, "category">, setup: RecordValue, send: typeof fetch = fetch): Promise<unknown> {
+  const key = Deno.env.get("RCM_API_KEY")?.trim(), secret = Deno.env.get("RCM_API_SECRET")?.trim();
+  const request = rcmStep2Request({ ...q, category: "" }, setup);
+  if (!key || !secret || !request) return null;
+  try {
+    const body = JSON.stringify(request);
+    const res = await send(`https://apis.rentalcarmanager.com/booking/v3.2/${encodeURIComponent(key)}?apikey=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", signature: await sign(secret, body) }, body, signal: AbortSignal.timeout(8000) });
+    return res.ok ? await res.json() : null;
+  } catch { return null; }
+}
+
+/** Keep local allocation restrictions; a clear live RCM refusal additionally blocks selection. */
+export function applyRcmSearch<T extends { category: string; count: number; available?: boolean; next_available_date?: string; unavailable_message?: string }>(rows: T[], reply: unknown, includeUnavailable: boolean) {
+  const cars = records(record(record(reply).results).availablecars);
+  const checked_at = new Date().toISOString();
+  return rows.map(row => {
+    const check = { ...interpretRcmStep2(reply, row.category), checked_at };
+    const car = cars.find(car => normalizedName(car.vehiclecategory) === normalizedName(row.category));
+    const raw = String(car?.imageurl || "").trim(), url = raw.startsWith("//") ? `https:${raw}` : raw;
+    return { ...row, image_url: /^https:\/\//i.test(url) ? url : undefined, rcm_check: check,
+      ...(check.result === "unavailable" ? { available: false, count: 0, next_available_date: undefined, unavailable_message: "Unavailable for these dates" } : {}) };
+  }).filter(row => includeUnavailable || row.rcm_check.result !== "unavailable");
+}
+
 const imageCache = new Map<string, { at: number; images: Record<string, string> }>();
 /** Category photos RCM returns in step2 (imageurl), keyed by normalised category name; empty when RCM is unavailable. */
 export async function rcmCategoryImages(q: Omit<RcmQuery, "category">, setup: RecordValue, send: typeof fetch = fetch): Promise<Record<string, string>> {

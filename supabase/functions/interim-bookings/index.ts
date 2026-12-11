@@ -9,8 +9,7 @@ import { paymentAction } from "./payments.ts";
 import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
 import { brokerAction } from "./broker.ts";
-import { alertUncheckedBooking, checkRcmAvailability, rcmCategoryImages } from "../_shared/rcm-availability.ts";
-import { normalizedName } from "../_shared/broker-jb-policy.ts";
+import { alertUncheckedBooking, applyRcmSearch, checkRcmAvailability, rcmSearchSnapshot } from "../_shared/rcm-availability.ts";
 // Temporary booking desk staff (need the moderator role) get the whole desk.
 const SHEET_STAFF_EMAILS=["frontdesk@jamesblond.co.nz"];
 
@@ -141,8 +140,9 @@ Deno.serve(async req=>{
     const hours=await loadHours();
     const source={...baseSource,hours};
     checkOpen(hours,s.branch,s.pickup,s.dropoff);
-    const imagesP=body.action==="search"?db.from("booking_broker_contracts").select("response").eq("method","step1").maybeSingle().then(r=>rcmCategoryImages({branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,age:s.age},(r.data?.response as any)?.results||{})).catch(()=>({} as Record<string,string>)):null;
-    const withImages=async<T extends {category:string}>(rows:T[])=>{const images=imagesP?await imagesP:{};return rows.map(r=>({...r,image_url:images[normalizedName(r.category)]||undefined}));};
+    // Start RCM alongside local fleet/occupancy reads, then reconcile before returning Step 2.
+    const rcmSearchP=body.action==="search"?db.from("booking_broker_contracts").select("response").eq("method","step1").maybeSingle().then(r=>rcmSearchSnapshot({branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,age:s.age},(r.data?.response as any)?.results||{})).catch(()=>null):null;
+    const withRcm=async<T extends {category:string;count:number;available?:boolean;next_available_date?:string;unavailable_message?:string}>(rows:T[])=>applyRcmSearch(rows,rcmSearchP?await rcmSearchP:null,body.include_unavailable===true);
     if(body.action==="reserve" && /^[0-9a-f-]{36}$/i.test(String(body.request_id))){
       const previous=await db.from("interim_reservations").select("reference,status,quote,payment_status,customer_email,branch,starts_at,ends_at").eq("request_id",body.request_id).maybeSingle();fail(previous.error);
       if(previous.data){if(previous.data.customer_email!==String(body.email||"").trim().toLowerCase()||previous.data.branch!==s.branch||Date.parse(previous.data.starts_at)!==timestamp(s.pickup)||Date.parse(previous.data.ends_at)!==timestamp(s.dropoff))throw new Error("Request identifier does not match.");const notification_status=await emailStaff(body.request_id);return respond({reference:previous.data.reference,status:previous.data.status,quote:previous.data.quote,payment_status:previous.data.payment_status,notification_status});}
@@ -151,14 +151,14 @@ Deno.serve(async req=>{
     const occupancies:Occupancy[]=[];
     for(let offset=0;;offset+=1000){const o=await db.from("interim_occupancies").select("vehicle_id,starts_at,ends_at,pickup_branch,dropoff_branch,active").eq("active",true).order("id").range(offset,offset+999);fail(o.error);occupancies.push(...(o.data||[]));if((o.data?.length||0)<1000)break;}
     const vehicles=vs.data as Vehicle[];
-    if(body.action==="search" && body.include_unavailable===true) return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:await withImages(displaySearchResults(vehicles,s,occupancies,source).sort((a,b)=>compareBookingCategories(a.category,b.category))),messages:[]});
+    if(body.action==="search" && body.include_unavailable===true) return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:await withRcm(displaySearchResults(vehicles,s,occupancies,source).sort((a,b)=>compareBookingCategories(a.category,b.category))),messages:[]});
     const groups=new Map<string,{quote:ReturnType<typeof quote>;ids:string[]}>();const messages=new Set<string>();
     for(const v of vehicles){
       if(s.group && s.group!=="All" && v.vehicle_type!==s.group)continue;
       if(!available(v,s,occupancies))continue;
       try {const q=quote(v,s,source);const current=groups.get(v.category);if(current)current.ids.push(v.id);else groups.set(v.category,{quote:q,ids:[v.id]});}catch(e){messages.add(e instanceof Error?e.message:"Staff verification required.");}
     }
-    if(body.action==="search")return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:await withImages([...groups.values()].map(g=>({...g.quote,count:g.ids.length})).sort((a,b)=>compareBookingCategories(a.category,b.category))),messages:[...messages],blocked_vehicle_count:vehicles.filter(v=>v.status!=="clear").length});
+    if(body.action==="search")return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:await withRcm([...groups.values()].map(g=>({...g.quote,count:g.ids.length})).sort((a,b)=>compareBookingCategories(a.category,b.category))),messages:[...messages],blocked_vehicle_count:vehicles.filter(v=>v.status!=="clear").length});
     if(body.action!=="reserve")return respond({error:"Unknown action"},400);
     const selected=groups.get(String(body.category));if(!selected)throw new Error("That category is no longer available; please search again.");
     const name=String(body.name||"").trim(),email=String(body.email||"").trim().toLowerCase(),phone=String(body.phone||"").trim();
