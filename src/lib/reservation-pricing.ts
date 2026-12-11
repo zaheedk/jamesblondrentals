@@ -176,7 +176,8 @@ export function calculateDraftPrice(records: SetupConfigRecord[], context: Draft
   const mileageTotal = mileage ? cents(number(data(mileage).daily_rate) * days + (excessKm?.total || 0)) : 0;
   const feeOptions = eligibleFees(records, context);
   const selected = new Map(selection.extra_fees.map(fee => [fee.id, fee]));
-  const fees = feeOptions.filter(fee => selected.has(fee.id) || fee.data.mandatory === true).map(fee => feeLine(fee, selected.get(fee.id)?.quantity || 1, days, rentalTotal - discountTotal, selected.get(fee.id)?.unit_price));
+  const skipped = new Set(selection.skipped_fees || []);
+  const fees = feeOptions.filter(fee => selected.has(fee.id) || (fee.data.mandatory === true && !skipped.has(fee.id))).map(fee => feeLine(fee, selected.get(fee.id)?.quantity || 1, days, rentalTotal - discountTotal, selected.get(fee.id)?.unit_price));
   const extrasTotal = cents(fees.reduce((sum, fee) => sum + fee.total, 0) + insuranceTotal + mileageTotal);
   return { days, rental, rentalError: found.error, discounts, discount, discountTotal, insuranceOptions, insurance, insuranceTotal, mileageOptions, mileage, mileageTotal, excessKm, feeOptions, fees, extrasTotal, grandTotal: rental ? cents(rentalTotal - discountTotal + extrasTotal) : null };
 }

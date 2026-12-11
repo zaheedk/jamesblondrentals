@@ -94,3 +94,9 @@ test('insurance options still show when the driver age is not entered yet', () =
   const price = calculateDraftPrice(records, { ...context, driverAge: null }, pricingSelectionDefaults);
   expect(price.insuranceOptions.length).toBeGreaterThan(0);
 });
+test('security bond applies automatically but staff can remove it', () => {
+  const bondId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const withBond = [...records, record(bondId, 'extra_fee', 'Security Bond', { location_id: null, category_id: null, type_id: null, fee_type: 'Fixed', rate: 200, mandatory: true, bond: true })];
+  expect(calculateDraftPrice(withBond, context, pricingSelectionDefaults).fees.some(f => f.id === bondId)).toBe(true);
+  expect(calculateDraftPrice(withBond, context, { ...pricingSelectionDefaults, skipped_fees: [bondId] }).fees.some(f => f.id === bondId)).toBe(false);
+});

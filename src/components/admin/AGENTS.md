@@ -30,3 +30,4 @@
 - System parameters live in booking_system_parameters (one 'main' row, staff-only); lib/system-parameters holds the RCM list and defaults, saved values override by key/type, and only params marked active are honoured by code — the rest are stored for later features.
 - Hires crossing rate seasons are priced day by day at each season's rate, with the duration band taken from the whole hire (RCM behaviour); desk estimates show one line per season.
 - Office booking pricing shows every insurance age band when driver age is unknown (age from DOB when entered); new bookings auto-save when Booking Payments opens and reopen as the saved booking on that tab.
+- Security bonds are added automatically but staff may untick them; removals save as pricing_selection.skipped_fees (server-validated). Other mandatory fees stay locked.

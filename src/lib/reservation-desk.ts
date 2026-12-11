@@ -62,6 +62,8 @@ export const pricingSelectionSchema = z.object({
   insurance_id: optionalSetupId.default(null),
   mileage_id: optionalSetupId.default(null),
   extra_fees: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99), unit_price: z.number().finite().min(-100000).max(100000).optional() })).max(30).default([]),
+  // Automatic fees staff removed from this booking (e.g. an optional security bond).
+  skipped_fees: z.array(z.string().uuid()).max(10).optional(),
   agent_collects: z.array(z.enum(['rental', 'insurance', 'after_hours', 'extras'])).max(4).default([]),
 }).strict().refine(value => new Set(value.extra_fees.map(fee => fee.id)).size === value.extra_fees.length, 'Selected extra fees must be unique');
 export type PricingSelection = z.infer<typeof pricingSelectionSchema>;

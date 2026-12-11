@@ -53,18 +53,20 @@ function useContext(props: CommonProps, categoryTypes: { category_id: string; ty
 
 
 type FeeSelection = { id: string; quantity: number; unit_price?: number };
-function EditableFeeTable({ options, lines, selection, readOnly, days, base, onChange, empty }: { options: SetupConfigRecord[]; lines: { id: string; unitPrice: number; total: number }[]; selection: FeeSelection[]; readOnly: boolean; days: number; base: number; onChange: (next: FeeSelection[]) => void; empty: string }) {
+function EditableFeeTable({ options, lines, selection, readOnly, days, base, onChange, empty, skipped = [], onSkip }: { options: SetupConfigRecord[]; lines: { id: string; unitPrice: number; total: number }[]; selection: FeeSelection[]; readOnly: boolean; days: number; base: number; onChange: (next: FeeSelection[]) => void; empty: string; skipped?: string[]; onSkip?: (next: string[]) => void }) {
   const chosen = new Map(selection.map(fee => [fee.id, fee]));
   const update = (id: string, next: FeeSelection | null) => { const map = new Map(chosen); if (next) map.set(id, next); else map.delete(id); onChange(Array.from(map.values())); };
   return <div className="reservation-fee-table unit-price"><div><strong>Name</strong><strong>Select</strong><strong>Qty</strong><strong>Unit price</strong><strong>Total</strong></div>{options.map(fee => {
     const mandatory = fee.data.mandatory === true;
     const item = chosen.get(fee.id);
-    const on = !!item || mandatory;
+    // Security bonds are optional: staff may untick them; other mandatory fees stay locked.
+    const optionalBond = mandatory && fee.data.bond === true && !!onSkip;
+    const on = !!item || (mandatory && !skipped.includes(fee.id));
     const line = lines.find(entry => entry.id === fee.id);
     const unit = item?.unit_price ?? line?.unitPrice ?? defaultUnitPrice(fee, days, base);
     const quantity = item?.quantity || 1;
     return <div key={fee.id}><span>{fee.name}<small>{String(fee.data.fee_type)} · {nzd(Number(fee.data.rate || 0))}{fee.data.bond ? ' · Bond' : ''}</small></span>
-      <span><input type="checkbox" aria-label={`Select ${fee.name}`} checked={on} disabled={readOnly || mandatory} onChange={event => update(fee.id, event.target.checked ? { id: fee.id, quantity: 1 } : null)} /></span>
+      <span><input type="checkbox" aria-label={`Select ${fee.name}`} checked={on} disabled={readOnly || (mandatory && !optionalBond)} onChange={event => { if (optionalBond) { onSkip!(event.target.checked ? skipped.filter(id => id !== fee.id) : [...skipped, fee.id]); if (!event.target.checked) update(fee.id, null); return; } update(fee.id, event.target.checked ? { id: fee.id, quantity: 1 } : null); }} /></span>
       <span>{on && !readOnly ? <Input aria-label={`${fee.name} quantity`} type="number" min={1} max={99} value={quantity} onChange={event => update(fee.id, { ...(item || { id: fee.id }), quantity: Math.max(1, Math.min(99, Math.trunc(Number(event.target.value)) || 1)) })} /> : quantity}</span>
       <span><Input aria-label={`${fee.name} unit price`} type="number" step="0.01" min={-100000} max={100000} disabled={readOnly} value={unit} onChange={event => { const value = Math.round(Number(event.target.value) * 100) / 100; if (Number.isFinite(value) && Math.abs(value) <= 100000) update(fee.id, { id: fee.id, quantity, unit_price: value }); }} /></span>
       <span>{on ? nzd(Math.round(unit * quantity * 100) / 100) : '—'}</span></div>;
@@ -112,7 +114,7 @@ function AddExtraFees(props: CommonProps & { financial: RcmFinancial }) {
   const change = (next: Partial<typeof selection>) => { setDirty(true); props.onChange({ ...props.formData, pricing_selection: { ...selection, ...next } }); };
   const addedTotal = added.total;
   return <section className="reservation-form-section"><h3>Add Extra Fees:</h3>
-    <EditableFeeTable options={added.options} lines={added.lines} selection={selection.extra_fees} readOnly={props.readOnly} days={props.financial.days || 1} base={Number(props.financial.total_rates || 0)} onChange={extra_fees => change({ extra_fees })} empty="No extra fees are set up." />
+    <EditableFeeTable options={added.options} lines={added.lines} selection={selection.extra_fees} readOnly={props.readOnly} days={props.financial.days || 1} base={Number(props.financial.total_rates || 0)} onChange={extra_fees => change({ extra_fees })} skipped={selection.skipped_fees || []} onSkip={skipped_fees => change({ skipped_fees })} empty="No extra fees are set up." />
     <p className="reservation-price-source">Added: {nzd(addedTotal)} · estimate on top of the saved RCM total ({nzd(Number(props.financial.booking_total || 0) + addedTotal)}). Saved RCM charges stay unchanged; no charge or payment is made.</p>
     {props.pricingSave && !props.readOnly && <Button type="button" size="sm" disabled={saving || !dirty} onClick={saveSelection}>{saving ? <Loader2 className="animate-spin" /> : <Save />}Save added fees</Button>}
   </section>;
