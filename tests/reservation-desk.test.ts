@@ -122,3 +122,7 @@ test('on-hire and maintenance bookings still prevent overlapping vehicle moves',
   expect(draftConflict(id,row.pickup_at,row.return_at,[{...row,status:'on_hire'}])).toBe(true);
   expect(draftConflict(id,row.pickup_at,row.return_at,[{...row,status:'maintenance'}])).toBe(true);
 });
+
+import { hiddenBehindRcm } from '../src/lib/reservation-desk';
+test('hides website copies merged into an RCM booking', () => expect(hiddenBehindRcm({ form_data: { merged_into: '#34676' } })).toBe(true));
+test('keeps ordinary bookings visible on the sheet', () => expect(hiddenBehindRcm({ form_data: {} })).toBe(false));

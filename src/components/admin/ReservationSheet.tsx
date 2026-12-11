@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { maintenanceDetails } from '../../../supabase/functions/_shared/booking-maintenance-policy';
-import { localTime, deskDate, draftConflict, draftAllocationPayload, categoryMatches, isReadOnlyReservation, notifyDeskChanged, shouldStartSheetDrag, type DeskReservation, type DeskVehicle, type DeskCategory, type DeskLocation } from '@/lib/reservation-desk';
+import { localTime, deskDate, draftConflict, draftAllocationPayload, categoryMatches, isReadOnlyReservation, notifyDeskChanged, shouldStartSheetDrag, hiddenBehindRcm, type DeskReservation, type DeskVehicle, type DeskCategory, type DeskLocation } from '@/lib/reservation-desk';
 
 // RCM-style sheet colours, kept as one palette so every bar reads the same as RCM.
 export const sheetLegend = [
@@ -50,7 +50,7 @@ export default function ReservationSheet({ rows, vehicles, categories, locations
   }, [categories, vehicles]);
   const layout = useMemo(() => { const out: { type: 'group' | 'vehicle'; key: string; group?: typeof groups[number]; v?: DeskVehicle }[] = []; groups.forEach(g => { out.push({ type: 'group', key: g.key, group: g }); if (!collapsed[g.key]) g.vehicles.forEach(v => out.push({ type: 'vehicle', key: v.id, v })); }); return out; }, [groups, collapsed]);
 
-  const visible = rows.filter(r => r.vehicle_id && r.status !== 'quotation' && r.status !== 'cancelled' && shown[sheetKind(r)]);
+  const visible = rows.filter(r => r.vehicle_id && r.status !== 'quotation' && r.status !== 'cancelled' && !hiddenBehindRcm(r) && shown[sheetKind(r)]);
   const rowAt = (clientY: number) => { const box = gridRef.current?.getBoundingClientRect(); if (!box) return; const i = Math.floor((clientY - box.top) / ROW_H); const row = layout[i]; return row?.type === 'vehicle' ? row.v : undefined; };
 
   useEffect(() => {

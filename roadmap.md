@@ -526,4 +526,4 @@
 
 ## RCM export overrides website availability — 11 December 2026
 - [x] Load 302 current/upcoming RCM bookings into website/broker availability so new bookings avoid them.
-- [ ] 26 existing website bookings overlap RCM bookings — waiting on owner choice of how to resolve.
+- [x] 16 same-customer website copies hidden behind their RCM booking; 10 different-customer clashes had no free same-type vehicle and are now unallocated for staff.

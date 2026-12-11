@@ -178,3 +178,6 @@ export function vehicleCurrentLocation(vehicle: DeskVehicle | undefined, reserva
   return prior?.return_location_id || locations.find(l => l.code === vehicle.branch)?.id || null;
 }
 export const vehicleOdometer = (vehicle: DeskVehicle | undefined) => (vehicle as (DeskVehicle & { details?: { odometer?: number | null } }) | undefined)?.details?.odometer ?? null;
+
+/** Website copies already entered in RCM (same customer) stay hidden behind the RCM booking on the sheet. */
+export const hiddenBehindRcm = (r: { form_data?: unknown }) => Boolean((r.form_data as Record<string, unknown> | null | undefined)?.merged_into);
