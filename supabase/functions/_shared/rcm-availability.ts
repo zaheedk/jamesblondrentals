@@ -47,6 +47,28 @@ export async function checkRcmAvailability(q: RcmQuery, setup: RecordValue, send
   }
 }
 
+const imageCache = new Map<string, { at: number; images: Record<string, string> }>();
+/** Category photos RCM returns in step2 (imageurl), keyed by normalised category name; empty when RCM is unavailable. */
+export async function rcmCategoryImages(q: Omit<RcmQuery, "category">, setup: RecordValue, send: typeof fetch = fetch): Promise<Record<string, string>> {
+  const key = Deno.env.get("RCM_API_KEY")?.trim(), secret = Deno.env.get("RCM_API_SECRET")?.trim();
+  const request = rcmStep2Request({ ...q, category: "" }, setup);
+  if (!key || !secret || !request) return {};
+  const cacheKey = JSON.stringify(request), hit = imageCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < 3600_000) return hit.images;
+  try {
+    const body = JSON.stringify(request);
+    const res = await send(`https://apis.rentalcarmanager.com/booking/v3.2/${encodeURIComponent(key)}?apikey=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", signature: await sign(secret, body) }, body, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return {};
+    const images: Record<string, string> = {};
+    for (const car of records(record(record(await res.json()).results).availablecars)) {
+      const raw = String(car.imageurl || "").trim(), url = raw.startsWith("//") ? `https:${raw}` : raw;
+      if (/^https:\/\//i.test(url)) images[normalizedName(car.vehiclecategory)] = url;
+    }
+    imageCache.set(cacheKey, { at: Date.now(), images });
+    return images;
+  } catch { return {}; }
+}
+
 /** Staff alert for bookings confirmed without an RCM answer; best effort, never blocks the booking. */
 export async function alertUncheckedBooking(label: string, details: string[], check: RcmCheck, send: typeof fetch = fetch) {
   const key = Deno.env.get("RESEND_API_KEY");
