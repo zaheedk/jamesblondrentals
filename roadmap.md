@@ -1,7 +1,6 @@
 ## RCM security follow-up — 11 December 2026
 - [x] Reproduce RCM's plain `step1` rejection while confirming the website-wrapped search reaches the upstream service, anonymous booking reads require sign-in, and cancellation writes are denied.
 - [x] Accept native v3.2 read bodies through the existing strict method allowlist; keep credential overrides and all generic booking/payment writes denied. Nine tests pass; deployed plain search/branch-hours requests reach RCM (upstream still unavailable), anonymous booking reads return 401, credential overrides 400 and cancellation writes 403.
-- [ ] Low Cost Rentals shutdown or migration — blocked: owner must confirm whether the separate site is meant to be offline.
 - [x] Key suffix request — no portion of the RCM key or secret disclosed; RCM must identify the issued credential from its own records or arrange rotation.
 
 ## Supplied RCM rates, fees and actual booking charges — 8 December 2026
