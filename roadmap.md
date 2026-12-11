@@ -1,3 +1,9 @@
+## RCM security follow-up — 11 December 2026
+- [x] Reproduce RCM's plain `step1` rejection while confirming the website-wrapped search reaches the upstream service, anonymous booking reads require sign-in, and cancellation writes are denied.
+- [x] Accept native v3.2 read bodies through the existing strict method allowlist; keep credential overrides and all generic booking/payment writes denied. Nine tests pass; deployed plain search/branch-hours requests reach RCM (upstream still unavailable), anonymous booking reads return 401, credential overrides 400 and cancellation writes 403.
+- [ ] Low Cost Rentals shutdown or migration — blocked: owner must confirm whether the separate site is meant to be offline.
+- [x] Key suffix request — no portion of the RCM key or secret disclosed; RCM must identify the issued credential from its own records or arrange rotation.
+
 ## Supplied RCM rates, fees and actual booking charges — 8 December 2026
 - [x] Import 808 supplied seasonal rate rows as 4,848 duration-band records, plus 26 seasons, 6 bands, 40 insurance, 14 kilometre and 368 one-way fee records; existing 98 extra fees remain intact.
 - [x] Attach exact RCM totals, fee lines and 306 payment entries to all 250 imported bookings without recalculating saved RCM charges; totals and payment sums match the source ($212,680.81 and $58,290.92), and all imported bookings are linked.

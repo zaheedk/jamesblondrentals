@@ -18,9 +18,17 @@ describe('RCM proxy security boundary', () => {
     expect(ownsBooking({ customer_email: 'me@example.com' }, { id: 'me', email: 'me@example.com', emailConfirmed: false })).toBe(false);
     expect(ownsBooking({}, { id: 'me', emailConfirmed: true })).toBe(false);
   });
+  test('plain RCM read requests and wrapped website requests share the same policy', () => {
+    for (const method of ['step1', 'step2', 'step3', 'officetimes']) {
+      expect(accessForMethod(String(parseProxyBody({ method })?.method))).toBe('public');
+      expect(accessForMethod(String(parseProxyBody({ body: { method } })?.method))).toBe('public');
+    }
+    expect(accessForMethod(String(parseProxyBody({ method: 'cancelbooking' })?.method))).toBe('denied');
+  });
   test('client signing and method confusion cannot override the body policy', () => {
     expect(parseProxyBody({ body: { method: 'step1' } })).toEqual({ method: 'step1' });
     expect(parseProxyBody({ apiKey: 'untrusted', body: { method: 'step1' } })).toBeNull();
+    expect(parseProxyBody({ method: 'step1', apiSecret: 'untrusted' })).toBeNull();
     expect(parseProxyBody({ body: { method: 'step1', signature: 'untrusted' } })).toBeNull();
     expect(accessForMethod(String(parseProxyBody({ method: 'step1', body: { method: 'cancelbooking' } })?.method))).toBe('denied');
     for (const input of [null, [], {}, { body: [] }, { body: { method: 1 } }]) expect(parseProxyBody(input)).toBeNull();

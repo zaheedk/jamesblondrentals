@@ -21,7 +21,9 @@ export function ownsBooking(
 export function parseProxyBody(input: unknown): Record<string, unknown> | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
   const envelope = input as Record<string, unknown>;
-  const body = envelope.body;
+  // The website wraps its request in `body`; RCM's compatibility checks use
+  // the native v3.2 shape. Both pass through the same method allowlist.
+  const body = 'body' in envelope ? envelope.body : envelope;
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
   const fields = body as Record<string, unknown>;
   if (typeof fields.method !== 'string' || fields.method.length > 40) return null;
