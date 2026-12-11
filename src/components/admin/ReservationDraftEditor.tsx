@@ -22,6 +22,9 @@ import { closedMaintenance, maintenanceDetails } from '../../../supabase/functio
 
 type Props = { entry: Partial<DeskReservation> | null; kind: 'reservation' | 'quotation'; locations: DeskLocation[]; categories: DeskCategory[]; vehicles: DeskVehicle[]; reservations: DeskReservation[]; settings: Tables<'booking_location_settings'>[]; countries: string[]; financial: RcmFinancial | null; onClose: () => void; onSaved: (id: string) => void };
 
+/** Driver age on the pickup date from the primary driver's date of birth. */
+const ageAt = (dob: string | null | undefined, on: string) => { if (!dob || !on) return null; const [y, m, d] = dob.split('-').map(Number), [py, pm, pd] = on.slice(0, 10).split('-').map(Number); const age = py - y - (pm < m || (pm === m && pd < d) ? 1 : 0); return Number.isFinite(age) && age > 0 ? age : null; };
+
 export default function ReservationDraftEditor({ entry, kind, locations, categories, vehicles, reservations, settings, countries, financial, onClose, onSaved }: Props) {
   const zone = (id: string) => settings.find(setting => setting.location_id === id)?.timezone || 'Pacific/Auckland';
   const [values, setValues] = useState({ status: entry?.status || kind, pickup_location_id: entry?.pickup_location_id || '', return_location_id: entry?.return_location_id || '', category_id: entry?.category_id || '', vehicle_id: entry?.vehicle_id || null,
@@ -33,7 +36,7 @@ export default function ReservationDraftEditor({ entry, kind, locations, categor
   const [additionalDrivers, setAdditionalDrivers] = useState<AdditionalDriver[]>(() => savedAdditionalDrivers(entry?.additional_drivers));
   const [pickup, setPickup] = useState(entry?.pickup_at ? localTime(entry.pickup_at, zone(entry.pickup_location_id || '')) : '');
   const [end, setEnd] = useState(entry?.return_at ? localTime(entry.return_at, zone(entry.return_location_id || '')) : '');
-  const [tab, setTab] = useState('driver');
+  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'driver');
   const contentRef = useRef<HTMLDivElement>(null);
   useEffect(() => { contentRef.current?.scrollTo({ top: 0 }); window.scrollTo({ top: 0 }); }, [tab]);
   const [locationSearch, setLocationSearch] = useState('');
@@ -55,6 +58,14 @@ export default function ReservationDraftEditor({ entry, kind, locations, categor
     try { return draftVehicles(vehicles, reservations, category, location, values.return_location_id, instant(pickup, zone(location.id)), instant(end, zone(values.return_location_id)), entry?.id, Math.max(0, ...settings.map(setting => setting.turnaround_hours || 0))); } catch { return []; }
   }, [values.category_id, values.pickup_location_id, values.return_location_id, pickup, end, vehicles, reservations, settings, entry?.id]);
   const vehicleChoices = vehicles.filter(vehicle => vehicle.id === values.vehicle_id || available.some(item => item.id === vehicle.id));
+  // A vehicle chosen before the form opened (sheet click) gets the same location/kms fill as a manual pick.
+  useEffect(() => {
+    if (readOnly || !values.vehicle_id) return;
+    const chosen = vehicles.find(v => v.id === values.vehicle_id); if (!chosen) return;
+    if (!formData.current_location_id) { let at: string | null = null; try { at = pickup ? instant(pickup, zone(values.pickup_location_id)) : null; } catch { at = null; } const loc = vehicleCurrentLocation(chosen, reservations, locations, at, entry?.id); if (loc) setFormData(c => ({ ...c, current_location_id: loc })); }
+    if (formData.kms_out == null) { const km = vehicleOdometer(chosen); if (km != null) setFormData(c => ({ ...c, kms_out: km })); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [values.vehicle_id, vehicles, reservations.length]);
   const locationName = (id: string) => locations.find(location => location.id === id)?.name || '—';
   const categoryName = categories.find(category => category.id === values.category_id)?.name || '—';
   const vehicleName = vehicles.find(vehicle => vehicle.id === values.vehicle_id);
@@ -62,7 +73,7 @@ export default function ReservationDraftEditor({ entry, kind, locations, categor
   const title = entry?.reservation_no ? `Update booking #${reservationNumberDigits(entry.reservation_no)}` : kind === 'quotation' ? 'New quotation' : 'New reservation';
   const statusLabel = values.status === 'on_hire' ? 'Hired' : values.status === 'returned' ? 'Returned' : values.status === 'cancelled' ? 'Cancelled' : values.status === 'quotation' ? 'Quotation' : 'Reservation';
 
-  const save = async () => {
+  const save = async (stayOnTab?: string) => {
     setError('');
     try {
       const parsed = draftSchema.parse({ ...values, status: values.status, form_data: formData, additional_drivers: additionalDrivers, pickup_at: instant(pickup, zone(values.pickup_location_id)), return_at: instant(end, zone(values.return_location_id)) });
@@ -82,6 +93,7 @@ export default function ReservationDraftEditor({ entry, kind, locations, categor
       }
       notifyDeskChanged();
       toast.success('Booking saved'); onSaved(savedId); setSaved(true);
+      if (stayOnTab) { const url = new URL(window.location.href); url.searchParams.set('desk-form', savedId); ['vehicle','category','location','pickup','kind'].forEach(k => url.searchParams.delete(k)); url.searchParams.set('tab', stayOnTab); window.location.replace(url.toString()); return; }
       window.setTimeout(() => window.close(), 800);
     } catch (caught) {
       const message = caught && typeof caught === 'object' && 'issues' in caught ? (caught as { issues: { message: string }[] }).issues[0]?.message : caught && typeof caught === 'object' && 'message' in caught ? String(caught.message) : 'Unable to save booking draft';
@@ -102,7 +114,7 @@ export default function ReservationDraftEditor({ entry, kind, locations, categor
   };
   const openNotes = () => { setTab('booking'); window.setTimeout(() => document.getElementById('draft-notes')?.focus(), 0); };
   const documentButton = (label: string, icon: ReactNode, onClick?: () => void, disabled = true) => <Button type="button" variant="secondary" disabled={disabled} title={disabled ? 'Available after the relevant document, email, payment or counter connection is reviewed' : undefined} onClick={onClick}>{icon}{label}</Button>;
-  const pricingProps = { financial, formData, onChange: setFormData, readOnly, pickup, end, pickupLocationId: values.pickup_location_id, returnLocationId: values.return_location_id, categoryId: values.category_id, driverAge: values.driver_age, locations, categories, customerEmail: values.customer_email };
+  const pricingProps = { financial, formData, onChange: setFormData, readOnly, pickup, end, pickupLocationId: values.pickup_location_id, returnLocationId: values.return_location_id, categoryId: values.category_id, driverAge: values.driver_age ?? ageAt(values.customer_dob, pickup), locations, categories, customerEmail: values.customer_email };
 
   const vehicleDescription = vehicleName ? [categoryName, vehicleName.make, vehicleName.model, vehicleName.rego ? `Rego.: ${vehicleName.rego}` : ''].filter(Boolean).join(' ') : categoryName;
   const invoice = useInvoiceActions({ ...pricingProps, reservationId: entry?.id, reservationNumber: entry?.reservation_no || undefined, renterName, address: [values.customer_address, values.customer_city].filter(Boolean).join(', '), vehicleDescription, locationName, kmsOut: formData.kms_out, kmsIn: formData.kms_in, fuelOut: formData.fuel_out, fuelIn: formData.fuel_in, notes: values.notes, agentReference: values.agent_reference, billTo: formData.customer_company || renterName });
@@ -110,9 +122,9 @@ export default function ReservationDraftEditor({ entry, kind, locations, categor
   return <section className="management-theme management-panel reservation-form-page bg-card flex flex-col">
     <header className="reservation-command-header">
       <div className="reservation-command-title"><h2>{title}{entry?.id && <span> - {renterName}</span>}<small>(Youngest Driver: {values.driver_age ?? '—'})</small></h2>{entry?.id && <p>Internal reference: {entry.id}</p>}</div>
-      <div className="reservation-command-actions"><input list="reservation-locations" aria-label="Search for location" placeholder="Search for location…" value={locationSearch} disabled={bookingLocked} onChange={event => searchLocation(event.target.value)} /><datalist id="reservation-locations">{locations.map(location => <option key={location.id} value={location.name}>{location.code}</option>)}</datalist><span>{saved ? 'Saved' : entry?.id ? 'Saved booking' : 'Unsaved'}</span>{!readOnly && <Button type="button" size="sm" disabled={saving || saved} onClick={save}>{saving ? <Loader2 className="animate-spin" /> : <Save />}Submit</Button>}<Button type="button" size="sm" variant="destructive" disabled={saving} onClick={onClose}>Cancel</Button><Button type="button" variant="ghost" size="icon" aria-label="Close booking window" disabled={saving} onClick={onClose}><X /></Button></div>
+      <div className="reservation-command-actions"><input list="reservation-locations" aria-label="Search for location" placeholder="Search for location…" value={locationSearch} disabled={bookingLocked} onChange={event => searchLocation(event.target.value)} /><datalist id="reservation-locations">{locations.map(location => <option key={location.id} value={location.name}>{location.code}</option>)}</datalist><span>{saved ? 'Saved' : entry?.id ? 'Saved booking' : 'Unsaved'}</span>{!readOnly && <Button type="button" size="sm" disabled={saving || saved} onClick={() => void save()}>{saving ? <Loader2 className="animate-spin" /> : <Save />}Submit</Button>}<Button type="button" size="sm" variant="destructive" disabled={saving} onClick={onClose}>Cancel</Button><Button type="button" variant="ghost" size="icon" aria-label="Close booking window" disabled={saving} onClick={onClose}><X /></Button></div>
     </header>
-    <Tabs value={tab} onValueChange={setTab} className="flex flex-col flex-1 min-h-0">
+    <Tabs value={tab} onValueChange={next => { if (next === 'payments' && !entry?.id && !readOnly && !saving) { setTab(next); void save('payments'); return; } setTab(next); }} className="flex flex-col flex-1 min-h-0">
       <div className="reservation-tab-wrap"><TabsList className="management-editor-tabs rounded-none h-auto justify-start shrink-0"><TabsTrigger value="driver"><User />Drivers Details</TabsTrigger><TabsTrigger value="booking"><Car />Booking Details</TabsTrigger><TabsTrigger value="insurance"><ShieldCheck />Insurance</TabsTrigger><TabsTrigger value="fees"><CircleDollarSign />Booking Fees</TabsTrigger><TabsTrigger value="payments"><CreditCard />Booking Payments</TabsTrigger><TabsTrigger value="documents"><FileText />Booking Documents</TabsTrigger></TabsList><Badge variant="outline">{statusLabel}</Badge></div>
       <div ref={contentRef} className="reservation-form-content min-h-0 flex-1">
         <TabsContent value="driver" className="reservation-driver">

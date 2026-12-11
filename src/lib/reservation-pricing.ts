@@ -129,8 +129,9 @@ function eligibleInsurance(records: SetupConfigRecord[], context: DraftPriceCont
   return active(records, 'insurance').filter(record => {
     const d = data(record);
     if (!scopeMatches(record, context) || !dayMatches(d.from_day, d.to_day, days)) return false;
-    if (d.age_from != null && (context.driverAge == null || context.driverAge < number(d.age_from))) return false;
-    if (d.age_to != null && (context.driverAge == null || context.driverAge > number(d.age_to))) return false;
+    // Unknown driver age shows every age band so staff can still choose cover.
+    if (d.age_from != null && context.driverAge != null && context.driverAge < number(d.age_from)) return false;
+    if (d.age_to != null && context.driverAge != null && context.driverAge > number(d.age_to)) return false;
     return true;
   }).sort((a, b) => a.name.localeCompare(b.name));
 }

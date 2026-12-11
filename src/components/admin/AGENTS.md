@@ -29,3 +29,4 @@
 - Kms charges: the category's default kms option applies automatically (All Category only when no category option exists, as in RCM); excess = (Kms In − Kms Out − free km/day × days) × per-km rate, capped by max charge.
 - System parameters live in booking_system_parameters (one 'main' row, staff-only); lib/system-parameters holds the RCM list and defaults, saved values override by key/type, and only params marked active are honoured by code — the rest are stored for later features.
 - Hires crossing rate seasons are priced day by day at each season's rate, with the duration band taken from the whole hire (RCM behaviour); desk estimates show one line per season.
+- Office booking pricing shows every insurance age band when driver age is unknown (age from DOB when entered); new bookings auto-save when Booking Payments opens and reopen as the saved booking on that tab.

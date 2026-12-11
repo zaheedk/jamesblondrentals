@@ -90,3 +90,7 @@ test('age-specific insurance is unavailable until the driver qualifies', () => {
   expect(price.insuranceOptions).toHaveLength(0);
   expect(price.insuranceTotal).toBe(0);
 });
+test('insurance options still show when the driver age is not entered yet', () => {
+  const price = calculateDraftPrice(records, { ...context, driverAge: null }, pricingSelectionDefaults);
+  expect(price.insuranceOptions.length).toBeGreaterThan(0);
+});
