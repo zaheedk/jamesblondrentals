@@ -3,6 +3,7 @@ import { airwallexRequest } from './airwallex.ts';
 import { enabledCheckoutMethods, matchingIntent, type PaymentIntent } from './interim-payment-policy.ts';
 import { sendBookingConfirmation } from './customer-booking-confirmation.ts';
 import { bookingStaffRecipients } from './booking-staff-recipients.ts';
+import { alertRcmStaff, recordRcmPayment } from './rcm-booking.ts';
 export type PaymentDb=ReturnType<typeof createClient>;
 export interface Attempt {id:string;reservation_id:string;payment_type:"deposit"|"full";payment_method:"card"|"klarna";amount:number;total:number;currency:string;status:string;intent_id:string|null;client_secret:string|null;merchant_order_id:string;notification_status:string;notification_id:string|null;notification_first_at:string|null;notification_attempted_at:string|null;error:string|null}
 export function check(error:{message:string}|null) {if(error)throw new Error(error.message);}
@@ -27,8 +28,8 @@ export async function notifyPaidStaff(db:PaymentDb,attempt:Attempt) {
     const record=await db.from("interim_reservations").select("*").eq("id",attempt.reservation_id).single();check(record.error);
     const r=record.data;const v=await db.from("interim_vehicles").select("registration,model").eq("id",r.vehicle_id).single();check(v.error);
     const q=r.quote;const paid=Number(r.amount_paid);const money=(n:number)=>`NZ$${n.toFixed(2)}`;
-    const text=["WEBSITE PAYMENT VERIFIED — MANUAL RCM ENTRY REQUIRED",`Website reference: ${r.reference}`,`Website booking: ${r.status==="accepted"?"Confirmed":"STAFF REVIEW REQUIRED — do not reopen or reallocate automatically"}`,`Payment: ${money(paid)} received via Airwallex (${attempt.payment_method})`, `Payment intent: ${attempt.intent_id}`,`Payment option: ${attempt.payment_type}`,`Rental + selected insurance (GST included): ${money(Number(attempt.total))}`,`Rental balance at pickup: ${money(Math.max(Number(attempt.total)-paid,0))}`,`Pickup bond (separate, not collected online): ${money(q.bond)}`,"",`Customer: ${r.customer_name}`,`Email: ${r.customer_email}`,`Phone: ${r.customer_phone}`,`Driver age: ${r.driver_age}`,`Category: ${q.category}`,`Allocated registration: ${v.data.registration}`,`Model: ${v.data.model}`,`Branch: ${r.branch}`,`Pickup: ${q.pickup} (NZ time)`,`Return: ${q.dropoff} (NZ time)`,`Insurance: ${q.selected_insurance.name}; excess ${money(q.selected_insurance.excess)}`,`Kilometres: ${q.mileage.allowance}; ${money(q.mileage.per_km)} per extra km`,`Promo code: ${q.promo_code||"None"} — no discount applied online`,"Retain the website hold and enter this booking and payment in RCM manually. This email does not prove an RCM reservation was created.","https://www.jamesblond.co.nz/admin/temporary-bookings"].join("\n");
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json","Idempotency-Key":`jb-paid-staff-${attempt.id}`},body:JSON.stringify({from:"James Blond Rentals <info@jamesblond.co.nz>",to:bookingStaffRecipients(),reply_to:r.customer_email,subject:`Payment received ${r.reference} — manual RCM entry`,text}),signal:AbortSignal.timeout(15000)});
+    const rb=q.rcm_booking;const text=[rb?`WEBSITE PAYMENT VERIFIED — RCM booking ${rb.reservationno||rb.reservationref}`:"WEBSITE PAYMENT VERIFIED — MANUAL RCM ENTRY REQUIRED",`Website reference: ${r.reference}`,`Website booking: ${r.status==="accepted"?"Confirmed":"STAFF REVIEW REQUIRED — do not reopen or reallocate automatically"}`,`Payment: ${money(paid)} received via Airwallex (${attempt.payment_method})`, `Payment intent: ${attempt.intent_id}`,`Payment option: ${attempt.payment_type}`,`Rental + selected insurance (GST included): ${money(Number(attempt.total))}`,`Rental balance at pickup: ${money(Math.max(Number(attempt.total)-paid,0))}`,`Pickup bond (separate, not collected online): ${money(q.bond)}`,"",`Customer: ${r.customer_name}`,`Email: ${r.customer_email}`,`Phone: ${r.customer_phone}`,`Driver age: ${r.driver_age}`,`Category: ${q.category}`,`Allocated registration: ${v.data.registration}`,`Model: ${v.data.model}`,`Branch: ${r.branch}`,`Pickup: ${q.pickup} (NZ time)`,`Return: ${q.dropoff} (NZ time)`,`Insurance: ${q.selected_insurance.name}; excess ${money(q.selected_insurance.excess)}`,`Kilometres: ${q.mileage.allowance}; ${money(q.mileage.per_km)} per extra km`,`Promo code: ${q.promo_code||"None"} — no discount applied online`,rb?"The booking was created in RCM before confirmation; the payment is recorded in RCM automatically (staff are emailed separately if that fails).":"Retain the website hold and enter this booking and payment in RCM manually. This email does not prove an RCM reservation was created.","https://www.jamesblond.co.nz/admin/temporary-bookings"].join("\n");
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json","Idempotency-Key":`jb-paid-staff-${attempt.id}`},body:JSON.stringify({from:"James Blond Rentals <info@jamesblond.co.nz>",to:bookingStaffRecipients(),reply_to:r.customer_email,subject:rb?`Payment received ${r.reference} — RCM ${rb.reservationno||rb.reservationref}`:`Payment received ${r.reference} — manual RCM entry`,text}),signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw new Error(`Email provider [${response.status}]: ${(await response.text()).slice(0,500)}`);
     const result=await response.json();if(!result.id)throw new Error("No email reference returned.");
     check((await db.from("interim_payment_attempts").update({notification_status:"sent",notification_id:result.id}).eq("id",attempt.id)).error);
@@ -49,7 +50,25 @@ export async function reconcile(db:PaymentDb,attempt:Attempt) {
   }
   const result=await db.rpc("interim_apply_payment",{_attempt:attempt.id,_intent:intent.id,_order:intent.merchant_order_id,_amount:intent.amount,_currency:intent.currency,_status:intent.status||"UNKNOWN"});check(result.error);
   const fresh=await db.from("interim_payment_attempts").select("*").eq("id",attempt.id).single();check(fresh.error);
+  if(fresh.data.status==='succeeded')await syncRcmPayment(db,fresh.data as Attempt);
   await notifyPaidStaff(db,fresh.data as Attempt);
   if(fresh.data.status==='succeeded')await sendBookingConfirmation(db,attempt.reservation_id);
   return {...result.data,provider_status:intent.status,total:Number(attempt.total),amount:Number(attempt.amount),payment_type:attempt.payment_type,intent_id:intent.id};
+}
+/** Records a verified payment on the RCM booking once; claim prevents duplicate RCM payments. */
+export async function syncRcmPayment(db:PaymentDb,attempt:Attempt&{rcm_payment_status?:string}) {
+  if(attempt.rcm_payment_status&&attempt.rcm_payment_status!=="pending")return;
+  const r=await db.from("interim_reservations").select("reference,quote,amount_paid").eq("id",attempt.reservation_id).single();check(r.error);
+  const ref=r.data.quote?.rcm_booking?.reservationref;
+  if(!ref){check((await db.from("interim_payment_attempts").update({rcm_payment_status:"not_applicable"}).eq("id",attempt.id).eq("rcm_payment_status","pending")).error);return;}
+  const claim=await db.from("interim_payment_attempts").update({rcm_payment_status:"sending"}).eq("id",attempt.id).eq("rcm_payment_status","pending").select("id");check(claim.error);if(!claim.data?.length)return;
+  try {
+    await recordRcmPayment(ref,{amount:Number(attempt.amount),method:attempt.payment_method==="klarna"?"Klarna":"Airwallex",transaction:String(attempt.intent_id),note:`Website payment ${r.data.reference} (${attempt.payment_type})`});
+    check((await db.from("interim_payment_attempts").update({rcm_payment_status:"recorded",rcm_payment_error:null}).eq("id",attempt.id)).error);
+  }catch(e){
+    const msg=e instanceof Error?e.message:"Unknown error";
+    // Unclear outcome: never resend automatically; staff check RCM.
+    await db.from("interim_payment_attempts").update({rcm_payment_status:"failed",rcm_payment_error:msg.slice(0,500)}).eq("id",attempt.id);
+    await alertRcmStaff(`payment-${attempt.id}`,`Add payment in RCM — ${r.data.quote.rcm_booking.reservationno||ref}`,["A website payment was received but could not be confirmed in RCM. Check RCM and add it if missing.",`RCM reservation: ${r.data.quote.rcm_booking.reservationno} (${ref})`,`Amount: NZ$${Number(attempt.amount).toFixed(2)}`,`Payment intent: ${attempt.intent_id}`,`Reason: ${msg}`]);
+  }
 }

@@ -2411,6 +2411,8 @@ export type Database = {
           payment_method: string
           payment_type: string
           provider_status: string | null
+          rcm_payment_error: string | null
+          rcm_payment_status: string
           reservation_id: string
           status: string
           total: number
@@ -2433,6 +2435,8 @@ export type Database = {
           payment_method: string
           payment_type: string
           provider_status?: string | null
+          rcm_payment_error?: string | null
+          rcm_payment_status?: string
           reservation_id: string
           status?: string
           total: number
@@ -2454,6 +2458,8 @@ export type Database = {
           payment_method?: string
           payment_type?: string
           provider_status?: string | null
+          rcm_payment_error?: string | null
+          rcm_payment_status?: string
           reservation_id?: string
           status?: string
           total?: number

@@ -1,0 +1,1 @@
+ALTER TABLE public.interim_payment_attempts ADD COLUMN IF NOT EXISTS rcm_payment_status text NOT NULL DEFAULT 'pending', ADD COLUMN IF NOT EXISTS rcm_payment_error text;
