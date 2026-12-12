@@ -34,8 +34,10 @@ export function validateSearch(s: Search, now = Date.now()) {
   if ((s.branch === "WLG" || s.branch === "WLGAP") && [s.pickup,s.dropoff].some(d => new Date(`${d.slice(0,10)}T12:00:00Z`).getUTCDay() === 0)) throw new Error("Wellington branches are closed on Sundays for pickup and return.");
   const closed: Record<string,string> = { "2026-12-06": "6 December 2026", "2026-12-25": "25 December 2026" };
   const closedOpen: Record<string,string[]> = { "2026-12-06": ["HML"] };
+  const branchClosed: Record<string,{label:string;branches:string[]}> = { "2026-12-14": { label: "Monday 14 December 2026", branches: ["WLG","WLGAP"] } };
   for (const d of [s.pickup, s.dropoff]) {
     const day = d.slice(0,10);
+    if (branchClosed[day]?.branches.includes(s.branch)) throw new Error(`Pickups and returns are not available at this branch on ${branchClosed[day].label}. Please choose another date.`);
     if (closed[day] && !(closedOpen[day] || []).includes(s.branch)) throw new Error(`Pickups and returns are not available on ${closed[day]}. Please choose another date.`);
   }
   return { start: a, end: b, days: Math.ceil((b-a)/86400000) };

@@ -130,6 +130,10 @@ export function isSundayIso(date: string): boolean {
 
 /** Error message when a hire touches a Sunday at a Sunday-closed branch, else null. */
 export function sundayClosureError(loc: Location, pickup: string, dropoff: string): string | null {
+  const closedDates: Record<string, number[]> = { "2026-12-14": [11, 13] }; // Wellington CBD + Airport closed
+  for (const [d, label] of [[pickup, "pickup"], [dropoff, "return"]] as const) {
+    if (d && closedDates[d.slice(0, 10)]?.includes(Number(loc.id))) return `${loc.location} is closed on Monday 14 December 2026, so the ${label} date can't be that day. Offer the day before or after, or another branch.`;
+  }
   if (!isSundayClosedBranch(loc)) return null;
   const pickupSunday = isSundayIso(pickup);
   const dropoffSunday = isSundayIso(dropoff);
