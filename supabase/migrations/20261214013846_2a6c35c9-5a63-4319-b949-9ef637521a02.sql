@@ -1,0 +1,1 @@
+CREATE POLICY "Payment service manages RCM failure refunds" ON public.interim_rcm_refunds FOR ALL TO service_role USING (true) WITH CHECK (true);

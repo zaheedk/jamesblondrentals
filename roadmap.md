@@ -539,7 +539,7 @@
 - [ ] Verify the new order with a real online payment and matching RCM booking/payment; no live charge has been authorised for this test.
 
 ## Card synchronization and refund-on-RCM-failure — 14 December 2026
-- [ ] Include verified Windcave card settlements in the same persistently claimed RCM booking/payment flow as Klarna.
-- [ ] Refund and cancel when post-payment RCM booking creation fails; preserve uncertain provider outcomes for review without duplicate refunds.
-- [ ] Verify focused tests and deploy both payment paths.
+- [x] Include verified Windcave card settlements in the same persistently claimed RCM booking/payment flow as Klarna.
+- [x] Refund and cancel when post-payment RCM booking creation fails; preserve uncertain provider outcomes for review without duplicate refunds.
+- [x] Verify focused tests and deploy both payment paths (35 focused tests passed; simulated checkout distinguishes pending/completed/review; live endpoints reject invalid notices).
 - [ ] Live card/Klarna payment and refund verification — awaits authorised real transactions.

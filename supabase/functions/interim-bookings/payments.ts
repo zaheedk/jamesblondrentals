@@ -1,9 +1,10 @@
+import { refreshRcmRefunds } from '../_shared/interim-rcm-refund.ts';
 import { activeMethods, check, reconcile, type Attempt, type PaymentDb } from '../_shared/interim-payment-service.ts';
 import { airwallexRequest, getAirwallexEnv } from '../_shared/airwallex.ts';
 import { matchingIntent, type PaymentIntent } from '../_shared/interim-payment-policy.ts';
 import { windcavePxPayHostedUrl, windcavePxPayPurchaseRequest } from '../_shared/booking-card-policy.ts';
 import { pxPayConfigured, pxPayCredentials, pxPayRequest } from '../_shared/windcave.ts';
-import { settleWindcaveCheckout } from '../_shared/windcave-checkout.ts';
+import { settleWindcaveCheckout, syncWindcaveRcm } from '../_shared/windcave-checkout.ts';
 import { sendBookingConfirmation } from '../_shared/customer-booking-confirmation.ts';
 import { customerBookingNumber } from '../_shared/customer-booking-number.ts';
 // Card payments use Windcave; Klarna stays on its existing Airwallex checkout.
@@ -15,21 +16,23 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function paymentAction(db:PaymentDb,body:Record<string,unknown>) {
   if(typeof body.request_id!=="string"||!uuid.test(body.request_id)||typeof body.reference!=="string"||!/^JB-[A-Z0-9]{12}$/.test(body.reference))throw new Error("Invalid booking access details.");
   const record=await db.from("interim_reservations").select("*").eq("request_id",body.request_id).eq("reference",body.reference).single();check(record.error);
-  const r=record.data;
+  let r=record.data;
+  if(body.action==="payment_info"&&r.status==="cancelled"){await refreshRcmRefunds(db,r.id);const current=await db.from("interim_reservations").select("*").eq("id",r.id).single();check(current.error);r=current.data;}
   const latest=await db.from("interim_payment_attempts").select("*").eq("reservation_id",r.id).order("created_at",{ascending:false}).limit(1).maybeSingle();check(latest.error);
   if(body.action==="payment_info") {
     const settings=await db.from("interim_settings").select("rates_include_gst,enabled").eq("id","main").single();check(settings.error);
     const includes=settings.data.rates_include_gst;const total=Math.round((Number(r.quote.rental)+Number(r.quote.selected_insurance.total)+Number(r.quote.extras_total||0)+Number(r.quote.after_hours_total||0))*(includes===false?1.15:1)*100)/100;
     const card=await latestCard(db,r.id);const available=await methods();
-    return {reference:r.reference,booking_number:r.booking_number,status:r.status,payment_status:r.payment_status,amount_paid:Number(r.amount_paid),total,quote:r.quote,branch:r.branch,payment_ready:available.length>0&&includes!==null&&settings.data.enabled&&!["cancelled","completed"].includes(r.status),methods:available,attempt_status:newer(card,latest.data)?(card.status==="review"?"manual_review":card.status):latest.data?.status||null};
+    const refund=await db.from("interim_rcm_refunds").select("status,amount").eq("reservation_id",r.id).order("created_at",{ascending:false}).limit(1).maybeSingle();check(refund.error);
+    return {refund_status:refund.data?.status||null,refund_amount:refund.data?Number(refund.data.amount):0,reference:r.reference,booking_number:r.booking_number,status:r.status,payment_status:r.payment_status,amount_paid:Number(r.amount_paid),total,quote:r.quote,branch:r.branch,payment_ready:available.length>0&&includes!==null&&settings.data.enabled&&!["cancelled","completed"].includes(r.status),methods:available,attempt_status:newer(card,latest.data)?(card.status==="review"?"manual_review":card.status):latest.data?.status||null};
   }
   if(body.action==="payment_verify") {
     const card=await latestCard(db,r.id);
     if(newer(card,latest.data)){
-      let op=card;if(typeof body.result==="string"&&body.result&&body.result.length<=4096&&!["succeeded","failed"].includes(op.status))op=await settleWindcaveCheckout(db,op.id,body.result);
-      const fresh=await db.from("interim_reservations").select("status,payment_status,amount_paid").eq("id",r.id).single();check(fresh.error);
+      let op=card;if(op.status==="succeeded")await syncWindcaveRcm(db,op);if(typeof body.result==="string"&&body.result&&body.result.length<=4096&&!["succeeded","failed"].includes(op.status))op=await settleWindcaveCheckout(db,op.id,body.result);
+      const fresh=await db.from("interim_reservations").select("status,payment_status,amount_paid,quote").eq("id",r.id).single();check(fresh.error);
       if(op.status==='succeeded')await sendBookingConfirmation(db,r.id);
-      return {confirmed:op.status==="succeeded"&&fresh.data.status==="accepted",payment_status:fresh.data.payment_status,amount_paid:Number(fresh.data.amount_paid),provider_status:op.status==="succeeded"?"SUCCEEDED":op.status==="failed"?"FAILED":op.status==="review"?"REVIEW":"PENDING",intent_id:op.provider_reference||undefined};
+      return {confirmed:op.status==="succeeded"&&fresh.data.status==="accepted"&&(!fresh.data.quote?.rcm_after_payment||Boolean(fresh.data.quote?.rcm_booking?.reservationref)),payment_status:fresh.data.payment_status,amount_paid:Number(fresh.data.amount_paid),provider_status:op.status==="succeeded"?"SUCCEEDED":op.status==="failed"?"FAILED":op.status==="review"?"REVIEW":"PENDING",intent_id:op.provider_reference||undefined};
     }
     if(!latest.data)return {confirmed:false,payment_status:r.payment_status,amount_paid:Number(r.amount_paid),provider_status:"NOT_STARTED"};
     return await reconcile(db,latest.data as Attempt);

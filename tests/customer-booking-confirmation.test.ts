@@ -26,6 +26,11 @@ describe('customer booking confirmation', () => {
     const { s } = store({ ...base, status: 'cancelled' }); const send = vi.fn();
     expect(await notifyCustomer(s, 'key', send)).toBe('not_required'); expect(send).not.toHaveBeenCalled();
   });
+  it('requires RCM confirmation for new after-payment bookings, and excludes failed bookings', () => {
+    expect(confirmationEligible({...base,quote:{...base.quote,rcm_after_payment:true}})).toBe(false);
+    expect(confirmationEligible({...base,quote:{...base.quote,rcm_after_payment:true,rcm_booking:{reservationref:'R1'}}})).toBe(true);
+    expect(confirmationEligible({...base,quote:{...base.quote,rcm_booking_failure:{reason:'timeout'}}})).toBe(false);
+  });
   it('shows only the five-digit booking number in the subject and document', () => {
     const result = customerConfirmation(base, JB_COMPANY, 'West Auckland');
     expect(result.subject).toContain('#04001');

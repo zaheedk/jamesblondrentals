@@ -5,14 +5,14 @@ import type { PaymentDb } from './interim-payment-service.ts';
 export interface ConfirmationRecord {
   id: string; reference: string; booking_number: string; status: string; payment_status: string; amount_paid: number;
   customer_name: string; customer_email: string; branch: string; starts_at: string; ends_at: string;
-  quote: { category: string; days: number; rental: number; estimated_total: number; bond: number;
+  quote: { rcm_after_payment?: boolean; rcm_booking?: {reservationref?:string}; rcm_booking_failure?: unknown; category: string; days: number; rental: number; estimated_total: number; bond: number;
     selected_insurance: { name: string; total: number }; selected_extras?: { name: string; qty: number; total: number }[];
     after_hours_total?: number; mileage?: { allowance: string; per_km: number } };
   customer_email_status: string; customer_email_id: string | null;
   customer_email_first_attempt_at: string | null; customer_email_attempted_at: string | null;
 }
 export function confirmationEligible(r: ConfirmationRecord) {
-  return r.status === 'accepted' && ['deposit_paid', 'paid'].includes(r.payment_status) && Number(r.amount_paid) > 0;
+  return (!r.quote.rcm_after_payment || Boolean(r.quote.rcm_booking?.reservationref)) && !r.quote.rcm_booking_failure && r.status === 'accepted' && ['deposit_paid', 'paid'].includes(r.payment_status) && Number(r.amount_paid) > 0;
 }
 const nzDate = (v: string) => new Date(v).toLocaleString('en-NZ', { timeZone: 'Pacific/Auckland', dateStyle: 'medium', timeStyle: 'short' });
 export function customerConfirmation(r: ConfirmationRecord, co: CompanyDetails, branch: string, includesGst = true) {
@@ -79,6 +79,7 @@ export async function sendBookingConfirmation(db: PaymentDb, id: string): Promis
       claim: async (r, at) => {
         let query = db.from('interim_reservations').update({ customer_email_status: 'sending', customer_email_attempted_at: at, customer_email_first_attempt_at: r.customer_email_first_attempt_at || at, customer_email_error: null })
           .eq('id', id).eq('customer_email_status', r.customer_email_status).eq('status', 'accepted').in('payment_status', ['deposit_paid', 'paid']).is('customer_email_id', null);
+        if(r.quote.rcm_after_payment) query=query.eq('quote->rcm_booking->>reservationref',r.quote.rcm_booking?.reservationref);
         query = r.customer_email_attempted_at ? query.eq('customer_email_attempted_at', r.customer_email_attempted_at) : query.is('customer_email_attempted_at', null);
         const result = await query.select('id'); fail(result.error); return result.data?.length === 1;
       },
