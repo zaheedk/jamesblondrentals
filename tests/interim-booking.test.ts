@@ -6,17 +6,32 @@ const s:Search={branch:"AKL",pickup:"2026-12-07T10:00",dropoff:"2026-12-08T10:00
 const rows=(rs:Record<string,unknown>[])=>rs.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v==null?"":String(v)])));
 const source:Source={rates:raw.rates,insurance:rows(raw.insurance),extras:rows(raw.extras),mileage:rows(raw.mileage)};
 const v:Vehicle={id:"synthetic",registration:"synthetic",category:"Premium Compact",model:"synthetic",vehicle_type:"Car",branch:"AKL",status:"clear",reason:null};
-test("Hamilton Standard Hybrid uses the owner's Rate 1 without overlapping Shoulder Summer rows",()=>{
+test("RCM Rate Export 2 updates Hamilton rates without duplicate season rows",()=>{
+  const expected=[
+    {category:"Premium 7-Seater SUV",season:"Summer 2027",bands:[230,220,210,210,210,200]},
+    {category:"Standard 8 Seater",season:"Summer 2027",bands:[224,224,221,221,221,219]},
+    {category:"Standard Hybrid",season:"Shoulder Summer 2026",bands:[131,129,127,124,123,119]},
+    {category:"Standard Hybrid",season:"Summer 2027",bands:[143,141,139,137,137,130]},
+    {category:"Standard Hybrid",season:"Summer Shoulder 2027",bands:[149,147,147,143,141,139]},
+    {category:"Standard Midsize",season:"Summer 2027",bands:[161,159,159,154,154,151]},
+  ];
+  for(const row of expected){
+    const rates=source.rates.filter(r=>r.category===row.category&&r.location==="Hamilton"&&r.season===row.season);
+    expect(rates).toHaveLength(1);
+    expect(rates[0].bands).toEqual(row.bands);
+    const pickup=row.season==="Shoulder Summer 2026"?"2026-12-04T10:00":row.season==="Summer 2027"?"2026-12-20T10:00":"2027-01-20T10:00";
+    const dropoff=row.season==="Shoulder Summer 2026"?"2026-12-05T10:00":row.season==="Summer 2027"?"2026-12-21T10:00":"2027-01-21T10:00";
+    expect(quote({...v,category:row.category,branch:"HML"},{...s,branch:"HML",pickup,dropoff},source,now).rental).toBe(row.bands[0]);
+  }
+  const keys=source.rates.map(r=>[r.category,r.location,r.season,r.start,r.end].join("|"));
+  expect(new Set(keys).size).toBe(keys.length);
   const hybrid={...v,category:"Standard Hybrid",branch:"HML"};
-  const rates=source.rates.filter(r=>r.category===hybrid.category&&r.location==="Hamilton"&&r.season==="Shoulder Summer 2026");
-  expect(rates).toHaveLength(1);
-  expect(rates[0].bands).toEqual([147,144,144,141,139,137]);
-  for(const [days,total] of [[1,147],[2,288],[3,432],[7,987]]) {
+  for(const [days,total] of [[1,131],[2,258],[3,381],[7,868]]) {
     const pickup="2026-12-04T10:00";
     const dropoff=`2026-12-${String(4+days).padStart(2,"0")}T10:00`;
     expect(quote(hybrid,{...s,branch:"HML",pickup,dropoff},source,Date.parse("2026-11-29T00:00:00Z")).rental).toBe(total);
   }
-  expect(quote(hybrid,{...s,branch:"HML",pickup:"2026-12-17T10:00",dropoff:"2026-12-19T10:00"},source,now).rental).toBe(144+175);
+  expect(quote(hybrid,{...s,branch:"HML",pickup:"2026-12-17T10:00",dropoff:"2026-12-19T10:00"},source,now).rental).toBe(129+141);
 });
 test("Wellington Airport uses Wellington CBD rental rates",()=>{
   expect(BRANCHES.find(b=>b.code==="WLGAP")?.rateLocation).toBe("Wellington CBD");

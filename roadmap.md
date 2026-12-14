@@ -1,7 +1,9 @@
-## Hamilton Standard Hybrid rate choice — 14 December 2026
-- [x] Apply the owner's Rate 1 to Shoulder Summer 2026 by removing only the conflicting lower source row; preserve other seasons, occupancy and existing bookings.
-- [x] Eighteen booking tests pass, including duration-band and cross-season pricing; deployed interim-bookings and verified a live Hamilton search for 15–16 December returns $147 rental without the rate-coverage warning. Local stock remains unavailable even though RCM has availability; no vehicle status changed.
-- [x] Investigate automatic RCM rates: current integration uses imported local rates, while RCM search supports date-specific quotes. Full schedule synchronisation requires confirming Data Export API rate-dataset access; no automatic sync enabled.
+## RCM Rate Export 2 — 14 December 2026
+- [x] Compare all 662 exported seasonal rate rows against website and office pricing: every date range was already covered, 656 rows matched and six Hamilton rate sets had different prices.
+- [x] Apply the owner-approved export values to all six differing sets, including the lower Standard Hybrid Shoulder Summer rates that supersede the earlier Rate 1 choice; do not reprice saved bookings or change vehicle occupancy.
+- [x] Update 36 existing duration-band rates in both website source data and office setup without inserting duplicates; active office rate rows remain 5,610 and 36 before/after history records were saved.
+- [x] Eighteen booking tests pass, all 662 exported rows match the website exactly once, and deployed live searches return the changed Hamilton daily rates, including $131, $143 and $149 for the three Standard Hybrid seasons; preview build OK.
+- [x] Investigate automatic RCM pricing: current integration uses imported local rates, while RCM search supports date-specific quotes. Full schedule synchronisation requires confirming Data Export API rate-dataset access; no automatic sync enabled.
 
 ## RCM security follow-up — 11 December 2026
 - [x] Reproduce RCM's plain `step1` rejection while confirming the website-wrapped search reaches the upstream service, anonymous booking reads require sign-in, and cancellation writes are denied.
