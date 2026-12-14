@@ -47,7 +47,7 @@ Deno.test('issued contact challenges expire within ten minutes and bind the enqu
   const params = new URLSearchParams(challenge.salt.split('?')[1]);
   assertEquals(params.get('binding'), await captchaBinding(input));
   assertEquals(Number(params.get('expires')) <= Math.floor(Date.now() / 1000) + 600, true);
-  assertEquals(challenge.maxnumber, 100000);
+  assertEquals(challenge.maxnumber, 300000);
 });
 Deno.test('CAPTCHA never permits public enquiry recipients or HTML to be supplied', () => {
   assertEquals(publicEnquiry({ ...input, captcha: 'proof', to: 'attacker@example.com' }), null);
