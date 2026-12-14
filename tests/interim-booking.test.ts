@@ -6,6 +6,18 @@ const s:Search={branch:"AKL",pickup:"2026-12-07T10:00",dropoff:"2026-12-08T10:00
 const rows=(rs:Record<string,unknown>[])=>rs.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v==null?"":String(v)])));
 const source:Source={rates:raw.rates,insurance:rows(raw.insurance),extras:rows(raw.extras),mileage:rows(raw.mileage)};
 const v:Vehicle={id:"synthetic",registration:"synthetic",category:"Premium Compact",model:"synthetic",vehicle_type:"Car",branch:"AKL",status:"clear",reason:null};
+test("Hamilton Standard Hybrid uses the owner's Rate 1 without overlapping Shoulder Summer rows",()=>{
+  const hybrid={...v,category:"Standard Hybrid",branch:"HML"};
+  const rates=source.rates.filter(r=>r.category===hybrid.category&&r.location==="Hamilton"&&r.season==="Shoulder Summer 2026");
+  expect(rates).toHaveLength(1);
+  expect(rates[0].bands).toEqual([147,144,144,141,139,137]);
+  for(const [days,total] of [[1,147],[2,288],[3,432],[7,987]]) {
+    const pickup="2026-12-04T10:00";
+    const dropoff=`2026-12-${String(4+days).padStart(2,"0")}T10:00`;
+    expect(quote(hybrid,{...s,branch:"HML",pickup,dropoff},source,Date.parse("2026-11-29T00:00:00Z")).rental).toBe(total);
+  }
+  expect(quote(hybrid,{...s,branch:"HML",pickup:"2026-12-17T10:00",dropoff:"2026-12-19T10:00"},source,now).rental).toBe(144+175);
+});
 test("Wellington Airport uses Wellington CBD rental rates",()=>{
   expect(BRANCHES.find(b=>b.code==="WLGAP")?.rateLocation).toBe("Wellington CBD");
   const cbd=quote(v,{...s,branch:"WLG"},source,now);

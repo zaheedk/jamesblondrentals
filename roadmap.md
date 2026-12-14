@@ -1,3 +1,8 @@
+## Hamilton Standard Hybrid rate choice — 14 December 2026
+- [x] Apply the owner's Rate 1 to Shoulder Summer 2026 by removing only the conflicting lower source row; preserve other seasons, occupancy and existing bookings.
+- [x] Eighteen booking tests pass, including duration-band and cross-season pricing; deployed interim-bookings and verified a live Hamilton search for 15–16 December returns $147 rental without the rate-coverage warning. Local stock remains unavailable even though RCM has availability; no vehicle status changed.
+- [x] Investigate automatic RCM rates: current integration uses imported local rates, while RCM search supports date-specific quotes. Full schedule synchronisation requires confirming Data Export API rate-dataset access; no automatic sync enabled.
+
 ## RCM security follow-up — 11 December 2026
 - [x] Reproduce RCM's plain `step1` rejection while confirming the website-wrapped search reaches the upstream service, anonymous booking reads require sign-in, and cancellation writes are denied.
 - [x] Accept native v3.2 read bodies through the existing strict method allowlist; keep credential overrides and all generic booking/payment writes denied. Nine tests pass; deployed plain search/branch-hours requests reach RCM (upstream still unavailable), anonymous booking reads return 401, credential overrides 400 and cancellation writes 403.
