@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { cancelRcmBooking, createRcmBooking, rcmAfterPaymentAction, rcmCancelReasons } from "./rcm-booking.ts";
+import { cancelRcmBooking, createRcmBooking, jbDailyRate, rcmAfterPaymentAction, rcmCancelReasons } from "./rcm-booking.ts";
 import type { RecordValue } from "./broker-jb-policy.ts";
 Deno.env.set("RCM_API_KEY","k");Deno.env.set("RCM_API_SECRET","s");
 const setup={locations:[{id:1,location:"Hamilton"}],driverages:[{id:3,driverage:21}]};
@@ -46,3 +46,5 @@ Deno.test("cancellation reasons come back as id/reason pairs",async()=>{
 Deno.test("live RCM cancellation reasons use a direct results array",async()=>{
   assertEquals(await rcmCancelReasons(capture([{status:"OK",results:[{id:11,reason:"Test Booking"}]}])),[{id:11,reason:"Test Booking"}]);
 });
+
+Deno.test("our daily rate is sent to RCM",async()=>{let sent:any;const f=(async(_u:string,i:any)=>{const b=JSON.parse(i.body);if(b.method==="booking")sent=b;return new Response(JSON.stringify(b.method==="booking"?{status:"OK",results:{reservationref:"R",reservationno:"1"}}:step2));}) as typeof fetch;await createRcmBooking({...q,dailyrate:jbDailyRate(214,2)},setup,c,"",f);assertEquals(sent.dailyrate,107);});

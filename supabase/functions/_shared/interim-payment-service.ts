@@ -4,7 +4,7 @@ import { enabledCheckoutMethods, matchingIntent, type PaymentIntent } from './in
 import { sendBookingConfirmation } from './customer-booking-confirmation.ts';
 import { refundFailedRcmBooking } from './interim-rcm-refund.ts';
 import { bookingStaffRecipients } from './booking-staff-recipients.ts';
-import { alertRcmStaff, createRcmBooking, rcmAfterPaymentAction, recordRcmPayment, websiteRcmRemark } from './rcm-booking.ts';
+import { alertRcmStaff, createRcmBooking, jbDailyRate, rcmAfterPaymentAction, recordRcmPayment, websiteRcmRemark } from './rcm-booking.ts';
 export type PaymentDb=ReturnType<typeof createClient>;
 export interface Attempt {id:string;reservation_id:string;payment_type:"deposit"|"full";payment_method:"card"|"klarna";amount:number;total:number;currency:string;status:string;intent_id:string|null;client_secret:string|null;merchant_order_id:string;notification_status:string;notification_id:string|null;notification_first_at:string|null;notification_attempted_at:string|null;error:string|null}
 export function check(error:{message:string}|null) {if(error)throw new Error(error.message);}
@@ -94,7 +94,7 @@ export async function syncRcmPayment(db:PaymentDb,attempt:RcmPayment,send:typeof
       }
       const setup=await db.from("booking_broker_contracts").select("response").eq("method","step1").maybeSingle();check(setup.error);
       const created=await createRcmBooking(
-        {branch:String(quote.branch),pickup:String(quote.pickup),dropoff:String(quote.dropoff),age:Number(r.data.driver_age),category:String(quote.category)},
+        {branch:String(quote.branch),pickup:String(quote.pickup),dropoff:String(quote.dropoff),age:Number(r.data.driver_age),category:String(quote.category),dailyrate:jbDailyRate(quote.rental,quote.days)},
         (setup.data?.response as any)?.results||{},
         {name:String(r.data.customer_name),email:String(r.data.customer_email),phone:String(r.data.customer_phone)},
         websiteRcmRemark(quote,r.data.reference),

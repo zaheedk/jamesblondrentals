@@ -38,10 +38,16 @@ export function rcmAfterPaymentAction(q: RecordValue): RcmAfterPaymentAction {
 export function websiteRcmRemark(q: RecordValue, reference: string) {
   const insurance = record(q.selected_insurance);
   const extras = records(q.selected_extras).map(x => `${x.qty ?? 1} x ${x.name}`).join(", ") || "none";
-  return [`Website booking ${reference}. Payment verified by James Blond before this RCM booking was created.`, `Insurance: ${insurance.name || "Not supplied"}`, `Extras: ${extras}`, `JB RATE (charge this, not the RCM rate): NZ$${Number(q.daily_rate || 0).toFixed(2)}/day x ${Number(q.days || 0)} days = rental NZ$${Number(q.rental || 0).toFixed(2)}; insurance NZ$${Number(insurance.total || 0).toFixed(2)}; extras NZ$${Number(q.extras_total || 0).toFixed(2)}; after-hours NZ$${Number(q.after_hours_total || 0).toFixed(2)}`, `Website total NZ$${Number(q.estimated_total || 0).toFixed(2)}`, q.flight_number ? `Flight: ${q.flight_number}` : ""].filter(Boolean).join(" | ").slice(0, 1000);
+  return [`Website booking ${reference}. Payment verified by James Blond before this RCM booking was created.`, `Insurance: ${insurance.name || "Not supplied"}`, `Extras: ${extras}`, `JB rate sent to RCM: NZ$${Number(q.daily_rate || 0).toFixed(2)}/day x ${Number(q.days || 0)} days = rental NZ$${Number(q.rental || 0).toFixed(2)}; insurance NZ$${Number(insurance.total || 0).toFixed(2)}; extras NZ$${Number(q.extras_total || 0).toFixed(2)}; after-hours NZ$${Number(q.after_hours_total || 0).toFixed(2)}`, `Website total NZ$${Number(q.estimated_total || 0).toFixed(2)}`, q.flight_number ? `Flight: ${q.flight_number}` : ""].filter(Boolean).join(" | ").slice(0, 1000);
 }
 
-export async function createRcmBooking(q: RcmQuery, setup: RecordValue, customer: RcmCustomer, remark: string, send: typeof fetch = fetch): Promise<RcmBooking> {
+/** Our system's per-day hire rate for RCM: RCM applies the `dailyrate` field (verified live 14 Dec 2026, bookings 18319/18320). */
+export function jbDailyRate(rental: unknown, days: unknown): number | null {
+  const r = Number(rental), d = Number(days);
+  return r > 0 && d > 0 ? Math.round((r / d) * 100) / 100 : null;
+}
+
+export async function createRcmBooking(q: RcmQuery & { dailyrate?: number | null }, setup: RecordValue, customer: RcmCustomer, remark: string, send: typeof fetch = fetch): Promise<RcmBooking> {
   const hire = rcmStep2Request(q, setup);
   if (!hire) return { result: "refused", reason: "Branch or driver age has no RCM mapping" };
   let step2: RecordValue;
@@ -51,7 +57,7 @@ export async function createRcmBooking(q: RcmQuery, setup: RecordValue, customer
   if (!car) return { result: "refused", reason: `RCM did not list category ${q.category}` };
   if (Number(car.available) !== 1) return { result: "refused", reason: String(car.availablemessage || "RCM shows the category fully booked") };
   const [first, ...rest] = customer.name.trim().split(/\s+/);
-  const payload = { ...hire, method: "booking", vehiclecategoryid: Number(car.vehiclecategoryid ?? car.id), vehiclecategorytypeid: Number(car.vehiclecategorytypeid) || 0, bookingtype: 2, emailoption: 0, transmission: 0, insuranceid: 0, extrakmsid: 0, optionalfees: [], customer: { firstname: first, lastname: rest.join(" ") || first, email: customer.email, phone: customer.phone, mobile: customer.phone }, remark: remark.slice(0, 1000) };
+  const payload = { ...hire, method: "booking", vehiclecategoryid: Number(car.vehiclecategoryid ?? car.id), vehiclecategorytypeid: Number(car.vehiclecategorytypeid) || 0, bookingtype: 2, emailoption: 0, transmission: 0, insuranceid: 0, extrakmsid: 0, optionalfees: [], ...(q.dailyrate ? { dailyrate: q.dailyrate } : {}), customer: { firstname: first, lastname: rest.join(" ") || first, email: customer.email, phone: customer.phone, mobile: customer.phone }, remark: remark.slice(0, 1000) };
   let reply: RecordValue;
   try { reply = await rcmCall(payload, 20000, send); } catch (e) { return { result: "unclear", reason: `No answer from RCM to the booking (${e instanceof Error ? e.message : "error"})` }; }
   const results = record(reply.results);
