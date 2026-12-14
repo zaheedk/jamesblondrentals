@@ -136,7 +136,7 @@ Deno.serve(async req=>{
     const settings=await db.from("interim_settings").select("*").eq("id","main").maybeSingle();fail(settings.error);
     if(body.action==="config")return respond({hours:await loadHours(),branches:BRANCHES,enabled:settings.data?.enabled===true,reviewed_at:settings.data?.source_reviewed_at,temporary:true});
     if(!settings.data?.enabled) return respond({error:"Please call 0800 525 663 to make your booking."},503);
-    const s=body.search as Search;validateSearch(s);
+    const s=body.search as Search;if(s&&typeof s==="object")delete (s as {dropoff_branch?:string}).dropoff_branch;validateSearch(s);
     const hours=await loadHours();
     const source={...baseSource,hours};
     checkOpen(hours,s.branch,s.pickup,s.dropoff);

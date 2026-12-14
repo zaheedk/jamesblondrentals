@@ -35,6 +35,7 @@ function options(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Sour
 }
 const car = (g: { q: any; rcmId: number }) => ({ available: 1, availablemessage: "Available", avgrate: g.q.daily_rate, discounteddailyrate: g.q.daily_rate, discountrate: 0, totaldiscountamount: 0, totalratebeforediscount: g.q.rental, totalrateafterdiscount: g.q.rental, numberofdays: g.q.days, numberofhours: 0, rateperiod_typename: "day", vehiclecategory: g.q.category, vehiclecategoryid: g.rcmId, vehiclecategorytypeid: types[g.q.vehicle_type] || 0, agencypaymenttype: 2, agentcommissionrate: 0, errorcode: 0 });
 const insurance = (q: any) => q.insurance.map((i: any) => ({ id: Number(i.id), name: i.name, feedescription: i.name, fees: i.daily, totalinsuranceamount: i.total, excessamount: i.excess, isdefault: i.default, type: "Daily", gst: true, numberofdays: q.days, vehiclecategorytypeid: types[q.vehicle_type] || 0 }));
+const oneWay = (q: any) => q.one_way_fee > 0 ? [{ id: 900001, name: "One Way Fee", feedescription: "One Way Fee", fees: q.one_way_fee, totalfeeamount: q.one_way_fee, isoptional: false, type: "Fixed", numberofdays: q.days }] : [];
 const fees = (q: any) => q.extras.map((x: any) => ({ id: Number(x.id), name: x.name, feedescription: x.name, feegroupname: x.group, fees: x.unit_price, totalfeeamount: x.total, maxquantity: x.max_qty, qtyapply: x.max_qty > 1, type: x.daily ? "Daily" : "Fixed", numberofdays: q.days }));
 async function hash(v: unknown) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(v))); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); }
 async function owned(db: Db, broker: string, body: RecordValue) {
@@ -67,19 +68,19 @@ export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   const g = groups.find(x => x.rcmId === Number(body.vehiclecategoryid));
   if (!g) return { status: "ERR", error: "Vehicle category is not available for these dates" };
   const q: any = g.q;
-  if (method === "step3") return ok(base, { availablecars: [car(g)], insuranceoptions: insurance(q), kmcharges: [{ id: 1, name: q.mileage.allowance, totalkmamount: 0, isdefault: true }], optionalfees: fees(q), mandatoryfees: [], driverages: setup.driverages, seasonalrates: [], statetax: 0, taxinclusive: true, taxrate: 0.15 });
+  if (method === "step3") return ok(base, { availablecars: [car(g)], insuranceoptions: insurance(q), kmcharges: [{ id: 1, name: q.mileage.allowance, totalkmamount: 0, isdefault: true }], optionalfees: fees(q), mandatoryfees: oneWay(q), driverages: setup.driverages, seasonalrates: [], statetax: 0, taxinclusive: true, taxrate: 0.15 });
   const ins = q.insurance.find((i: any) => String(i.id) === String(body.insuranceid));
   if (!ins) return { status: "ERR", error: "Invalid insuranceid" };
   const extras = selectBrokerExtras(fees(q), body.optionalfees);
-  const money = collectedBalance(body, q.rental, ins.total, extras.total, q.after_hours.total);
+  const money = collectedBalance(body, q.rental, ins.total, extras.total, q.after_hours.total, q.one_way_fee || 0);
   const cust = record(body.customer), name = `${String(cust.firstname ?? "").trim()} ${String(cust.lastname ?? "").trim()}`.trim(), email = String(cust.email ?? "").trim().toLowerCase(), phone = String(cust.mobile ?? cust.phone ?? "").trim();
   const ref = String(body.refno ?? body.agentreference ?? "").trim();
   if (!ref) return { status: "ERR", error: "Missing Parameter 'refno', broker booking reference." };
-  const rcm = await checkRcmAvailability({ branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, age: s.age, category: q.category }, setup);
+  const rcm = await checkRcmAvailability({ branch: s.branch, dropoff_branch: s.dropoff_branch, pickup: s.pickup, dropoff: s.dropoff, age: s.age, category: q.category }, setup);
   if (rcm.result === "unavailable") return { status: "ERR", error: "Vehicle category is not available for these dates" };
-  const selectedQuote = { ...q, vehiclecategorytypeid: types[q.vehicle_type] || 0, selected_insurance: ins, selected_extras: extras.selected, extras_total: extras.total, after_hours_total: q.after_hours.total, estimated_total: money.total, branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, source: "broker_api", rcm_check: rcm };
+  const selectedQuote = { ...q, vehiclecategorytypeid: types[q.vehicle_type] || 0, selected_insurance: ins, selected_extras: extras.selected, extras_total: extras.total, after_hours_total: q.after_hours.total, one_way_fee: q.one_way_fee || 0, dropoff_branch: s.dropoff_branch || s.branch, estimated_total: money.total, branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, source: "broker_api", rcm_check: rcm };
   const r = await db.rpc("broker_booking_save", { _broker: brokerId, _reference: ref.slice(0, 100), _hash: await hash(body), _payload: body, _quote: selectedQuote, _candidates: g.ids, _branch: s.branch, _start: new Date(timestamp(s.pickup)).toISOString(), _end: new Date(timestamp(s.dropoff)).toISOString(), _name: name, _email: email, _phone: phone, _age: s.age, _collected: roundMoney(money.collected) }); fail(r.error);
-  await alertUncheckedBooking(`broker-${brokerId}-${ref}`, [`Broker booking from ${b.data.name}, broker reference ${ref}`, `Category: ${q.category}`, `Branch: ${s.branch}`, `Pickup: ${s.pickup}`, `Return: ${s.dropoff}`, `Customer: ${name}, ${email}, ${phone}`], rcm);
+  await alertUncheckedBooking(`broker-${brokerId}-${ref}`, [`Broker booking from ${b.data.name}, broker reference ${ref}`, `Category: ${q.category}`, `Branch: ${s.branch}${s.dropoff_branch ? ` → ${s.dropoff_branch} (one-way fee $${q.one_way_fee})` : ""}`, `Pickup: ${s.pickup}`, `Return: ${s.dropoff}`, `Customer: ${name}, ${email}, ${phone}`], rcm);
   const flagged = { agentinfo: records(base.agentinfo).map(a => ({ ...a, agentcollected: money.collected > 0 ? "1" : "0" })) };
   return ok(flagged, bookingResults(r.data));
 }

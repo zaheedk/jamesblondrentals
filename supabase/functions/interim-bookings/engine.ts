@@ -14,8 +14,8 @@ export interface Occupancy { vehicle_id: string; starts_at: string; ends_at: str
 export const DEFAULT_SEASONS=new Set(["Default"]);
 export function covering(rows:Rate[],d:string){const hit=rows.filter(r=>r.start<=d && d<r.end);return hit.length?hit:rows.filter(r=>DEFAULT_SEASONS.has(r.season));}
 export interface Rate { category: string; location: string; season: string; start: string; end: string; bands: number[] }
-export interface Source { rates: Rate[]; insurance: Record<string,string>[]; extras: Record<string,string>[]; mileage: Record<string,string>[]; hours?: HoursConfig }
-export interface Search { branch: string; pickup: string; dropoff: string; age: number; group?: string; promo_code?: string }
+export interface Source { rates: Rate[]; insurance: Record<string,string>[]; extras: Record<string,string>[]; mileage: Record<string,string>[]; oneway?: Record<string,string>[]; hours?: HoursConfig }
+export interface Search { branch: string; pickup: string; dropoff: string; age: number; group?: string; promo_code?: string; dropoff_branch?: string }
 export const money = (v: string) => Number(String(v).replace(/[^\d.-]/g,""));
 export const round = (v: number) => Math.round(v * 100) / 100;
 export function timestamp(local: string) {
@@ -26,21 +26,38 @@ export function timestamp(local: string) {
 }
 export function validateSearch(s: Search, now = Date.now()) {
   if (!s || !BRANCHES.some(b => b.code === s.branch)) throw new Error("This branch is not included in online bookings.");
+  if (s.dropoff_branch !== undefined && !BRANCHES.some(b => b.code === s.dropoff_branch)) throw new Error("This return branch is not included in online bookings.");
+  const ret = returnBranch(s);
   if (s.promo_code!==undefined && (typeof s.promo_code!=="string" || s.promo_code.length>50)) throw new Error("Promo codes must be 50 characters or less.");
   const a = timestamp(s.pickup), b = timestamp(s.dropoff);
   if (a <= now || b <= a) throw new Error("Return must be after pickup, and pickup must be in the future.");
   if (s.pickup.slice(0,10) < "2026-12-04" || s.dropoff.slice(0,10) > "2027-01-31") throw new Error("Online bookings are available from 4 December 2026 to 31 January 2027. Please contact us for other dates.");
   if (!Number.isInteger(s.age) || s.age < 21 || s.age > 99) throw new Error("Drivers must be aged 21–99.");
-  if ((s.branch === "WLG" || s.branch === "WLGAP") && [s.pickup,s.dropoff].some(d => new Date(`${d.slice(0,10)}T12:00:00Z`).getUTCDay() === 0)) throw new Error("Wellington branches are closed on Sundays for pickup and return.");
+  const sunday = (d: string) => new Date(`${d.slice(0,10)}T12:00:00Z`).getUTCDay() === 0, wellington = (b: string) => b === "WLG" || b === "WLGAP";
+  if ((wellington(s.branch) && sunday(s.pickup)) || (wellington(ret) && sunday(s.dropoff))) throw new Error("Wellington branches are closed on Sundays for pickup and return.");
   const closed: Record<string,string> = { "2026-12-06": "6 December 2026", "2026-12-25": "25 December 2026" };
   const closedOpen: Record<string,string[]> = { "2026-12-06": ["HML"] };
   const branchClosed: Record<string,{label:string;branches:string[]}> = { "2026-12-14": { label: "Monday 14 December 2026", branches: ["WLG","WLGAP"] } };
-  for (const d of [s.pickup, s.dropoff]) {
+  for (const [d, at] of [[s.pickup, s.branch], [s.dropoff, ret]]) {
     const day = d.slice(0,10);
-    if (branchClosed[day]?.branches.includes(s.branch)) throw new Error(`Pickups and returns are not available at this branch on ${branchClosed[day].label}. Please choose another date.`);
-    if (closed[day] && !(closedOpen[day] || []).includes(s.branch)) throw new Error(`Pickups and returns are not available on ${closed[day]}. Please choose another date.`);
+    if (branchClosed[day]?.branches.includes(at)) throw new Error(`Pickups and returns are not available at this branch on ${branchClosed[day].label}. Please choose another date.`);
+    if (closed[day] && !(closedOpen[day] || []).includes(at)) throw new Error(`Pickups and returns are not available on ${closed[day]}. Please choose another date.`);
   }
   return { start: a, end: b, days: Math.ceil((b-a)/86400000) };
+}
+export const returnBranch = (s: Search) => s.dropoff_branch || s.branch;
+const COMMERCIAL = ["Truck","Standard Van","Jumbo Van","UTE"], AIRPORTS = ["AAP","CAP","WLGAP"];
+// RCM one-way table: pickup by location name, dropoff by branch code; category row beats "All Category".
+export function oneWayFee(rows: Record<string,string>[] | undefined, v: Vehicle, s: Search, days: number) {
+  const ret = returnBranch(s);
+  if (ret === s.branch) return 0;
+  const from = BRANCHES.find(b => b.code === s.branch)?.name;
+  const route = (rows || []).filter(r => r["Pickup Location"] === from && r["Dropoff Location"] === ret && r["Web Available"] === "Yes" && (!r["Pickup Date Start"] || r["Pickup Date Start"] === "--"));
+  const row = route.find(r => r["Vehicle Category"] === v.category) || route.find(r => r["Vehicle Category"] === "All Category");
+  if (!row) throw new Error("One-way hire is not offered online for this vehicle on this route.");
+  if (days < Number(row["Minimum Booking Day"] || 0)) throw new Error(`One-way hire on this route needs at least ${row["Minimum Booking Day"]} days.`);
+  const freeFrom = Number(row["Days at or over no one way fee on bookings"] || 0);
+  return freeFrom > 0 && days >= freeFrom ? 0 : money(row["Oneway Fee"]);
 }
 export function available(v: Vehicle, s: Search, rows: Occupancy[], now = Date.now()) {
   const {start,end}=validateSearch(s,now);
@@ -49,8 +66,8 @@ export function available(v: Vehicle, s: Search, rows: Occupancy[], now = Date.n
   if (own.some(o => Date.parse(o.starts_at)<end+7200000 && Date.parse(o.ends_at)>start-7200000)) return false;
   const previous = own.filter(o => Date.parse(o.ends_at)<=start-7200000).sort((a,b)=>Date.parse(b.ends_at)-Date.parse(a.ends_at))[0];
   const next = own.filter(o=>Date.parse(o.starts_at)>=end).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0];
-  if ((previous?.dropoff_branch || v.branch)!==s.branch || (next && next.pickup_branch!==s.branch)) return false;
-  if (["AAP","CAP","WLGAP"].includes(s.branch) && ["Truck","Standard Van","Jumbo Van","UTE"].includes(v.vehicle_type)) return false;
+  if ((previous?.dropoff_branch || v.branch)!==s.branch || (next && next.pickup_branch!==returnBranch(s))) return false;
+  if ((AIRPORTS.includes(s.branch) || AIRPORTS.includes(returnBranch(s))) && COMMERCIAL.includes(v.vehicle_type)) return false;
   return true;
 }
 const decode = (s: string) => s.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">");
@@ -62,7 +79,8 @@ function ageMatches(range: string, age: number) {
 }
 export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
   const {days}=validateSearch(s,now);
-  checkOpen(source.hours,s.branch,s.pickup,s.dropoff);
+  checkOpen(source.hours,s.branch,s.pickup,s.dropoff,returnBranch(s));
+  const one_way_fee=oneWayFee(source.oneway,v,s,days);
   const branch=BRANCHES.find(b=>b.code===s.branch);
   if (!branch) throw new Error("Unknown branch.");
   const passenger = ["Car","People Mover"].includes(v.vehicle_type);
@@ -104,7 +122,7 @@ export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
   const mileageRow=source.mileage.find(r=>r.Category===v.category) || source.mileage.find(r=>r.Category==="-");
   if(!mileageRow) throw new Error("Kilometre charges need staff verification.");
   const mileage={allowance:mileageRow["Kms/ Mile Allowance"],per_km:money(mileageRow["Additional charge per Kms / Miles"])};
-  return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:round(rental/days),rental,bond,mileage,class2:/19m³-20m³/.test(v.category),extras:extraOptions(source.extras,v,days),after_hours:afterHours(source.hours,s.branch,s.pickup,s.dropoff),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Rental and selected insurance include GST. Pickup bond and usage charges are separate. Licence and rental eligibility are checked at pickup."};
+  return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:round(rental/days),rental,bond,mileage,class2:/19m³-20m³/.test(v.category),extras:extraOptions(source.extras,v,days),after_hours:afterHours(source.hours,s.branch,s.pickup,s.dropoff,returnBranch(s)),one_way_fee,dropoff_branch:returnBranch(s),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Rental and selected insurance include GST. Pickup bond and usage charges are separate. Licence and rental eligibility are checked at pickup."};
 }
 // Public display only: reservation allocation continues to use available() and quote().
 export function displaySearchResults(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Source, now=Date.now()) {

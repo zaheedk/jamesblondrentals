@@ -17,19 +17,19 @@ export function brokerSearch(body: RecordValue, setup: RecordValue) {
   const pickup = records(setup.locations).find(x => String(x.id) === String(body.pickuplocationid));
   const dropoff = records(setup.locations).find(x => String(x.id) === String(body.dropofflocationid));
   if (!pickup || !dropoff) throw new Error('Invalid location');
-  if (String(pickup.id) !== String(dropoff.id)) throw new Error('One-way bookings are not enabled for this test');
   const branches: Record<string,string> = { 'West Auckland - Kelston':'AKL', 'Auckland Airport':'AAP', 'Christchurch Airport':'CAP', 'Christchurch Central':'CHC', 'Hamilton':'HML', 'Wellington CBD':'WLG', 'Wellington Airport':'WLGAP' };
-  const branch = branches[String(pickup.location)];
-  if (!branch) throw new Error('Location is not available in our booking system');
+  const branch = branches[String(pickup.location)], dropoffBranch = branches[String(dropoff.location)];
+  if (!branch || !dropoffBranch) throw new Error('Location is not available in our booking system');
   const age = records(setup.driverages).find(x => String(x.id) === String(body.ageid));
   if (!age) throw new Error('Invalid driver age ID');
   const type = records(setup.categorytypes).find(x => String(x.id) === String(body.vehiclecategorytypeid));
   if (Number(body.vehiclecategorytypeid || 0) !== 0 && !type) throw new Error('Invalid vehicle category type');
-  return { branch, pickup: localDate(body.pickupdate, body.pickuptime), dropoff: localDate(body.dropoffdate, body.dropofftime ?? body.dropoffTime), age: Number(age.driverage), ...(type ? {group:String(type.vehiclecategorytype)} : {}) };
+  return { branch, ...(dropoffBranch !== branch ? { dropoff_branch: dropoffBranch } : {}), pickup: localDate(body.pickupdate, body.pickuptime), dropoff: localDate(body.dropoffdate, body.dropofftime ?? body.dropoffTime), age: Number(age.driverage), ...(type ? {group:String(type.vehiclecategorytype)} : {}) };
 }
 
-export function collectedBalance(body: RecordValue, rental: number, insurance: number, extras: number, afterHours: number) {
-  const total = roundMoney(rental + insurance + extras + afterHours);
+export function collectedBalance(body: RecordValue, rental: number, insurance: number, extras: number, afterHours: number, oneWay = 0) {
+  // One-way fees are always payable at the counter, like other route fees.
+  const total = roundMoney(rental + insurance + extras + afterHours + oneWay);
   // The authenticated per-booking instruction, not the agency's usual terms, determines collection.
   const flag = body.agentcollected;
   if (flag !== undefined && ![true,false,0,1,'0','1'].includes(flag as never)) throw new Error('Invalid agentcollected flag');

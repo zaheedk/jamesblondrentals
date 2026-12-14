@@ -4,7 +4,7 @@ import { normalizedName, record, records, type RecordValue } from "./broker-jb-p
 import { bookingStaffRecipients } from "./booking-staff-recipients.ts";
 
 export type RcmCheck = { result: "available" | "unavailable" | "unchecked"; reason: string; checked_at: string };
-export interface RcmQuery { branch: string; pickup: string; dropoff: string; age: number; category: string }
+export interface RcmQuery { branch: string; pickup: string; dropoff: string; age: number; category: string; dropoff_branch?: string }
 
 const BRANCH_LOCATIONS: Record<string, string> = { AKL: "West Auckland - Kelston", AAP: "Auckland Airport", CAP: "Christchurch Airport", CHC: "Christchurch Central", HML: "Hamilton", WLG: "Wellington CBD", WLGAP: "Wellington Airport" };
 const apiDate = (v: string) => `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`;
@@ -13,8 +13,9 @@ const apiDate = (v: string) => `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 
 export function rcmStep2Request(q: RcmQuery, setup: RecordValue): RecordValue | null {
   const loc = records(setup.locations).find(x => normalizedName(x.location) === normalizedName(BRANCH_LOCATIONS[q.branch]));
   const ages = records(setup.driverages).filter(x => Number(x.driverage) <= q.age).sort((a, b) => Number(b.driverage) - Number(a.driverage));
-  if (!loc || !ages[0]) return null;
-  return { method: "step2", vehiclecategorytypeid: 0, pickuplocationid: Number(loc.id), dropofflocationid: Number(loc.id), pickupdate: apiDate(q.pickup), pickuptime: q.pickup.slice(11, 16), dropoffdate: apiDate(q.dropoff), dropofftime: q.dropoff.slice(11, 16), ageid: Number(ages[0].id) };
+  const back = q.dropoff_branch && q.dropoff_branch !== q.branch ? records(setup.locations).find(x => normalizedName(x.location) === normalizedName(BRANCH_LOCATIONS[q.dropoff_branch!])) : loc;
+  if (!loc || !back || !ages[0]) return null;
+  return { method: "step2", vehiclecategorytypeid: 0, pickuplocationid: Number(loc.id), dropofflocationid: Number(back.id), pickupdate: apiDate(q.pickup), pickuptime: q.pickup.slice(11, 16), dropoffdate: apiDate(q.dropoff), dropofftime: q.dropoff.slice(11, 16), ageid: Number(ages[0].id) };
 }
 
 /** Interprets an RCM step2 reply for one category. Only a clear "not available" refuses. */
@@ -23,6 +24,8 @@ export function interpretRcmStep2(reply: unknown, category: string): Omit<RcmChe
   if (String(r.status).toUpperCase() !== "OK") return { result: "unchecked", reason: `RCM replied with an error: ${String(r.error || r.status || "unknown").slice(0, 200)}` };
   const car = records(record(r.results).availablecars).find(x => normalizedName(x.vehiclecategory) === normalizedName(category));
   if (!car) return { result: "unchecked", reason: `RCM did not list category ${category}` };
+  // available 2 = "Might be available - after hours needs approval": stock exists, so it is not a refusal.
+  if (Number(car.available) === 2) return { result: "available", reason: String(car.availablemessage || "RCM shows the category available on request") };
   return Number(car.available) === 1 ? { result: "available", reason: "RCM shows the category available" } : { result: "unavailable", reason: String(car.availablemessage || "RCM shows the category fully booked") };
 }
 
