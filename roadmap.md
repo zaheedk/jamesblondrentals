@@ -543,3 +543,10 @@
 - [x] Refund and cancel when post-payment RCM booking creation fails; preserve uncertain provider outcomes for review without duplicate refunds.
 - [x] Verify focused tests and deploy both payment paths (35 focused tests passed; simulated checkout distinguishes pending/completed/review; live endpoints reject invalid notices).
 - [ ] Live card/Klarna payment and refund verification — awaits authorised real transactions.
+
+## RCM booking before checkout — 14 December 2026
+- [x] Record the owner's revised order and inspect the current website booking/payment paths and available cancellation evidence.
+- [ ] Verify website-key cancellation capability and the current RCM cancellation request/response contract — blocked: public RCM documentation describes cancellation as agent-only; no verified cancellation contract is saved. Owner asked for current instructions or confirmation.
+- [ ] Agree abandoned-checkout expiry — awaits owner's answer (30 minutes, one hour or staff cancellation).
+- [ ] Switch creation before checkout, preserve in-flight records, gate confirmation on verified payment, post payment to the same RCM reservation and cancel only after definite payment failure — held until cancellation capability is verified.
+- [ ] Exercise booking creation, payment success/failure and verified RCM cancellation end-to-end — needs the verified contract and authorised test transactions.
