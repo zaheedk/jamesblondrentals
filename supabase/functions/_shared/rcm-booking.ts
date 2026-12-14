@@ -38,7 +38,7 @@ export function rcmAfterPaymentAction(q: RecordValue): RcmAfterPaymentAction {
 export function websiteRcmRemark(q: RecordValue, reference: string) {
   const insurance = record(q.selected_insurance);
   const extras = records(q.selected_extras).map(x => `${x.qty ?? 1} x ${x.name}`).join(", ") || "none";
-  return [`Website booking ${reference}. Payment verified by James Blond before this RCM booking was created.`, `Insurance: ${insurance.name || "Not supplied"}`, `Extras: ${extras}`, `Website total NZ$${Number(q.estimated_total || 0).toFixed(2)}`, q.flight_number ? `Flight: ${q.flight_number}` : ""].filter(Boolean).join(" | ").slice(0, 1000);
+  return [`Website booking ${reference}. Payment verified by James Blond before this RCM booking was created.`, `Insurance: ${insurance.name || "Not supplied"}`, `Extras: ${extras}`, `JB RATE (charge this, not the RCM rate): NZ$${Number(q.daily_rate || 0).toFixed(2)}/day x ${Number(q.days || 0)} days = rental NZ$${Number(q.rental || 0).toFixed(2)}; insurance NZ$${Number(insurance.total || 0).toFixed(2)}; extras NZ$${Number(q.extras_total || 0).toFixed(2)}; after-hours NZ$${Number(q.after_hours_total || 0).toFixed(2)}`, `Website total NZ$${Number(q.estimated_total || 0).toFixed(2)}`, q.flight_number ? `Flight: ${q.flight_number}` : ""].filter(Boolean).join(" | ").slice(0, 1000);
 }
 
 export async function createRcmBooking(q: RcmQuery, setup: RecordValue, customer: RcmCustomer, remark: string, send: typeof fetch = fetch): Promise<RcmBooking> {
