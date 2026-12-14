@@ -3485,6 +3485,10 @@ export type Database = {
         Args: { _location: string }
         Returns: string
       }
+      booking_rate_grid_save: {
+        Args: { _location: string; _rates: Json; _season: string }
+        Returns: number
+      }
       booking_reservation_save: {
         Args: { _data: Json; _id: string }
         Returns: string
