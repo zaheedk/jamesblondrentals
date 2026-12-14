@@ -62,6 +62,38 @@ export async function createRcmBooking(q: RcmQuery, setup: RecordValue, customer
 
 const ddmmyyyy = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Pacific/Auckland", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
 
+export type RcmCancellation =
+  | { result: "cancelled"; at: string }
+  | { result: "refused"; reason: string }   // definite: the booking still stands in RCM
+  | { result: "unclear"; reason: string };  // the cancellation may exist; staff must check
+
+/**
+ * Cancels an RCM booking we created. RCM documents this as an agent-API operation, so it is
+ * only wired into checkout once the owner's credentials are confirmed to support it.
+ * Never retried automatically after an unclear answer: a timeout may still have cancelled it.
+ */
+export async function cancelRcmBooking(reservationref: string, reasonid: number, send: typeof fetch = fetch): Promise<RcmCancellation> {
+  const ref = reservationref.trim();
+  if (!ref || ref.length > 100) return { result: "refused", reason: "An RCM booking reference is required" };
+  if (!Number.isInteger(reasonid) || reasonid <= 0) return { result: "refused", reason: "A cancellation reason ID is required" };
+  let reply: RecordValue;
+  try { reply = await rcmCall({ method: "cancelbooking", reservationref: ref, reasonid }, 20000, send); }
+  catch (e) { return { result: "unclear", reason: `No answer from RCM to the cancellation (${e instanceof Error ? e.message : "error"})` }; }
+  const status = String(reply.status).toUpperCase();
+  if (status === "OK") return { result: "cancelled", at: new Date().toISOString() };
+  if (status === "ERR") return { result: "refused", reason: `RCM rejected the cancellation: ${String(reply.error || "").slice(0, 200)}` };
+  return { result: "unclear", reason: "RCM reply did not confirm the cancellation" };
+}
+
+/** Read-only list of the cancellation reasons RCM accepts, used to pick a reason ID. */
+export async function rcmCancelReasons(send: typeof fetch = fetch): Promise<{ id: number; reason: string }[]> {
+  const reply = await rcmCall({ method: "cancelreasons" }, 15000, send);
+  if (String(reply.status).toUpperCase() !== "OK") return [];
+  return records(record(reply.results).cancelreasons)
+    .map(r => ({ id: Number(r.id), reason: String(r.reason ?? r.name ?? "") }))
+    .filter(r => Number.isInteger(r.id) && r.id > 0);
+}
+
 /** Records a payment we collected on the RCM booking. Throws when RCM does not confirm it. */
 export async function recordRcmPayment(reservationref: string, p: { amount: number; method: string; transaction: string; note: string }, send: typeof fetch = fetch) {
   const reply = await rcmCall({ method: "confirmpayment", reservationref, amount: Math.round(p.amount * 100) / 100, success: true, paytype: p.method, paydate: ddmmyyyy(), supplierid: 0, transactid: p.transaction, dpstxnref: p.transaction, paysource: p.note.slice(0, 200), transtype: "Purchase" }, 20000, send);

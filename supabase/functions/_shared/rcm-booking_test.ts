@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { createRcmBooking, rcmAfterPaymentAction } from "./rcm-booking.ts";
+import { cancelRcmBooking, createRcmBooking, rcmAfterPaymentAction, rcmCancelReasons } from "./rcm-booking.ts";
 Deno.env.set("RCM_API_KEY","k");Deno.env.set("RCM_API_SECRET","s");
 const setup={locations:[{id:1,location:"Hamilton"}],driverages:[{id:3,driverage:21}]};
 const q={branch:"HML",pickup:"2027-01-10T10:00",dropoff:"2027-01-12T10:00",age:30,category:"Economy"};
@@ -17,3 +17,28 @@ Deno.test("new website booking is created only by the after-payment path",()=>{a
 Deno.test("an existing RCM reservation is reused rather than duplicated",()=>{assertEquals(rcmAfterPaymentAction({rcm_after_payment:true,rcm_booking:{reservationref:"R1"}}),"existing");});
 Deno.test("legacy payments never create historical RCM bookings",()=>{assertEquals(rcmAfterPaymentAction({}),"not_applicable");});
 Deno.test("an unclear earlier booking write requires staff, never an automatic retry",()=>{assertEquals(rcmAfterPaymentAction({rcm_after_payment:true,rcm_booking_failure:{result:"unclear"}}),"manual");});
+
+const sent:RecordValue[]=[];
+const capture=(replies:unknown[])=>{let i=0;return (async(_url:unknown,init?:RequestInit)=>{sent.push(JSON.parse(String(init?.body)));const r=replies[i++];if(r instanceof Error)throw r;return new Response(JSON.stringify(r));}) as typeof fetch;};
+
+Deno.test("cancellation confirms only when RCM says OK",async()=>{
+  sent.length=0;
+  assertEquals((await cancelRcmBooking("R1",1,capture([{status:"OK",results:{}}]))).result,"cancelled");
+  assertEquals(sent[0],{method:"cancelbooking",reservationref:"R1",reasonid:1});
+});
+Deno.test("RCM rejection leaves the booking standing",async()=>{
+  assertEquals((await cancelRcmBooking("R1",1,capture([{status:"ERR",error:"not allowed"}]))).result,"refused");
+});
+Deno.test("a timeout on the cancellation write is unclear, never retried",async()=>{
+  assertEquals((await cancelRcmBooking("R1",1,capture([new Error("timeout")]))).result,"unclear");
+});
+Deno.test("cancellation needs a reference and a reason before calling RCM",async()=>{
+  sent.length=0;
+  assertEquals((await cancelRcmBooking("",1,capture([]))).result,"refused");
+  assertEquals((await cancelRcmBooking("R1",0,capture([]))).result,"refused");
+  assertEquals(sent.length,0);
+});
+Deno.test("cancellation reasons come back as id/reason pairs",async()=>{
+  assertEquals(await rcmCancelReasons(capture([{status:"OK",results:{cancelreasons:[{id:1,reason:"Customer cancelled"},{id:0,reason:"bad"}]}}])),[{id:1,reason:"Customer cancelled"}]);
+  assertEquals(await rcmCancelReasons(capture([{status:"ERR",error:"x"}])),[]);
+});
