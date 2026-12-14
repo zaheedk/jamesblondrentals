@@ -532,3 +532,8 @@
 ## RCM export overrides website availability — 11 December 2026
 - [x] Load 302 current/upcoming RCM bookings into website/broker availability so new bookings avoid them.
 - [x] 16 same-customer website copies hidden behind their RCM booking; 10 different-customer clashes had no free same-type vehicle and are now unallocated for staff.
+
+## Payment before RCM booking — 14 December 2026
+- [x] Keep new website bookings unpaid in our system until provider verification; then create the RCM booking and record the funds received.
+- [x] Reuse existing RCM reservations, exclude legacy payments, prevent duplicate/unclear automatic retries and alert staff for manual resolution.
+- [ ] Verify the new order with a real online payment and matching RCM booking/payment; no live charge has been authorised for this test.

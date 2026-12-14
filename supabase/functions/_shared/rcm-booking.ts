@@ -1,6 +1,6 @@
-// Owner rule (13 Dec 2026): website bookings are written to RCM first (unpaid), and only an
-// RCM-confirmed booking is confirmed in our system. Payments are collected by us, then recorded in RCM.
-// Booking writes are never retried automatically: a timeout may still have created the booking.
+// Owner rule (14 Dec 2026): verify the online payment in our system first, then create the
+// corresponding RCM booking and record the funds received. Booking writes are never retried
+// automatically after an unclear answer: a timeout may still have created the booking.
 import { normalizedName, record, records, type RecordValue } from "./broker-jb-policy.ts";
 import { rcmStep2Request, type RcmQuery } from "./rcm-availability.ts";
 
@@ -24,6 +24,22 @@ export async function rcmCall(payload: RecordValue, timeoutMs = 15000, send: typ
 }
 
 export interface RcmCustomer { name: string; email: string; phone: string }
+
+export type RcmAfterPaymentAction = "existing" | "create" | "manual" | "not_applicable";
+/** Only new, server-marked website reservations may create an RCM booking after payment. */
+export function rcmAfterPaymentAction(q: RecordValue): RcmAfterPaymentAction {
+  if (record(q.rcm_booking).reservationref) return "existing";
+  if (q.rcm_after_payment !== true) return "not_applicable";
+  if (q.rcm_booking_failure) return "manual";
+  return "create";
+}
+
+/** Notes saved on the after-payment RCM booking for staff reconciliation. */
+export function websiteRcmRemark(q: RecordValue, reference: string) {
+  const insurance = record(q.selected_insurance);
+  const extras = records(q.selected_extras).map(x => `${x.qty ?? 1} x ${x.name}`).join(", ") || "none";
+  return [`Website booking ${reference}. Payment verified by James Blond before this RCM booking was created.`, `Insurance: ${insurance.name || "Not supplied"}`, `Extras: ${extras}`, `Website total NZ$${Number(q.estimated_total || 0).toFixed(2)}`, q.flight_number ? `Flight: ${q.flight_number}` : ""].filter(Boolean).join(" | ").slice(0, 1000);
+}
 
 export async function createRcmBooking(q: RcmQuery, setup: RecordValue, customer: RcmCustomer, remark: string, send: typeof fetch = fetch): Promise<RcmBooking> {
   const hire = rcmStep2Request(q, setup);

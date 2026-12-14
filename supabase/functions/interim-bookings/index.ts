@@ -9,7 +9,6 @@ import { paymentAction } from "./payments.ts";
 import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
 import { brokerAction } from "./broker.ts";
-import { alertRcmStaff, createRcmBooking } from "../_shared/rcm-booking.ts";
 import { applyRcmSearch, rcmSearchSnapshot } from "../_shared/rcm-availability.ts";
 // Temporary booking desk staff (need the moderator role) get the whole desk.
 const SHEET_STAFF_EMAILS=["frontdesk@jamesblond.co.nz"];
@@ -177,16 +176,11 @@ Deno.serve(async req=>{
     if(flight && !/^[A-Z0-9 -]{2,10}$/.test(flight))throw new Error("Please enter a valid flight number.");
     const extras=selectExtras(selected.quote.extras,body.extras);const afterHoursTotal=selected.quote.after_hours.total;
     const q={...selected.quote,selected_insurance:insurance,selected_extras:extras.selected,extras_total:extras.total,after_hours_total:afterHoursTotal,estimated_total:Math.round((selected.quote.rental+insurance.total+extras.total+afterHoursTotal)*100)/100,branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,promo_code:s.promo_code?.trim()||"",...(ageRaw?{driver_age_entered:Number(ageRaw)}:{}),...(flight?{flight_number:flight}:{})};
-    // Owner rule: book in RCM first (unpaid); only an RCM-confirmed booking is confirmed here.
-    const setupRow=await db.from("booking_broker_contracts").select("response").eq("method","step1").maybeSingle();
-    const details=[`Category: ${selected.quote.category}`,`Branch: ${s.branch}`,`Pickup: ${s.pickup}`,`Return: ${s.dropoff}`,`Customer: ${name}, ${email}, ${phone}`,`Website request: ${body.request_id}`];
-    const remark=[`Website booking ${body.request_id}. Payment collected by James Blond website and recorded separately.`,`Insurance: ${insurance.name}`,`Extras: ${extras.selected.map((x:any)=>`${x.qty??1} x ${x.name}`).join(", ")||"none"}`,`Website total NZ$${q.estimated_total.toFixed(2)}`,flight?`Flight: ${flight}`:""].filter(Boolean).join(" | ");
-    const rcm=await createRcmBooking({branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,age:s.age,category:selected.quote.category},(setupRow.data?.response as any)?.results||{},{name,email,phone},remark);
-    if(rcm.result==="unclear")await alertRcmStaff(`unclear-${body.request_id}`,"Check RCM — website booking may exist",["RCM did not clearly answer a website booking. The customer was NOT confirmed and no payment was taken. Check RCM for this booking and cancel or follow up.",`Reason: ${rcm.reason}`,"",...details]);
-    if(rcm.result!=="booked")return respond({error:"Sorry, we couldn't confirm that vehicle for these dates. Please search again or call 0800 525 663."},409);
-    (q as any).rcm_booking={reservationref:rcm.reservationref,reservationno:rcm.reservationno,booked_at:rcm.at};
+    // Owner rule (14 Dec): verify payment in our system first, then create the RCM booking and payment.
+    // This server-set marker also prevents older payments from creating historical RCM bookings.
+    (q as any).rcm_after_payment=true;
     const result=await db.rpc("interim_submit",{_request_id:body.request_id,_candidates:selected.ids,_branch:s.branch,_start:new Date(timestamp(s.pickup)).toISOString(),_end:new Date(timestamp(s.dropoff)).toISOString(),_name:name,_email:email,_phone:phone,_age:s.age,_quote:q});
-    if(result.error){await alertRcmStaff(`orphan-${body.request_id}`,`Cancel RCM booking ${rcm.reservationno}`,["RCM booking was created but our system could not save the website booking. Cancel it in RCM.",`RCM reservation: ${rcm.reservationno} (${rcm.reservationref})`,`Error: ${result.error.message}`,"",...details]);fail(result.error);}
+    fail(result.error);
     const notification_status=await emailStaff(body.request_id);
     return respond({...result.data,payment_status:"unpaid",notification_status});
   }catch(e){return respond({error:e instanceof Error?e.message:"Booking request failed. Please call us."},400);}
