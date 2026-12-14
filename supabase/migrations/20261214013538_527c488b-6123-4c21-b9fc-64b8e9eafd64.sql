@@ -1,0 +1,2 @@
+ALTER TABLE public.booking_payment_operations ADD COLUMN rcm_payment_status text NOT NULL DEFAULT 'pending' CHECK (rcm_payment_status IN ('pending','sending','recorded','failed','not_applicable')), ADD COLUMN rcm_payment_error text;
+COMMENT ON COLUMN public.booking_payment_operations.rcm_payment_status IS 'Server-owned RCM synchronization claim after verified website card settlement; sending and failed are never automatically retried.';

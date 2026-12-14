@@ -1103,6 +1103,8 @@ export type Database = {
           merchant_reference: string
           parent_id: string | null
           provider_reference: string | null
+          rcm_payment_error: string | null
+          rcm_payment_status: string
           reason: string
           request_id: string
           reservation_id: string | null
@@ -1125,6 +1127,8 @@ export type Database = {
           merchant_reference: string
           parent_id?: string | null
           provider_reference?: string | null
+          rcm_payment_error?: string | null
+          rcm_payment_status?: string
           reason?: string
           request_id: string
           reservation_id?: string | null
@@ -1146,6 +1150,8 @@ export type Database = {
           merchant_reference?: string
           parent_id?: string | null
           provider_reference?: string | null
+          rcm_payment_error?: string | null
+          rcm_payment_status?: string
           reason?: string
           request_id?: string
           reservation_id?: string | null
