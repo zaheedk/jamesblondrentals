@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { cancelRcmBooking, createRcmBooking, rcmAfterPaymentAction, rcmCancelReasons } from "./rcm-booking.ts";
+import type { RecordValue } from "./broker-jb-policy.ts";
 Deno.env.set("RCM_API_KEY","k");Deno.env.set("RCM_API_SECRET","s");
 const setup={locations:[{id:1,location:"Hamilton"}],driverages:[{id:3,driverage:21}]};
 const q={branch:"HML",pickup:"2027-01-10T10:00",dropoff:"2027-01-12T10:00",age:30,category:"Economy"};
@@ -41,4 +42,7 @@ Deno.test("cancellation needs a reference and a reason before calling RCM",async
 Deno.test("cancellation reasons come back as id/reason pairs",async()=>{
   assertEquals(await rcmCancelReasons(capture([{status:"OK",results:{cancelreasons:[{id:1,reason:"Customer cancelled"},{id:0,reason:"bad"}]}}])),[{id:1,reason:"Customer cancelled"}]);
   assertEquals(await rcmCancelReasons(capture([{status:"ERR",error:"x"}])),[]);
+});
+Deno.test("live RCM cancellation reasons use a direct results array",async()=>{
+  assertEquals(await rcmCancelReasons(capture([{status:"OK",results:[{id:11,reason:"Test Booking"}]}])),[{id:11,reason:"Test Booking"}]);
 });

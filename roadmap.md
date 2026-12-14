@@ -546,7 +546,8 @@
 
 ## RCM booking before checkout — 14 December 2026
 - [x] Record the owner's revised order and inspect the current website booking/payment paths and available cancellation evidence.
-- [ ] Verify website-key cancellation capability and the current RCM cancellation request/response contract — blocked: public RCM documentation describes cancellation as agent-only; no verified cancellation contract is saved. Owner asked for current instructions or confirmation.
+- [ ] Verify website-key cancellation capability and the current RCM cancellation request/response contract — live authorised test failed: bookingtype 2 created quotation/request 18317 (no vehicle allocated or payment), website `cancelbooking` returned "Reservation not found" with Test Booking reason 11, and the agent route returned HTTP 401. Needs RCM's website-request cancellation process and any required agent credentials.
+- [ ] Manually cancel/remove RCM test quotation 18317 (API TEST / DO NOT RENT, West Auckland, 20–21 January 2027) — waiting for staff action in RCM; API cancellation was refused.
 - [x] Agree abandoned-checkout expiry — owner requires immediate cancellation within five minutes for abandoned unpaid bookings.
 - [ ] Implement five-minute abandoned-payment cancellation with provider verification and protection for paid/in-progress payments — held until RCM cancellation capability is verified.
 - [ ] Switch creation before checkout, preserve in-flight records, gate confirmation on verified payment, post payment to the same RCM reservation and cancel only after definite payment failure — held until cancellation capability is verified.

@@ -89,7 +89,8 @@ export async function cancelRcmBooking(reservationref: string, reasonid: number,
 export async function rcmCancelReasons(send: typeof fetch = fetch): Promise<{ id: number; reason: string }[]> {
   const reply = await rcmCall({ method: "cancelreasons" }, 15000, send);
   if (String(reply.status).toUpperCase() !== "OK") return [];
-  return records(record(reply.results).cancelreasons)
+  const reasons = Array.isArray(reply.results) ? reply.results : records(record(reply.results).cancelreasons);
+  return reasons
     .map(r => ({ id: Number(r.id), reason: String(r.reason ?? r.name ?? "") }))
     .filter(r => Number.isInteger(r.id) && r.id > 0);
 }
