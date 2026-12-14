@@ -32,12 +32,12 @@ export default function InterimCheckout({reference,requestId,onBack}:{reference:
   const split=(v:string)=>{const [d="",t=""]=String(v||"").split("T");return {d,t:t.slice(0,5)};};
   if(!loading&&confirmed&&info){const q:any=info.quote;const p=split(q.pickup),r=split(q.dropoff);
     const extras=(q.selected_extras||[]).map((e:any)=>({name:e.name,quantity:Number(e.qty||1),price:Number(e.total||0)}));
-    const fees=Number(q.after_hours_total||0)>0?[{name:"After-hours fee",amount:Number(q.after_hours_total)}]:[];
+    const fees=[...(Number(q.after_hours_total||0)>0?[{name:"After-hours fee",amount:Number(q.after_hours_total)}]:[]),...(Number(q.one_way_fee||0)>0?[{name:"One-way fee",amount:Number(q.one_way_fee)}]:[])];
     return <section className="container mx-auto px-4 py-8"><div className="max-w-3xl mx-auto bg-white rounded-lg shadow-md p-8">
       <PaymentStatusHeader status="success" transactionId={result?.intent_id||""} reservationRef={reference}/>
       <div className="w-full max-w-md mx-auto mb-6 max-h-[180px] overflow-hidden"><FleetBookingPhoto category={q.category}/></div>
       <div className="flex items-center gap-2 mb-6"><Car className="h-6 w-6 text-gray-700"/><h2 className="text-2xl font-semibold">{q.category}</h2></div>
-      <RentalDetails vehicleName={q.category} pickupLocationName={branchName(info.branch)} dropoffLocationName={branchName(info.branch)} formattedPickupDate={p.d} formattedDropoffDate={r.d} pickupTime={p.t} dropoffTime={r.t} rentalDuration={q.days||1}/>
+      <RentalDetails vehicleName={q.category} pickupLocationName={branchName(info.branch)} dropoffLocationName={branchName(q.dropoff_branch||info.branch)} formattedPickupDate={p.d} formattedDropoffDate={r.d} pickupTime={p.t} dropoffTime={r.t} rentalDuration={q.days||1}/>
       <PaymentSummary rentalDays={q.days||1} dailyRate={q.daily_rate} insuranceName={q.selected_insurance?.name} insurancePrice={q.selected_insurance?.total||0} selectedExtras={extras} mandatoryFees={fees} totalCost={info.total} payment={info.amount_paid} balanceDue={Math.max(info.total-info.amount_paid,0)}/>
       <Button onClick={()=>window.location.assign("/")} className="w-full">Return to Home</Button>
     </div></section>;}

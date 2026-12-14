@@ -26,6 +26,7 @@
 - Truck-hire hubs and city pages reuse TruckHireLocations for collection addresses and city links; this keeps nearby-search content consistent without changing live RCM search or inventing additional branches.
 
 - Hamilton's hub reuses SearchForm and search-location-default for local branch defaults without changing other forms' saved locations or live quoting.
+- Website one-way hires: return branch travels as `return` URL param → `dropoff_branch`; the RCM one-way fee is charged online with the hire and sent to RCM as the drop-off location.
 - Wellington aliases preserve queries and use Vercel 301s to existing canonicals, avoiding duplicate pages.
 - Auckland and Wellington car/van/airport heads share static SEO metadata; Wellington pages pass local search defaults without writing cookies to preserve other forms' preferences.
 

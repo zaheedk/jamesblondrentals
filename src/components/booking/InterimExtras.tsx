@@ -11,6 +11,7 @@ export default function ExtrasPicker({quote,value,onChange}:{quote:TemporaryQuot
   if(!options.length&&!ah?.total)return null;
   return <section className="space-y-4">
     <h2 className="text-xl font-semibold">Extras</h2>
+    {Number(quote.one_way_fee||0)>0&&<div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4 text-sm"><Clock className="h-5 w-5 mt-0.5 shrink-0 text-primary"/><div><p className="font-medium">One-way fee: ${Number(quote.one_way_fee).toFixed(2)}</p><p className="text-muted-foreground">Added automatically for returning to a different branch.</p></div></div>}
     {ah&&ah.total>0&&<div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4 text-sm"><Clock className="h-5 w-5 mt-0.5 shrink-0 text-primary"/><div><p className="font-medium">After-hours fee: {dollars(ah.total)}</p><p className="text-muted-foreground">{[ah.pickup&&"pickup",ah.dropoff&&"drop-off"].filter(Boolean).join(" and ")} outside office hours · {dollars(ah.fee)} each, added automatically.</p></div></div>}
     {groups.map(g=><div key={g} className="space-y-2"><h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">{g}</h3>
       {options.filter(o=>o.group===g).map(o=>{const qty=value[o.id]||0;const photo=bookingAccessoryPhoto(o.name);return <div key={o.id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4">

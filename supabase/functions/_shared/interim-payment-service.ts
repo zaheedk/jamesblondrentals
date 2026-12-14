@@ -94,7 +94,7 @@ export async function syncRcmPayment(db:PaymentDb,attempt:RcmPayment,send:typeof
       }
       const setup=await db.from("booking_broker_contracts").select("response").eq("method","step1").maybeSingle();check(setup.error);
       const created=await createRcmBooking(
-        {branch:String(quote.branch),pickup:String(quote.pickup),dropoff:String(quote.dropoff),age:Number(r.data.driver_age),category:String(quote.category),dailyrate:jbDailyRate(quote.rental,quote.days)},
+        {branch:String(quote.branch),pickup:String(quote.pickup),dropoff:String(quote.dropoff),age:Number(r.data.driver_age),category:String(quote.category),...(quote.dropoff_branch&&quote.dropoff_branch!==quote.branch?{dropoff_branch:String(quote.dropoff_branch)}:{}),dailyrate:jbDailyRate(quote.rental,quote.days)},
         (setup.data?.response as any)?.results||{},
         {name:String(r.data.customer_name),email:String(r.data.customer_email),phone:String(r.data.customer_phone)},
         websiteRcmRemark(quote,r.data.reference),

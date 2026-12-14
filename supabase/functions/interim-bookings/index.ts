@@ -136,12 +136,12 @@ Deno.serve(async req=>{
     const settings=await db.from("interim_settings").select("*").eq("id","main").maybeSingle();fail(settings.error);
     if(body.action==="config")return respond({hours:await loadHours(),branches:BRANCHES,enabled:settings.data?.enabled===true,reviewed_at:settings.data?.source_reviewed_at,temporary:true});
     if(!settings.data?.enabled) return respond({error:"Please call 0800 525 663 to make your booking."},503);
-    const s=body.search as Search;if(s&&typeof s==="object")delete (s as {dropoff_branch?:string}).dropoff_branch;validateSearch(s);
+    const s=body.search as Search;if(s&&typeof s==="object"&&(!s.dropoff_branch||s.dropoff_branch===s.branch))delete (s as {dropoff_branch?:string}).dropoff_branch;validateSearch(s);
     const hours=await loadHours();
     const source={...baseSource,hours};
     checkOpen(hours,s.branch,s.pickup,s.dropoff);
     // Start RCM alongside local fleet/occupancy reads, then reconcile before returning Step 2.
-    const rcmSearchP=body.action==="search"?db.from("booking_broker_contracts").select("response").eq("method","step1").maybeSingle().then(r=>rcmSearchSnapshot({branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,age:s.age},(r.data?.response as any)?.results||{})).catch(()=>null):null;
+    const rcmSearchP=body.action==="search"?db.from("booking_broker_contracts").select("response").eq("method","step1").maybeSingle().then(r=>rcmSearchSnapshot({branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,age:s.age,dropoff_branch:s.dropoff_branch},(r.data?.response as any)?.results||{})).catch(()=>null):null;
     const withRcm=async<T extends {category:string;count:number;available?:boolean;next_available_date?:string;unavailable_message?:string}>(rows:T[])=>applyRcmSearch(rows,rcmSearchP?await rcmSearchP:null,body.include_unavailable===true);
     if(body.action==="reserve" && /^[0-9a-f-]{36}$/i.test(String(body.request_id))){
       const previous=await db.from("interim_reservations").select("reference,status,quote,payment_status,customer_email,branch,starts_at,ends_at").eq("request_id",body.request_id).maybeSingle();fail(previous.error);
@@ -175,7 +175,7 @@ Deno.serve(async req=>{
     if(ageRaw && (!/^\d{2}$/.test(ageRaw)||Number(ageRaw)<16||Number(ageRaw)>99))throw new Error("Please enter a valid driver age.");
     if(flight && !/^[A-Z0-9 -]{2,10}$/.test(flight))throw new Error("Please enter a valid flight number.");
     const extras=selectExtras(selected.quote.extras,body.extras);const afterHoursTotal=selected.quote.after_hours.total;
-    const q={...selected.quote,selected_insurance:insurance,selected_extras:extras.selected,extras_total:extras.total,after_hours_total:afterHoursTotal,estimated_total:Math.round((selected.quote.rental+insurance.total+extras.total+afterHoursTotal)*100)/100,branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,promo_code:s.promo_code?.trim()||"",...(ageRaw?{driver_age_entered:Number(ageRaw)}:{}),...(flight?{flight_number:flight}:{})};
+    const q={...selected.quote,selected_insurance:insurance,selected_extras:extras.selected,extras_total:extras.total,after_hours_total:afterHoursTotal,estimated_total:Math.round((selected.quote.rental+insurance.total+extras.total+afterHoursTotal+Number(selected.quote.one_way_fee||0))*100)/100,branch:s.branch,pickup:s.pickup,dropoff:s.dropoff,promo_code:s.promo_code?.trim()||"",...(ageRaw?{driver_age_entered:Number(ageRaw)}:{}),...(flight?{flight_number:flight}:{})};
     // Owner rule (14 Dec): verify payment in our system first, then create the RCM booking and payment.
     // This server-set marker also prevents older payments from creating historical RCM bookings.
     (q as any).rcm_after_payment=true;
