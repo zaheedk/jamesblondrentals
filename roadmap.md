@@ -1,3 +1,7 @@
+## Hamilton Standard Hybrid availability — 14 December 2026
+- [x] Reproduce the 15–16 December search: RCM reports Standard Hybrid available, while local vehicles NCW555 and REM268 retain expired “currently hired” blocks despite no overlapping active booking.
+- [x] Cleared only those two stale vehicle blocks in live data and source data; all three saved booking records per vehicle remain intact. Twenty-nine focused tests pass, the deployed search returns two available Hybrids at $131 with RCM also available, and the customer page selects the Hybrid into Insurance Options; preview build OK.
+
 ## RCM Rate Export 2 — 14 December 2026
 - [x] Compare all 662 exported seasonal rate rows against website and office pricing: every date range was already covered, 656 rows matched and six Hamilton rate sets had different prices.
 - [x] Apply the owner-approved export values to all six differing sets, including the lower Standard Hybrid Shoulder Summer rates that supersede the earlier Rate 1 choice; do not reprice saved bookings or change vehicle occupancy.

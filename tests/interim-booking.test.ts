@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { BRANCHES, available, quote, validateSearch, type Vehicle, type Search, type Source } from "../supabase/functions/interim-bookings/engine";
+import { BRANCHES, available, displaySearchResults, quote, validateSearch, type Vehicle, type Search, type Source } from "../supabase/functions/interim-bookings/engine";
 import raw from "../supabase/functions/interim-bookings/source-data.json";
 const now=Date.parse("2026-12-03T20:20:00Z");
 const s:Search={branch:"AKL",pickup:"2026-12-07T10:00",dropoff:"2026-12-08T10:00",age:25};
@@ -32,6 +32,21 @@ test("RCM Rate Export 2 updates Hamilton rates without duplicate season rows",()
     expect(quote(hybrid,{...s,branch:"HML",pickup,dropoff},source,Date.parse("2026-11-29T00:00:00Z")).rental).toBe(total);
   }
   expect(quote(hybrid,{...s,branch:"HML",pickup:"2026-12-17T10:00",dropoff:"2026-12-19T10:00"},source,now).rental).toBe(129+141);
+});
+test("Hamilton Standard Hybrids are available on 15 December without losing future booking blocks",()=>{
+  const search:Search={branch:"HML",pickup:"2026-12-15T10:00",dropoff:"2026-12-16T10:00",age:30,group:"All"};
+  const checkedAt=Date.parse("2026-12-14T04:40:00Z");
+  const results=displaySearchResults(raw.vehicles,search,raw.occupancies,source,checkedAt);
+  const hybrid=results.find(row=>row.category==="Standard Hybrid");
+  expect(hybrid).toMatchObject({available:true,count:2,daily_rate:131,rental:131});
+  for(const registration of ["NCW555","REM268"]){
+    const vehicle=raw.vehicles.find(row=>row.id===registration)!;
+    expect(vehicle).toMatchObject({status:"clear",reason:null});
+    expect(available(vehicle,search,raw.occupancies,checkedAt)).toBe(true);
+  }
+  const future={...search,pickup:"2026-12-31T11:00",dropoff:"2027-01-01T11:00"};
+  const ncw555=raw.vehicles.find(row=>row.id==="NCW555")!;
+  expect(available(ncw555,future,raw.occupancies,checkedAt)).toBe(false);
 });
 test("Wellington Airport uses Wellington CBD rental rates",()=>{
   expect(BRANCHES.find(b=>b.code==="WLGAP")?.rateLocation).toBe("Wellington CBD");
