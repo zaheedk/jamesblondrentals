@@ -31,3 +31,13 @@ export function publicEnquiry(input: unknown) {
     replyTo: String(details.email), requestId: body.requestId,
   };
 }
+/** Spam signals seen in real bot submissions (14 Dec 2026): a phone number that is neither NZ (0… / 64…)
+ *  nor written as international (+…), or a form solved faster than a person can type. Matching enquiries are dropped silently. */
+export function looksLikeSpam(input: unknown, challengeAgeSeconds: number | null) {
+  const body = input as { details?: Record<string, unknown> };
+  const phone = String(body?.details?.phone ?? '').trim();
+  const digits = phone.replace(/\D/g, '');
+  const plausible = /^0\d{7,10}$/.test(digits) || /^64\d{8,11}$/.test(digits) || (phone.startsWith('+') && digits.length >= 8 && digits.length <= 15);
+  if (!plausible) return true;
+  return challengeAgeSeconds !== null && challengeAgeSeconds < 3;
+}

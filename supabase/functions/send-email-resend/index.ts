@@ -1,6 +1,6 @@
 import { privilegedAccess } from "../_shared/privileged-access.ts";
 import { AccessError } from "../_shared/customer-access.ts";
-import { publicEnquiry } from "../_shared/public-enquiry-policy.ts";
+import { looksLikeSpam, publicEnquiry } from "../_shared/public-enquiry-policy.ts";
 import { verifyContactCaptcha } from "../_shared/contact-captcha.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 
@@ -38,7 +38,13 @@ serve(async (req) => {
     if (text.length > 1100000) throw new AccessError('Request too large', 400);
     const raw = JSON.parse(text);
     const enquiry = publicEnquiry(raw);
-    if (enquiry) await verifyContactCaptcha(raw);
+    if (enquiry) {
+      const age = await verifyContactCaptcha(raw);
+      if (looksLikeSpam(raw, age)) {
+        console.log("Dropped likely spam enquiry");
+        return new Response(JSON.stringify({ success: true }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
     if (!enquiry) await privilegedAccess(req);
     const { to, subject, html, from, replyTo, attachments }: EmailRequest = enquiry ?? raw;
     if (typeof to !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || typeof subject !== 'string' || subject.length > 254 || typeof html !== 'string' || html.length > 1000000) throw new AccessError('Invalid email',400);

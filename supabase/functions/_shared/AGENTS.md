@@ -19,3 +19,4 @@
 
 - RCM failure refunds settle ledgers only from exact original-payment Windcave verification or Airwallex ACCEPTED/SETTLED evidence; read-only recovery and idempotent local claim retries never repeat external writes, preventing lost responses from duplicating refunds.
 - Live testing on 14 Dec 2026 showed website bookingtype 2 creates an RCM Online Quotation / Reservation Request, not a confirmed reservation; website cancelbooking refused its reference and the agent route rejected the same credentials, so booking-first checkout remains disabled until RCM supplies a working cancellation path.
+- Verified public enquiries are also silently dropped (success reply, no email) when the phone is not NZ/+international or the form was solved within 3 seconds, because bots solve the proof-of-work.

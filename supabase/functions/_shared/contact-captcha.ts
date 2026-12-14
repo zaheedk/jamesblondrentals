@@ -9,10 +9,11 @@ function secret() {
 }
 export async function contactChallenge(raw: unknown) {
   const input = captchaSubmissionSchema.parse(raw);
-  return createChallenge({ hmacKey: secret(), algorithm: 'SHA-256', maxNumber: 100000,
+  return createChallenge({ hmacKey: secret(), algorithm: 'SHA-256', maxNumber: 300000,
     expires: new Date(Date.now() + 10 * 60 * 1000), params: { binding: await captchaBinding(input) } });
 }
-export async function verifyContactCaptcha(raw: unknown) {
+/** Verifies the proof and returns how many seconds ago the challenge was issued. */
+export async function verifyContactCaptcha(raw: unknown): Promise<number> {
   const key = secret();
   try {
     const input = captchaSubmissionSchema.parse(raw);
@@ -22,6 +23,7 @@ export async function verifyContactCaptcha(raw: unknown) {
     const expiry = Number(params.expires);
     if (!Number.isFinite(expiry) || expiry <= Date.now() / 1000 || expiry > Date.now() / 1000 + 601 ||
       params.binding !== await captchaBinding(input) || !await verifySolution(payload, key, true)) throw new Error('Invalid proof');
+    return 600 - (expiry - Date.now() / 1000);
   } catch {
     throw new AccessError('Please complete the security check again before sending.', 400);
   }
