@@ -43,3 +43,12 @@ describe('QEEQ / Zuzuche own-system test', () => {
     expect(result.paymentinfo).toEqual([]);
   });
 });
+describe('ECR after-hours and one-way', () => {
+  it('treats RCM "after hours needs approval" as available, not sold out', async () => {
+    const { interpretRcmStep2 } = await import('../supabase/functions/_shared/rcm-availability');
+    const reply = { status: 'OK', results: { availablecars: [{ vehiclecategory: 'Premium Compact', available: 2, availablemessage: 'Might be available - After hours pickup needs approval (Place a request)' }, { vehiclecategory: 'Premium Midsize', available: 0 }] } };
+    expect(interpretRcmStep2(reply, 'Premium Compact').result).toBe('available');
+    expect(interpretRcmStep2(reply, 'Premium Midsize').result).toBe('unavailable');
+  });
+  it('keeps the one-way fee owing when the broker collects rental and insurance', () => expect(collectedBalance({agentcollected:1},500,100,0,0,1600)).toEqual({total:2200,collected:600,balance:1600}));
+});

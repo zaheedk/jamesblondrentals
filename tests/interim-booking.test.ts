@@ -137,3 +137,13 @@ test('dates outside every season use the RCM Default rate', () => {
   expect(covering(rows, '2027-07-01')[0].bands[0]).toBe(100);
   expect(covering(rows, '2027-03-01')[0].bands[0]).toBe(80);
 });
+
+test("one-way fee comes from the RCM route table and is refused on unlisted routes", async () => {
+  const { oneWayFee } = await import("../supabase/functions/interim-bookings/engine");
+  const rows = [{ "Pickup Location": "Auckland Airport", "Dropoff Location": "CAP", "Web Available": "Yes", "Vehicle Category": "All Category", "Minimum Booking Day": "0", "Oneway Fee": "1,600.00", "Days at or over no one way fee on bookings": "0", "Pickup Date Start": "--" }];
+  const v = { id: "X", registration: "X", category: "Premium Compact", model: "", vehicle_type: "Car", branch: "AAP", status: "clear", reason: null };
+  const s = { branch: "AAP", dropoff_branch: "CAP", pickup: "2027-01-20T10:00", dropoff: "2027-01-23T10:00", age: 30 };
+  expect(oneWayFee(rows, v, s, 3)).toBe(1600);
+  expect(oneWayFee(rows, v, { ...s, dropoff_branch: "AAP" }, 3)).toBe(0);
+  expect(() => oneWayFee(rows, v, { ...s, dropoff_branch: "WLG" }, 3)).toThrow(/not offered/);
+});

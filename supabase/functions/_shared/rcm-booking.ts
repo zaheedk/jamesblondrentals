@@ -55,7 +55,8 @@ export async function createRcmBooking(q: RcmQuery & { dailyrate?: number | null
   if (String(step2.status).toUpperCase() !== "OK") return { result: "refused", reason: `RCM search error: ${String(step2.error || step2.status).slice(0, 200)}` };
   const car = records(record(step2.results).availablecars).find(x => normalizedName(x.vehiclecategory) === normalizedName(q.category));
   if (!car) return { result: "refused", reason: `RCM did not list category ${q.category}` };
-  if (Number(car.available) !== 1) return { result: "refused", reason: String(car.availablemessage || "RCM shows the category fully booked") };
+  // 2 = after-hours "place a request": RCM still takes the booking for staff approval.
+  if (![1, 2].includes(Number(car.available))) return { result: "refused", reason: String(car.availablemessage || "RCM shows the category fully booked") };
   const [first, ...rest] = customer.name.trim().split(/\s+/);
   const payload = { ...hire, method: "booking", vehiclecategoryid: Number(car.vehiclecategoryid ?? car.id), vehiclecategorytypeid: Number(car.vehiclecategorytypeid) || 0, bookingtype: 2, emailoption: 0, transmission: 0, insuranceid: 0, extrakmsid: 0, optionalfees: [], ...(q.dailyrate ? { dailyrate: q.dailyrate } : {}), customer: { firstname: first, lastname: rest.join(" ") || first, email: customer.email, phone: customer.phone, mobile: customer.phone }, remark: remark.slice(0, 1000) };
   let reply: RecordValue;
