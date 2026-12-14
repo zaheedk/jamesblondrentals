@@ -2506,6 +2506,60 @@ export type Database = {
         }
         Relationships: []
       }
+      interim_rcm_refunds: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          error: string | null
+          id: string
+          payment_id: string
+          provider: string
+          provider_reference: string | null
+          reason: string
+          reservation_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          error?: string | null
+          id?: string
+          payment_id: string
+          provider: string
+          provider_reference?: string | null
+          reason: string
+          reservation_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          error?: string | null
+          id?: string
+          payment_id?: string
+          provider?: string
+          provider_reference?: string | null
+          reason?: string
+          reservation_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interim_rcm_refunds_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "interim_reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       interim_reservations: {
         Row: {
           amount_paid: number
@@ -3539,6 +3593,14 @@ export type Database = {
           _type: string
         }
         Returns: Json
+      }
+      interim_claim_rcm_refund: {
+        Args: { _payment: string; _provider: string; _reason: string }
+        Returns: Json
+      }
+      interim_finish_rcm_refund: {
+        Args: { _reference: string; _refund: string }
+        Returns: undefined
       }
       interim_rcm_booking_cancel: { Args: { _id: string }; Returns: undefined }
       interim_rcm_booking_save: {
