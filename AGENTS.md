@@ -26,7 +26,7 @@
 - Truck-hire hubs and city pages reuse TruckHireLocations for collection addresses and city links; this keeps nearby-search content consistent without changing live RCM search or inventing additional branches.
 
 - Hamilton's hub reuses SearchForm and search-location-default for local branch defaults without changing other forms' saved locations or live quoting.
-- Website one-way hires: return branch travels as `return` URL param → `dropoff_branch`; the RCM one-way fee is charged online with the hire and sent to RCM as the drop-off location.
+- Website one-way: `return` URL param → `dropoff_branch`; fee charged online, drop-off sent to RCM.
 - Wellington aliases preserve queries and use Vercel 301s to existing canonicals, avoiding duplicate pages.
 - Auckland and Wellington car/van/airport heads share static SEO metadata; Wellington pages pass local search defaults without writing cookies to preserve other forms' preferences.
 
@@ -45,7 +45,7 @@
 - Password recovery retains the recovery session, verifies the user after password saving, and opens the portal profile directly; avoid hash-only checks because the auth client consumes recovery URLs during initialization.
 - Admin pickup reminder logs read the existing admin-only log with pagination and check TNZ delivery through the authenticated reminder function; never label provider acceptance as confirmed delivery or display activation tokens.
 - Voice availability quotes include the published per-kilometre charge for commercial vehicles (unlimited kms for cars/minibuses) from a price-guide lookup keyed by category type and name; the bond is described only when the caller asks about further charges, never with a figure.
-- Voice-agent booking-system calls retry transient 5xx/network failures with short backoff and cache the branch list, and a final transient failure tells the model to retry once before offering a callback; booking-system edge blips (e.g. 520) otherwise end live quotes.
+- Voice booking-system calls retry transient 5xx/network failures briefly and cache branches; a final failure has the model retry once then offer a callback, since edge blips (520) otherwise end quotes.
 - Voice front-desk tools verify callers server-side on every call (booking number + surname + phone on the booking) and only send links to the booking's own email; existing-booking changes become verified staff change requests with a live availability check because our booking API cannot edit bookings.
 
 - RCM proxy signs server-side, permits public search and verified owner/admin reads, and denies generic writes; restoration uses dedicated validated operations, never reopening the relay.
