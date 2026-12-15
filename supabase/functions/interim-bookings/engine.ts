@@ -85,7 +85,7 @@ export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
   if (!branch) throw new Error("Unknown branch.");
   const passenger = ["Car","People Mover"].includes(v.vehicle_type);
   if (passenger && days<3 && s.pickup.slice(0,10)<= "2027-01-04" && s.dropoff.slice(0,10)>="2026-12-22") throw new Error("Passenger vehicles have a 3-day minimum hire from 22 December to 4 January.");
-  if (passenger && days>=21 && s.pickup.slice(0,10)<= "2027-01-05") throw new Error("Long holiday hires need staff pricing approval; this category is not bookable online for these dates.");
+  if (passenger && days>=30 && s.pickup.slice(0,10)<= "2027-01-05") throw new Error("Long holiday hires need staff pricing approval; this category is not bookable online for these dates.");
   const band=days===1?0:days===2?1:days<=6?2:days<=14?3:days<=21?4:5;
   const relevant=source.rates.filter(r=>r.category===v.category && r.location===branch.rateLocation);
   const selected:number[]=[];
@@ -93,7 +93,9 @@ export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
     const d=new Date(t+13*3600000).toISOString().slice(0,10);
     const rates=covering(relevant,d);
     if (rates.length!==1 || !(rates[0].bands[band]>0)) throw new Error("Rate coverage needs staff verification for these dates.");
-    selected.push(rates[0].bands[band]);
+    const holidayFloor = passenger && days>=21 && band===5 && d>="2026-11-01" && d<="2027-01-05" ? rates[0].bands[4] : null;
+    if (holidayFloor!==null && !(holidayFloor>0)) throw new Error("Rate coverage needs staff verification for these dates.");
+    selected.push(Math.max(rates[0].bands[band],holidayFloor ?? 0));
   }
   // Every calendar date touched must be covered, including the final partial day.
   const lastDay=s.dropoff.slice(0,10);

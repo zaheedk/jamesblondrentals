@@ -112,8 +112,11 @@ test("cars and standard cargo vans have $200 bond; trucks and trailers have appr
   expect(quote({...v,category:"2 Ton Box (9m³ - 12m³)",vehicle_type:"Truck"},s,source,now).bond).toBe(300);
   expect(quote({...v,category:"Luggage Trailer",vehicle_type:"TRAILER"},s,source,now).bond).toBe(200);
 });
-test("long holiday hires cannot undercut the peak floor",()=>{
-  expect(()=>quote(v,{...s,dropoff:"2026-12-29T10:00"},source,now)).toThrow("staff pricing approval");
+test("21–29 day holiday hires stay online at the peak floor while 30+ days need approval",()=>{
+  expect(quote(v,{...s,dropoff:"2026-12-28T10:00"},source,now).rental).toBe(2520);
+  expect(quote(v,{...s,dropoff:"2026-12-29T10:00"},source,now).rental).toBe(2660);
+  expect(quote(v,{...s,dropoff:"2027-01-05T10:00"},source,now).days).toBe(29);
+  expect(()=>quote(v,{...s,pickup:"2026-12-10T10:00",dropoff:"2027-01-09T10:00"},source,now)).toThrow("staff pricing approval");
 });
 test("missing seasonal coverage is blocked and cross-season hires sum each day's season rate",()=>{
   expect(quote({...v,category:"Premium Wagon"},{...s,branch:"AAP",pickup:"2026-12-23T10:00",dropoff:"2026-12-26T10:00"},source,now).rental).toBe(720);
