@@ -55,7 +55,6 @@ export function oneWayFee(rows: Record<string,string>[] | undefined, v: Vehicle,
   const route = (rows || []).filter(r => r["Pickup Location"] === from && r["Dropoff Location"] === ret && r["Web Available"] === "Yes" && (!r["Pickup Date Start"] || r["Pickup Date Start"] === "--"));
   const row = route.find(r => r["Vehicle Category"] === v.category) || route.find(r => r["Vehicle Category"] === "All Category");
   if (!row) throw new Error("One-way hire is not offered online for this vehicle on this route.");
-  if (days < Number(row["Minimum Booking Day"] || 0)) throw new Error(`One-way hire on this route needs at least ${row["Minimum Booking Day"]} days.`);
   const freeFrom = Number(row["Days at or over no one way fee on bookings"] || 0);
   return freeFrom > 0 && days >= freeFrom ? 0 : money(row["Oneway Fee"]);
 }
@@ -84,8 +83,6 @@ export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
   const branch=BRANCHES.find(b=>b.code===s.branch);
   if (!branch) throw new Error("Unknown branch.");
   const passenger = ["Car","People Mover"].includes(v.vehicle_type);
-  if (passenger && days<3 && s.pickup.slice(0,10)<= "2027-01-04" && s.dropoff.slice(0,10)>="2026-12-22") throw new Error("Passenger vehicles have a 3-day minimum hire from 22 December to 4 January.");
-  if (passenger && days>=30 && s.pickup.slice(0,10)<= "2027-01-05") throw new Error("Long holiday hires need staff pricing approval; this category is not bookable online for these dates.");
   const band=days===1?0:days===2?1:days<=6?2:days<=14?3:days<=21?4:5;
   const relevant=source.rates.filter(r=>r.category===v.category && r.location===branch.rateLocation);
   const selected:number[]=[];

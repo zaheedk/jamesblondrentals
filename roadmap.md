@@ -1,3 +1,7 @@
+## No hire-duration blocks — 16 December 2026
+- [x] Removed long-hire, Christmas minimum and one-way minimum-duration refusals from the shared booking engine while retaining date, branch, availability, rate-coverage and payment checks.
+- [x] All 20 booking tests pass; deployed live searches price one-day Christmas, 22-day and 30-day hires without duration refusals, and the one-day Christmas vehicle is selectable. Longer test categories are genuinely RCM fully booked.
+
 ## ECR customer collection — 15 December 2026
 - [x] Confirm owner terms and authenticated ECR identity: James Blond collects all charges; no ECR prepaid amount is assumed.
 - [x] Enforce zero agent-collected money on new ECR bookings, retain full balance and advertise no agent collection; preserve other brokers and existing records.

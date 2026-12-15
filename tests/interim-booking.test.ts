@@ -58,10 +58,10 @@ test("Mt Wellington and New Plymouth are excluded",()=>{
   expect(()=>validateSearch({...s,branch:"EAKL"},now)).toThrow("not included");
   expect(()=>validateSearch({...s,branch:"NPL"},now)).toThrow("not included");
 });
-test("passenger hires from 22 Dec to 4 Jan require three days",()=>{
-  for(const branch of ["AAP","CAP"]){
-    expect(()=>quote(v,{...s,branch,pickup:"2026-12-23T10:00",dropoff:"2026-12-24T10:00"},source,now)).toThrow("3-day minimum");
-    expect(()=>quote(v,{...s,branch,pickup:"2027-01-04T10:00",dropoff:"2027-01-05T10:00"},source,now)).toThrow("3-day minimum");
+test("one-day passenger hires remain bookable throughout the Christmas period",()=>{
+  for(const [branch,rental] of [["AAP",160],["CAP",120]] as const){
+    expect(quote(v,{...s,branch,pickup:"2026-12-23T10:00",dropoff:"2026-12-24T10:00"},source,now).rental).toBe(rental);
+    expect(quote(v,{...s,branch,pickup:"2027-01-04T10:00",dropoff:"2027-01-05T10:00"},source,now).rental).toBe(rental);
   }
 });
 test("Wellington CBD disallows Sunday pickup and return",()=>{
@@ -112,11 +112,11 @@ test("cars and standard cargo vans have $200 bond; trucks and trailers have appr
   expect(quote({...v,category:"2 Ton Box (9m³ - 12m³)",vehicle_type:"Truck"},s,source,now).bond).toBe(300);
   expect(quote({...v,category:"Luggage Trailer",vehicle_type:"TRAILER"},s,source,now).bond).toBe(200);
 });
-test("21–29 day holiday hires stay online at the peak floor while 30+ days need approval",()=>{
+test("holiday hires of every length stay online without undercutting the peak floor",()=>{
   expect(quote(v,{...s,dropoff:"2026-12-28T10:00"},source,now).rental).toBe(2520);
   expect(quote(v,{...s,dropoff:"2026-12-29T10:00"},source,now).rental).toBe(2660);
   expect(quote(v,{...s,dropoff:"2027-01-05T10:00"},source,now).days).toBe(29);
-  expect(()=>quote(v,{...s,pickup:"2026-12-10T10:00",dropoff:"2027-01-09T10:00"},source,now)).toThrow("staff pricing approval");
+  expect(quote(v,{...s,pickup:"2026-12-10T10:00",dropoff:"2027-01-09T10:00"},source,now).rental).toBe(3990);
 });
 test("missing seasonal coverage is blocked and cross-season hires sum each day's season rate",()=>{
   expect(quote({...v,category:"Premium Wagon"},{...s,branch:"AAP",pickup:"2026-12-23T10:00",dropoff:"2026-12-26T10:00"},source,now).rental).toBe(720);
@@ -147,6 +147,7 @@ test("one-way fee comes from the RCM route table and is refused on unlisted rout
   const v = { id: "X", registration: "X", category: "Premium Compact", model: "", vehicle_type: "Car", branch: "AAP", status: "clear", reason: null };
   const s = { branch: "AAP", dropoff_branch: "CAP", pickup: "2027-01-20T10:00", dropoff: "2027-01-23T10:00", age: 30 };
   expect(oneWayFee(rows, v, s, 3)).toBe(1600);
+  expect(oneWayFee([{ ...rows[0], "Minimum Booking Day": "5" }], v, s, 3)).toBe(1600);
   expect(oneWayFee(rows, v, { ...s, dropoff_branch: "AAP" }, 3)).toBe(0);
   expect(() => oneWayFee(rows, v, { ...s, dropoff_branch: "WLG" }, 3)).toThrow(/not offered/);
 });
