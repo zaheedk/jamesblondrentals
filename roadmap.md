@@ -1,3 +1,10 @@
+## ECR customer collection — 15 December 2026
+- [x] Confirm owner terms and authenticated ECR identity: James Blond collects all charges; no ECR prepaid amount is assumed.
+- [x] Enforce zero agent-collected money on new ECR bookings, retain full balance and advertise no agent collection; preserve other brokers and existing records.
+- [x] All 27 payment/service tests pass, preview build OK and interim-bookings deployed; unauthorised broker writes remain forbidden. All four existing ECR bookings already have zero agent collection.
+- [x] Independent review completed with no findings in the change.
+- [ ] Live ECR end-to-end testing requires ECR’s signed request; no test booking or payment created.
+
 ## Hamilton Standard Hybrid availability — 14 December 2026
 - [x] Reproduce the 15–16 December search: RCM reports Standard Hybrid available, while local vehicles NCW555 and REM268 retain expired “currently hired” blocks despite no overlapping active booking.
 - [x] Cleared only those two stale vehicle blocks in live data and source data; all three saved booking records per vehicle remain intact. Twenty-nine focused tests pass, the deployed search returns two available Hybrids at $131 with RCM also available, and the customer page selects the Hybrid into Insurance Options; preview build OK.

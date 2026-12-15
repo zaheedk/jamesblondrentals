@@ -44,6 +44,21 @@ describe('QEEQ / Zuzuche own-system test', () => {
   });
 });
 describe('ECR after-hours and one-way', () => {
+  it('keeps every ECR charge owing to James Blond even if the request claims prepayment', () => {
+    for (const body of [{}, {agentcollected:0}, {agentcollected:1,agentcollectedfees:['extras','after_hours']}]) {
+      const money = collectedBalance(body,500,100,25,30,1600,'ECR');
+      expect(money).toEqual({total:2255,collected:0,balance:2255});
+      const result = bookingResults({booking_number:'40082',agent_collected_amount:money.collected,payload:{customer:{}},quote:{estimated_total:money.total}});
+      expect(result.bookinginfo[0]).toMatchObject({agentcollected:0,totalpayments:0,balanceowing:2255});
+    }
+  });
+  it('does not let a caller-supplied ECR identity change another broker’s collection terms', () => {
+    expect(collectedBalance({agentcode:'ECR',agentcollected:1,agentcollectedfees:['extras','after_hours']},500,100,25,30,1600,'ZUZUCHE')).toEqual({total:2255,collected:655,balance:1600});
+  });
+  it('still validates ECR collection fields rather than accepting malformed requests', () => {
+    expect(() => collectedBalance({agentcollected:'yes'},500,100,25,30,1600,'ECR')).toThrow('Invalid agentcollected');
+    expect(() => collectedBalance({agentcollectedfees:['bond']},500,100,25,30,1600,'ECR')).toThrow('Invalid agent-collected fee type');
+  });
   it('treats RCM "after hours needs approval" as available, not sold out', async () => {
     const { interpretRcmStep2 } = await import('../supabase/functions/_shared/rcm-availability');
     const reply = { status: 'OK', results: { availablecars: [{ vehiclecategory: 'Premium Compact', available: 2, availablemessage: 'Might be available - After hours pickup needs approval (Place a request)' }, { vehiclecategory: 'Premium Midsize', available: 0 }] } };

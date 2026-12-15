@@ -51,7 +51,7 @@ export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   if (!b.data?.active || b.data.api_backend !== "jb") throw new Error("Own-system booking is not enabled");
   const c = await contracts(db), setup = record(c.step1.results);
   // Reuse schema templates, never another broker's identity or unknown provider IDs.
-  const base = { agentinfo: records(record(c.step2).agentinfo).filter(a => normalizedName(a.agentcode) === normalizedName(b.data.rcm_credential_ref)) };
+  const base = { agentinfo: records(record(c.step2).agentinfo).filter(a => normalizedName(a.agentcode) === normalizedName(b.data.rcm_credential_ref)).map(a => normalizedName(b.data.rcm_credential_ref) === 'ecr' ? { ...a, agentcollected: '0' } : a) };
   const method = String(body.method);
   if (method === "step1" || method === "locations" || method === "driverages") return ok(base, setup);
   if (method === "cancelreasons") return ok(base, { cancelreasons: [{ id: 1, reason: "Customer cancelled" }] });
@@ -72,7 +72,7 @@ export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   const ins = q.insurance.find((i: any) => String(i.id) === String(body.insuranceid));
   if (!ins) return { status: "ERR", error: "Invalid insuranceid" };
   const extras = selectBrokerExtras(fees(q), body.optionalfees);
-  const money = collectedBalance(body, q.rental, ins.total, extras.total, q.after_hours.total, q.one_way_fee || 0);
+  const money = collectedBalance(body, q.rental, ins.total, extras.total, q.after_hours.total, q.one_way_fee || 0, b.data.rcm_credential_ref);
   const cust = record(body.customer), name = `${String(cust.firstname ?? "").trim()} ${String(cust.lastname ?? "").trim()}`.trim(), email = String(cust.email ?? "").trim().toLowerCase(), phone = String(cust.mobile ?? cust.phone ?? "").trim();
   const ref = String(body.refno ?? body.agentreference ?? "").trim();
   if (!ref) return { status: "ERR", error: "Missing Parameter 'refno', broker booking reference." };

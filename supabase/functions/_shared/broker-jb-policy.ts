@@ -27,7 +27,7 @@ export function brokerSearch(body: RecordValue, setup: RecordValue) {
   return { branch, ...(dropoffBranch !== branch ? { dropoff_branch: dropoffBranch } : {}), pickup: localDate(body.pickupdate, body.pickuptime), dropoff: localDate(body.dropoffdate, body.dropofftime ?? body.dropoffTime), age: Number(age.driverage), ...(type ? {group:String(type.vehiclecategorytype)} : {}) };
 }
 
-export function collectedBalance(body: RecordValue, rental: number, insurance: number, extras: number, afterHours: number, oneWay = 0) {
+export function collectedBalance(body: RecordValue, rental: number, insurance: number, extras: number, afterHours: number, oneWay = 0, authenticatedAgentCode = '') {
   // One-way fees are always payable at the counter, like other route fees.
   const total = roundMoney(rental + insurance + extras + afterHours + oneWay);
   // The authenticated per-booking instruction, not the agency's usual terms, determines collection.
@@ -38,7 +38,8 @@ export function collectedBalance(body: RecordValue, rental: number, insurance: n
   if (feeCollection !== undefined && !Array.isArray(feeCollection)) throw new Error('Invalid agentcollectedfees');
   const kinds = Array.isArray(feeCollection) ? feeCollection : [];
   if (kinds.some(x => !['extras','after_hours'].includes(String(x)))) throw new Error('Invalid agent-collected fee type');
-  const amount = collected ? roundMoney(rental + insurance + (kinds.includes('extras') ? extras : 0) + (kinds.includes('after_hours') ? afterHours : 0)) : 0;
+  // Owner-confirmed ECR terms: James Blond collects everything. Never use a caller-supplied agent code here.
+  const amount = normalizedName(authenticatedAgentCode) !== 'ecr' && collected ? roundMoney(rental + insurance + (kinds.includes('extras') ? extras : 0) + (kinds.includes('after_hours') ? afterHours : 0)) : 0;
   return { total, collected: amount, balance: roundMoney(total - amount) };
 }
 
