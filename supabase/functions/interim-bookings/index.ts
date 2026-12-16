@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.0";
 import rawSource from "./source-data.json" with { type: "json" };
 import { BRANCHES, available, displaySearchResults, quote, shiftDays, timestamp, validateSearch, type Search, type Vehicle, type Occupancy } from "./engine.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.0/cors';
-import { notifyStaff, type StaffReservation } from "./staff-email.ts";
+import { notifyStaff } from "./staff-email.ts";
 import { checkOpen, selectExtras, type HoursConfig } from "./extras.ts";
 import { sendBookingConfirmation } from "../_shared/customer-booking-confirmation.ts";
 import { paymentAction } from "./payments.ts";
@@ -30,19 +30,6 @@ Deno.serve(async req=>{
     const db=createClient(url,key,{auth:{persistSession:false}});
     if(body.action==="broker"){if(req.headers.get("x-broker-service")!==key)return respond({error:"Forbidden"},403);return respond(await brokerAction(db,body,{...baseSource,hours:await loadHours()}));}
     if(["payment_info","payment_create","payment_verify"].includes(body.action))return respond(await paymentAction(db,body));
-    async function emailStaff(requestId:string){
-      let recordId="";
-      return await notifyStaff({
-        load:async()=>{const result=await db.from("interim_reservations").select("*").eq("request_id",requestId).single();fail(result.error);recordId=result.data.id;return result.data as StaffReservation;},
-        claim:async(record,at)=>{
-          let claim=db.from("interim_reservations").update({staff_email_status:"sending",staff_email_attempted_at:at,staff_email_first_attempt_at:record.staff_email_first_attempt_at||at,staff_email_error:null}).eq("id",record.id).eq("staff_email_status",record.staff_email_status).is("staff_email_id",null);
-          claim=record.staff_email_attempted_at?claim.eq("staff_email_attempted_at",record.staff_email_attempted_at):claim.is("staff_email_attempted_at",null);
-          const result=await claim.select("id");fail(result.error);return (result.data?.length||0)===1;
-        },
-        mark:async update=>{fail((await db.from("interim_reservations").update(update).eq("id",recordId)).error);},
-        vehicle:async id=>{const result=await db.from("interim_vehicles").select("registration,model").eq("id",id).single();fail(result.error);if(!result.data)throw new Error("Allocated vehicle not found.");return result.data;},
-      },Deno.env.get("RESEND_API_KEY"));
-    }
     async function loadHours(){
       const loc=await db.from("booking_location_settings").select("weekly_hours,after_hours_pickup,after_hours_fee,branches!booking_location_settings_location_id_fkey(code)");fail(loc.error);
       const hours:HoursConfig={};for(const row of (loc.data||[]) as any[]){const code=row.branches?.code;if(code)hours[code]={hours:Array.isArray(row.weekly_hours)?row.weekly_hours.map((h:any)=>({day:h.day,closed:h.closed,open:h.open,close:h.close,am_from:h.am_from,am_until:h.am_until,pm_from:h.pm_from,pm_until:h.pm_until})):[],after_hours:row.after_hours_pickup===true&&Number(row.after_hours_fee)>0,fee:Number(row.after_hours_fee)||0};}
@@ -106,9 +93,7 @@ Deno.serve(async req=>{
     if(body.action==="retry_notification"){
       await sheetStaff();
       if(!/^[0-9a-f-]{36}$/i.test(String(body.id)))throw new Error("Invalid booking identifier.");
-      const record=await db.from("interim_reservations").select("request_id").eq("id",body.id).single();fail(record.error);
-      if(!record.data)throw new Error("Booking request not found.");
-      return respond({notification_status:await emailStaff(record.data.request_id)});
+      return respond({notification_status:notifyStaff()});
     }
     if(body.action==="vehicle_update"){
       await sheetStaff();
@@ -149,7 +134,7 @@ Deno.serve(async req=>{
     const withRcm=async<T extends {category:string;count:number;available?:boolean;next_available_date?:string;unavailable_message?:string}>(rows:T[])=>applyRcmSearch(rows,rcmSearchP?await rcmSearchP:null,body.include_unavailable===true);
     if(body.action==="reserve" && /^[0-9a-f-]{36}$/i.test(String(body.request_id))){
       const previous=await db.from("interim_reservations").select("reference,status,quote,payment_status,customer_email,branch,starts_at,ends_at").eq("request_id",body.request_id).maybeSingle();fail(previous.error);
-      if(previous.data){if(previous.data.customer_email!==String(body.email||"").trim().toLowerCase()||previous.data.branch!==s.branch||Date.parse(previous.data.starts_at)!==timestamp(s.pickup)||Date.parse(previous.data.ends_at)!==timestamp(s.dropoff))throw new Error("Request identifier does not match.");const notification_status=await emailStaff(body.request_id);return respond({reference:previous.data.reference,status:previous.data.status,quote:previous.data.quote,payment_status:previous.data.payment_status,notification_status});}
+      if(previous.data){if(previous.data.customer_email!==String(body.email||"").trim().toLowerCase()||previous.data.branch!==s.branch||Date.parse(previous.data.starts_at)!==timestamp(s.pickup)||Date.parse(previous.data.ends_at)!==timestamp(s.dropoff))throw new Error("Request identifier does not match.");return respond({reference:previous.data.reference,status:previous.data.status,quote:previous.data.quote,payment_status:previous.data.payment_status,notification_status:notifyStaff()});}
     }
     const vs=await db.from("interim_vehicles").select("*");fail(vs.error);
     const occupancies:Occupancy[]=[];
@@ -185,7 +170,6 @@ Deno.serve(async req=>{
     (q as any).rcm_after_payment=true;
     const result=await db.rpc("interim_submit",{_request_id:body.request_id,_candidates:selected.ids,_branch:s.branch,_start:new Date(timestamp(s.pickup)).toISOString(),_end:new Date(timestamp(s.dropoff)).toISOString(),_name:name,_email:email,_phone:phone,_age:s.age,_quote:q});
     fail(result.error);
-    const notification_status=await emailStaff(body.request_id);
-    return respond({...result.data,payment_status:"unpaid",notification_status});
+    return respond({...result.data,payment_status:"unpaid",notification_status:notifyStaff()});
   }catch(e){return respond({error:e instanceof Error?e.message:"Booking request failed. Please call us."},400);}
 });

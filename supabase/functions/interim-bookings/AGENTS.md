@@ -3,7 +3,7 @@
 - JB reservations start unpaid; only matching Airwallex SUCCEEDED reads confirm a retained allocation, never an RCM reservation. Uncertain rates, insurance, locations or occupancy prevent online reservation.
 - Serialize allocation and staff occupancy changes using the same database advisory lock, because browser-only conflict checks cannot prevent double booking.
 - Customer search reuses the original calendar/time controls and /vehicles URL while retaining conservative server checks; customer copy describes pending confirmation, not an outage.
-- Notify staff only from persisted reservations using the existing Resend service and the shared all-booking recipient list; atomic delivery claims and reservation-scoped idempotency prevent duplicate notifications, while failures remain visible in the staff desk.
+- Do not send booking-created staff emails now RCM synchronization is active; customer confirmations and separate payment/RCM exception alerts remain unchanged.
 - Reuse existing Airwallex credentials through shared helpers; payment amounts and method availability are server-derived, attempts are serialized, and return/webhook reconciliation shares persisted intent matching so redirects cannot fabricate payment or duplicate charges.
 - Sarah's new phone bookings call the same public search, reserve and JB-scoped payment actions as the website; the voice layer adds durable call tracking and customer emails without weakening allocation or payment verification.
 - Booking sheet access (interim-bookings sheetStaff): admin email plus SHEET_STAFF_EMAILS with moderator role may load the desk and save/cancel RCM holds; payments, pausing and vehicle blocks stay admin-only to limit staff permissions.
