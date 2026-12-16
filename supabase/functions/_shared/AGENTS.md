@@ -22,3 +22,4 @@
 - Verified public enquiries are also silently dropped (success reply, no email) when the phone is not NZ/+international or the form was solved within 3 seconds, because bots solve the proof-of-work.
 
 - Routine staff booking-created and payment-received emails are disabled across Windcave and Klarna, including retries; customer confirmations and RCM/refund exception alerts remain separate so suppressing routine mail never suppresses reconciliation warnings.
+- Own-system broker step2/step3 replies are built by broker-rcm-shape in RCM's complete result shape (seasonalrates, insuranceoptions, locationfees, full car fields); template rows supply descriptions only, prices and availability always come from our quote, because brokers parse prices outside availablecars.

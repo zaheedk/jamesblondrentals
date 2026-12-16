@@ -2,6 +2,7 @@
 import { available, quote, timestamp, type Occupancy, type Search, type Source, type Vehicle } from "./engine.ts";
 import { brokerSearch, bookingResults, collectedBalance, record, records, roundMoney, selectBrokerExtras, normalizedName, type RecordValue } from "../_shared/broker-jb-policy.ts";
 import { alertUncheckedBooking, checkRcmAvailability, interpretRcmStep2, rcmSearchSnapshot } from "../_shared/rcm-availability.ts";
+import { carTemplates, insuranceTemplates, rcmCar, rcmInsurance, rcmOneWay, rcmSeason, rcmStep2Results, type PricedCar } from "../_shared/broker-rcm-shape.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
 type Db = any;
 const fail = (e: { message: string } | null) => { if (e) throw new Error(e.message); };
@@ -33,9 +34,7 @@ function options(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Sour
   }
   return [...grouped.values()].sort((a, b) => compareBookingCategories(a.q.category, b.q.category));
 }
-const car = (g: { q: any; rcmId: number }) => ({ available: 1, availablemessage: "Available", avgrate: g.q.daily_rate, discounteddailyrate: g.q.daily_rate, discountrate: 0, totaldiscountamount: 0, totalratebeforediscount: g.q.rental, totalrateafterdiscount: g.q.rental, numberofdays: g.q.days, numberofhours: 0, rateperiod_typename: "day", vehiclecategory: g.q.category, vehiclecategoryid: g.rcmId, vehiclecategorytypeid: types[g.q.vehicle_type] || 0, agencypaymenttype: 2, agentcommissionrate: 0, errorcode: 0 });
-const insurance = (q: any) => q.insurance.map((i: any) => ({ id: Number(i.id), name: i.name, feedescription: i.name, fees: i.daily, totalinsuranceamount: i.total, excessamount: i.excess, isdefault: i.default, type: "Daily", gst: true, numberofdays: q.days, vehiclecategorytypeid: types[q.vehicle_type] || 0 }));
-const oneWay = (q: any) => q.one_way_fee > 0 ? [{ id: 900001, name: "One Way Fee", feedescription: "One Way Fee", fees: q.one_way_fee, totalfeeamount: q.one_way_fee, isoptional: false, type: "Fixed", numberofdays: q.days }] : [];
+const priced = (g: { q: any; rcmId: number; ids: string[] }): PricedCar & { count: number } => ({ category: g.q.category, rcmId: g.rcmId, typeId: types[g.q.vehicle_type] || 0, days: g.q.days, daily: g.q.daily_rate, rental: g.q.rental, oneWayFee: g.q.one_way_fee || 0, insurance: g.q.insurance, count: g.ids.length });
 const fees = (q: any) => q.extras.map((x: any) => ({ id: Number(x.id), name: x.name, feedescription: x.name, feegroupname: x.group, fees: x.unit_price, totalfeeamount: x.total, maxquantity: x.max_qty, qtyapply: x.max_qty > 1, type: x.daily ? "Daily" : "Fixed", numberofdays: q.days }));
 async function hash(v: unknown) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(v))); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); }
 async function owned(db: Db, broker: string, body: RecordValue) {
@@ -68,11 +67,13 @@ export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   const localGroups = options(vehicles, s, rows, source, ids);
   const reply = snapshot ? await snapshot : null;
   const groups = snapshot ? localGroups.filter(g => interpretRcmStep2(reply, g.q.category).result === "available") : localGroups;
-  if (method === "step2") return ok(base, { availablecars: groups.map(car) });
+  const carT = carTemplates(c.step2, c.step3), insT = insuranceTemplates(c.step3, c.step2);
+  // Mirror RCM's whole step2 payload: brokers read prices from seasonalrates/insuranceoptions as well as availablecars.
+  if (method === "step2") return ok(base, rcmStep2Results(groups.map(priced), body, setup, s.pickup, s.dropoff, carT, insT));
   const g = groups.find(x => x.rcmId === Number(body.vehiclecategoryid));
   if (!g) return { status: "ERR", error: "Vehicle category is not available for these dates" };
-  const q: any = g.q;
-  if (method === "step3") return ok(base, { availablecars: [car(g)], insuranceoptions: insurance(q), kmcharges: [{ id: 1, name: q.mileage.allowance, totalkmamount: 0, isdefault: true }], optionalfees: fees(q), mandatoryfees: oneWay(q), driverages: setup.driverages, seasonalrates: [], statetax: 0, taxinclusive: true, taxrate: 0.15 });
+  const q: any = g.q, pc = priced(g);
+  if (method === "step3") return ok(base, { availablecars: [rcmCar(pc, carT, pc.count)], insuranceoptions: rcmInsurance(pc, insT, false), kmcharges: [{ id: 1, name: q.mileage.allowance, totalkmamount: 0, isdefault: true }], optionalfees: fees(q), mandatoryfees: rcmOneWay(pc, false), driverages: setup.driverages, seasonalrates: [rcmSeason(pc)], statetax: 0, taxinclusive: true, taxrate: 0.15 });
   const ins = q.insurance.find((i: any) => String(i.id) === String(body.insuranceid));
   if (!ins) return { status: "ERR", error: "Invalid insuranceid" };
   const extras = selectBrokerExtras(fees(q), body.optionalfees);
