@@ -75,6 +75,27 @@ export function applyRcmSearch<T extends { category: string; count: number; avai
   }).filter(row => includeUnavailable || row.rcm_check.result === "available");
 }
 
+/**
+ * Replaces locally-suggested next dates with the earliest one RCM confirms for the same hire length.
+ * One RCM reply per shifted start serves every category; a date RCM has not confirmed is never shown.
+ */
+export async function confirmNextDates<T extends { category: string; available?: boolean; next_available_date?: string; next_available_offsets?: number[]; rcm_check: RcmCheck }>(
+  rows: T[], snapshot: (offset: number) => Promise<unknown>, dateFor: (offset: number) => string, opts: { batch?: number; budgetMs?: number } = {}) {
+  const pending = new Map<string, number[]>(), found = new Map<string, string>();
+  // "unchecked" means RCM did not answer the main search, so later dates cannot be confirmed either.
+  for (const row of rows) if (row.available === false && row.rcm_check.result !== "unchecked" && row.next_available_offsets?.length) pending.set(row.category, [...row.next_available_offsets].sort((a, b) => a - b));
+  const deadline = Date.now() + (opts.budgetMs ?? 10000);
+  while (pending.size && Date.now() < deadline) {
+    const offsets = [...new Set([...pending.values()].flat())].sort((a, b) => a - b).slice(0, opts.batch ?? 5);
+    const replies = await Promise.all(offsets.map(offset => snapshot(offset).catch(() => null)));
+    offsets.forEach((offset, i) => {
+      for (const [category, list] of pending) if (list.includes(offset) && interpretRcmStep2(replies[i], category).result === "available") { found.set(category, dateFor(offset)); pending.delete(category); }
+    });
+    for (const [category, list] of pending) { const rest = list.filter(o => !offsets.includes(o)); if (rest.length) pending.set(category, rest); else pending.delete(category); }
+  }
+  return rows.map(({ next_available_offsets: _offsets, ...row }) => ({ ...row, next_available_date: found.get(row.category) }));
+}
+
 const imageCache = new Map<string, { at: number; images: Record<string, string> }>();
 /** Category photos RCM returns in step2 (imageurl), keyed by normalised category name; empty when RCM is unavailable. */
 export async function rcmCategoryImages(q: Omit<RcmQuery, "category">, setup: RecordValue, send: typeof fetch = fetch): Promise<Record<string, string>> {

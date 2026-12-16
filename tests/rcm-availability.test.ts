@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRcmSearch, interpretRcmStep2, rcmStep2Request } from "../supabase/functions/_shared/rcm-availability";
+import { applyRcmSearch, confirmNextDates, interpretRcmStep2, rcmStep2Request } from "../supabase/functions/_shared/rcm-availability";
 
 const reply = (available: number) => ({ status: "OK", results: { availablecars: [{ vehiclecategory: "2 Ton Box", available, availablemessage: "Fully booked" }] } });
 describe("RCM availability gate", () => {
@@ -37,5 +37,34 @@ describe("RCM availability gate", () => {
     const setup = { locations: [{ id: 7, location: "Hamilton" }], driverages: [{ id: 1, driverage: 21 }, { id: 2, driverage: 25 }] };
     expect(rcmStep2Request({ branch: "HML", pickup: "2026-12-20T09:30", dropoff: "2026-12-22T16:00", age: 24, category: "x" }, setup))
       .toMatchObject({ pickuplocationid: 7, pickupdate: "20/12/2026", pickuptime: "09:30", dropoffdate: "22/12/2026", ageid: 1 });
+  });
+  describe("next available dates", () => {
+    const check = (result: "available" | "unavailable" | "unchecked") => ({ result, reason: "", checked_at: "" });
+    const row = (extra = {}) => ({ category: "2 Ton Box", available: false, next_available_date: "local-guess", next_available_offsets: [1, 2, 3], rcm_check: check("unavailable"), ...extra });
+    const dateFor = (offset: number) => `day+${offset}`;
+    it("shows the earliest later start that RCM confirms, not our own first guess", async () => {
+      const asked: number[] = [];
+      const rows = await confirmNextDates([row()], async offset => { asked.push(offset); return reply(offset >= 2 ? 1 : 0); }, dateFor);
+      expect(rows[0].next_available_date).toBe("day+2");
+      expect(rows[0]).not.toHaveProperty("next_available_offsets");
+      expect(asked).toEqual([1, 2, 3]);
+    });
+    it("shows no date when RCM confirms none or cannot answer", async () => {
+      expect((await confirmNextDates([row()], async () => reply(0), dateFor))[0].next_available_date).toBeUndefined();
+      expect((await confirmNextDates([row()], async () => null, dateFor))[0].next_available_date).toBeUndefined();
+      expect((await confirmNextDates([row()], async () => { throw new Error("down"); }, dateFor))[0].next_available_date).toBeUndefined();
+    });
+    it("never asks RCM about later dates when the main search was unconfirmed, and never dates an available vehicle", async () => {
+      let calls = 0; const snap = async () => { calls++; return reply(1); };
+      const rows = await confirmNextDates([row({ rcm_check: check("unchecked") }), row({ category: "Economy", available: true, rcm_check: check("available") })], snap, dateFor);
+      expect(rows.map(r => r.next_available_date)).toEqual([undefined, undefined]);
+      expect(calls).toBe(0);
+    });
+    it("only asks about dates our own records can honour", async () => {
+      const asked: number[] = [];
+      const rows = await confirmNextDates([row({ next_available_offsets: [4] })], async offset => { asked.push(offset); return reply(1); }, dateFor);
+      expect(asked).toEqual([4]);
+      expect(rows[0].next_available_date).toBe("day+4");
+    });
   });
 });

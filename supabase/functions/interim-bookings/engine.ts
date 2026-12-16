@@ -123,6 +123,8 @@ export function quote(v: Vehicle, s: Search, source: Source, now=Date.now()) {
   const mileage={allowance:mileageRow["Kms/ Mile Allowance"],per_km:money(mileageRow["Additional charge per Kms / Miles"])};
   return {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:round(rental/days),rental,bond,mileage,class2:/19m³-20m³/.test(v.category),extras:extraOptions(source.extras,v,days),after_hours:afterHours(source.hours,s.branch,s.pickup,s.dropoff,returnBranch(s)),one_way_fee,dropoff_branch:returnBranch(s),insurance:insuranceRows.map(r=>({id:r["#"],name:decode(r["Insurance Description"]),daily:money(r.Rate),total:round(money(r.Rate)*days),excess:money(r["Excess Fee"]),default:r["Display as Default"]==="Yes"})),pricing_note:"Rental and selected insurance include GST. Pickup bond and usage charges are separate. Licence and rental eligibility are checked at pickup."};
 }
+/** Moves a local "YYYY-MM-DDTHH:mm" value by whole days, keeping the clock time. */
+export const shiftDays = (local: string, offset: number) => new Date(Date.parse(`${local}:00Z`) + offset*86400000).toISOString().slice(0,16);
 // Public display only: reservation allocation continues to use available() and quote().
 export function displaySearchResults(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Source, now=Date.now()) {
   const { days } = validateSearch(s, now);
@@ -141,20 +143,20 @@ export function displaySearchResults(vehicles: Vehicle[], s: Search, rows: Occup
     let message = "";
     try { current = quote(v, s, source, now); } catch (e) { message = e instanceof Error ? e.message : "Please contact us for a quote."; }
     const count = current ? units.filter(unit => available(unit, s, rows, now)).length : 0;
-    let next_available_date: string | undefined;
-    if (!count) for (let offset=1; offset<=35; offset++) {
-      const shift = (local: string) => new Date(Date.parse(`${local}:00Z`) + offset*86400000).toISOString().slice(0,16);
-      const next = {...s, pickup:shift(s.pickup), dropoff:shift(s.dropoff)};
+    // Every later start our records could honour; RCM confirms one before it is shown.
+    const next_available_offsets: number[] = [];
+    for (let offset=1; offset<=35; offset++) {
+      const next = {...s, pickup:shiftDays(s.pickup, offset), dropoff:shiftDays(s.dropoff, offset)};
       if (next.dropoff.slice(0,10) > "2027-01-31") break;
       try {
         validateSearch(next, now);
         if (units.some(unit => available(unit, next, rows, now))) {
           quote(v, next, source, now);
-          next_available_date = next.pickup;
-          break;
+          next_available_offsets.push(offset);
         }
       } catch { /* Closed dates and unverified prices are not bookable dates. */ }
     }
-    return {...(current || {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:0,rental:0,bond:0,mileage:{allowance:"",per_km:0},extras:[],after_hours:{pickup:false,dropoff:false,fee:0,total:0},class2:/19m³-20m³/.test(v.category),insurance:[],pricing_note:""}),count,available:count>0,next_available_date,unavailable_message:message || undefined};
+    const next_available_date = !count && next_available_offsets.length ? shiftDays(s.pickup, next_available_offsets[0]) : undefined;
+    return {...(current || {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:0,rental:0,bond:0,mileage:{allowance:"",per_km:0},extras:[],after_hours:{pickup:false,dropoff:false,fee:0,total:0},class2:/19m³-20m³/.test(v.category),insurance:[],pricing_note:""}),count,available:count>0,next_available_date,next_available_offsets,unavailable_message:message || undefined};
   });
 }
