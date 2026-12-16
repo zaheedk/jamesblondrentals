@@ -1,3 +1,7 @@
+## Stop routine staff payment emails — 16 December 2026
+- [x] Disable Windcave and Airwallex/Klarna payment-received staff emails and retries without changing customer confirmations or RCM/refund exception alerts.
+- [x] Five Deno runtime tests and 37 payment/customer-email tests pass; preview build OK. Deployed booking-payments, interim-bookings and airwallex-webhook. No live payment was made; standalone Deno strict checking encounters existing untyped database-query errors, so runtime tests use --no-check as deployed functions do.
+
 ## Required RCM search availability — 16 December 2026
 - [x] Require a positive fresh RCM availability answer for website/phone and broker search results; no local-available fallback for errors or missing categories, and retain our rates and local restrictions.
 - [x] Fifteen RCM gate tests and fifty booking/phone/broker regression tests pass; deployed interim-bookings. Live Hamilton search returns thirteen categories with eight selectable, all RCM-confirmed. Simulated unconfirmed replies show no Select buttons; preview build OK.

@@ -3,7 +3,6 @@ import { airwallexRequest } from './airwallex.ts';
 import { enabledCheckoutMethods, matchingIntent, type PaymentIntent } from './interim-payment-policy.ts';
 import { sendBookingConfirmation } from './customer-booking-confirmation.ts';
 import { refundFailedRcmBooking } from './interim-rcm-refund.ts';
-import { bookingStaffRecipients } from './booking-staff-recipients.ts';
 import { alertRcmStaff, createRcmBooking, jbDailyRate, rcmAfterPaymentAction, recordRcmPayment, websiteRcmRemark } from './rcm-booking.ts';
 export type PaymentDb=ReturnType<typeof createClient>;
 export interface Attempt {id:string;reservation_id:string;payment_type:"deposit"|"full";payment_method:"card"|"klarna";amount:number;total:number;currency:string;status:string;intent_id:string|null;client_secret:string|null;merchant_order_id:string;notification_status:string;notification_id:string|null;notification_first_at:string|null;notification_attempted_at:string|null;error:string|null}
@@ -16,27 +15,12 @@ export async function activeMethods() {
   const enabled=enabledCheckoutMethods(methods.items);
   methodCache={expires:Date.now()+300000,methods:enabled};return enabled;
 }
-export async function notifyPaidStaff(db:PaymentDb,attempt:Attempt) {
-  if(attempt.status!=="succeeded"||attempt.notification_status==="sent"||attempt.notification_id)return;
-  const now=Date.now(),at=new Date(now).toISOString();
-  if(attempt.notification_first_at&&now-Date.parse(attempt.notification_first_at)>23*3600000){check((await db.from("interim_payment_attempts").update({notification_status:"manual_review"}).eq("id",attempt.id)).error);return;}
-  if(attempt.notification_status==="sending"&&attempt.notification_attempted_at&&now-Date.parse(attempt.notification_attempted_at)<60000)return;
-  let claim=db.from("interim_payment_attempts").update({notification_status:"sending",notification_first_at:attempt.notification_first_at||at,notification_attempted_at:at}).eq("id",attempt.id).eq("notification_status",attempt.notification_status).is("notification_id",null);
-  claim=attempt.notification_attempted_at?claim.eq("notification_attempted_at",attempt.notification_attempted_at):claim.is("notification_attempted_at",null);
-  const claimed=await claim.select("id");check(claimed.error);if(!claimed.data?.length)return;
-  try {
-    const key=Deno.env.get("RESEND_API_KEY");if(!key)throw new Error("Staff email service unavailable.");
-    const record=await db.from("interim_reservations").select("*").eq("id",attempt.reservation_id).single();check(record.error);
-    const r=record.data;const v=await db.from("interim_vehicles").select("registration,model").eq("id",r.vehicle_id).single();check(v.error);
-    const q=r.quote;const paid=Number(r.amount_paid);const money=(n:number)=>`NZ$${n.toFixed(2)}`;
-    const rb=q.rcm_booking;const cancelled=Boolean(q.rcm_booking_failure)||r.status==="cancelled";
-    const refund=cancelled?await db.from("interim_rcm_refunds").select("status").eq("reservation_id",r.id).order("created_at",{ascending:false}).limit(1).maybeSingle():{data:null,error:null};check(refund.error);
-    const text=[cancelled?"WEBSITE BOOKING CANCELLED — CHECK REFUND STATUS":rb?`WEBSITE PAYMENT VERIFIED — RCM booking ${rb.reservationno||rb.reservationref}`:"WEBSITE PAYMENT VERIFIED — MANUAL RCM ENTRY REQUIRED",`Website reference: ${r.reference}`,`Website booking: ${r.status==="accepted"?"Confirmed":"STAFF REVIEW REQUIRED — do not reopen or reallocate automatically"}`,`Payment: ${money(paid)} received via Airwallex (${attempt.payment_method})`, `Payment intent: ${attempt.intent_id}`,`Payment option: ${attempt.payment_type}`,`Rental + selected insurance (GST included): ${money(Number(attempt.total))}`,`Rental balance at pickup: ${money(Math.max(Number(attempt.total)-paid,0))}`,`Pickup bond (separate, not collected online): ${money(q.bond)}`,"",`Customer: ${r.customer_name}`,`Email: ${r.customer_email}`,`Phone: ${r.customer_phone}`,`Driver age: ${r.driver_age}`,`Category: ${q.category}`,`Allocated registration: ${v.data.registration}`,`Model: ${v.data.model}`,`Branch: ${r.branch}`,`Pickup: ${q.pickup} (NZ time)`,`Return: ${q.dropoff} (NZ time)`,`Insurance: ${q.selected_insurance.name}; excess ${money(q.selected_insurance.excess)}`,`Kilometres: ${q.mileage.allowance}; ${money(q.mileage.per_km)} per extra km`,`Promo code: ${q.promo_code||"None"} — no discount applied online`,cancelled?`Local booking cancelled; refund status: ${refund.data?.status||"claim needs checking"}. Do not create an RCM booking or post payment. Check/cancel any RCM booking that may exist after an unclear write.`:rb?(q.rcm_after_payment?"The online payment was verified before this RCM booking was created; the payment is recorded in RCM automatically (staff are emailed separately if that fails).":"This booking already had an RCM reservation; the payment is recorded in RCM automatically (staff are emailed separately if that fails)."):"Retain the website hold and enter this booking and payment in RCM manually. This email does not prove an RCM reservation was created.","https://www.jamesblond.co.nz/admin/temporary-bookings"].join("\n");
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json","Idempotency-Key":`jb-paid-staff-${attempt.id}`},body:JSON.stringify({from:"James Blond Rentals <info@jamesblond.co.nz>",to:bookingStaffRecipients(),reply_to:r.customer_email,subject:cancelled?`Cancelled booking ${r.reference} — refund ${refund.data?.status||"needs checking"}`:rb?`Payment received ${r.reference} — RCM ${rb.reservationno||rb.reservationref}`:`Payment received ${r.reference} — manual RCM entry`,text}),signal:AbortSignal.timeout(15000)});
-    if(!response.ok)throw new Error(`Email provider [${response.status}]: ${(await response.text()).slice(0,500)}`);
-    const result=await response.json();if(!result.id)throw new Error("No email reference returned.");
-    check((await db.from("interim_payment_attempts").update({notification_status:"sent",notification_id:result.id}).eq("id",attempt.id)).error);
-  }catch(e){console.error("Paid booking staff email failed",attempt.id,e instanceof Error?e.message:"Unknown error");check((await db.from("interim_payment_attempts").update({notification_status:"failed"}).eq("id",attempt.id)).error);}
+/** Routine payment-received staff emails and retries are disabled by owner request.
+ * Customer confirmations and RCM/refund exception alerts use separate senders.
+ * Keep this no-op for both providers without querying records or claiming email sends.
+ */
+export async function notifyPaidStaff(_db:PaymentDb,_attempt:Pick<Attempt,"status">):Promise<"disabled"> {
+  return "disabled";
 }
 export async function reconcile(db:PaymentDb,attempt:Attempt) {
   if(!attempt.intent_id)throw new Error("Payment creation needs staff review; no second charge will be started.");

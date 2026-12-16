@@ -1,6 +1,21 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { syncWindcaveRcm } from "./windcave-checkout.ts";
-import { syncRcmPayment } from "./interim-payment-service.ts";
+import { notifyPaidStaff, syncRcmPayment } from "./interim-payment-service.ts";
+
+Deno.test("routine staff payment emails and retries stay disabled without fetching or claiming records", async () => {
+  const db = { from() { throw new Error("Disabled notifications must not access records"); } };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (() => { throw new Error("Disabled notifications must not send emails"); }) as typeof fetch;
+  try {
+    for (const payment_method of ["card", "klarna"] as const) {
+      for (const notification_status of ["pending", "failed", "sending", "sent"]) {
+        const attempt = { status: "succeeded", payment_method, notification_status };
+        assertEquals(await notifyPaidStaff(db as any, attempt), "disabled");
+        assertEquals(await notifyPaidStaff(db as any, attempt), "disabled");
+      }
+    }
+  } finally { globalThis.fetch = originalFetch; }
+});
 
 Deno.env.set("RCM_API_KEY", "test-key");
 Deno.env.set("RCM_API_SECRET", "test-secret");
