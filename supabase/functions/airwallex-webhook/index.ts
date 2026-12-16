@@ -20,8 +20,7 @@ Deno.serve(async req=>{
     const seen=await db.from("interim_payment_events").select("id").eq("id",event.id).maybeSingle();check(seen.error);if(seen.data)return respond({duplicate:true});
     const saved=await db.from("interim_payment_attempts").select("*").eq("intent_id",event.data.object.id).maybeSingle();check(saved.error);if(!saved.data)return respond({ignored:true});
     await reconcile(db,saved.data as Attempt);
-    const fresh=await db.from("interim_payment_attempts").select("notification_status,status").eq("id",saved.data.id).single();check(fresh.error);
-    if(fresh.data.status==="succeeded"&&!["sent","manual_review"].includes(fresh.data.notification_status))return respond({error:"Payment saved; staff notification will be retried"},503);
+    // Staff payment-received emails are disabled, so a reconciled event is acknowledged without waiting on a notification state.
     check((await db.from("interim_payment_events").upsert({id:event.id,intent_id:event.data.object.id},{onConflict:"id",ignoreDuplicates:true})).error);
     return respond({received:true});
   }catch(e){console.error("Airwallex JB webhook failed",e instanceof Error?e.message:"Unknown error");return respond({error:"Payment event requires retry"},503);}

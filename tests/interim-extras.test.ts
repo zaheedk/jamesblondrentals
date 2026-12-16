@@ -31,6 +31,11 @@ describe("interim extras", () => {
     expect(() => checkOpen(cfg, "WLG", "2026-12-13T10:00", "2026-12-14T10:00")).toThrow(); // Sunday
     expect(() => checkOpen(cfg, "CHC", "2026-12-10T03:00", "2026-12-12T23:00")).not.toThrow(); // no hours configured
   });
+  it("checks a one-way return against the return branch's hours", () => {
+    // Sunday return: Wellington CBD is closed, West Auckland is open.
+    expect(() => checkOpen(cfg, "WLG", "2026-12-11T10:00", "2026-12-13T10:00", "AKL")).not.toThrow();
+    expect(() => checkOpen(cfg, "AKL", "2026-12-11T10:00", "2026-12-13T10:00", "WLG")).toThrow();
+  });
   it("rejects extras not offered for the category", () => {
     const opts = extraOptions(rows, { category: "Premium Compact", vehicle_type: "Car" }, 3);
     expect(() => selectExtras(opts, [{ id: "77", qty: 1 }])).toThrow();

@@ -138,7 +138,7 @@ Deno.serve(async req=>{
     const rcmSearchP=rcmSetupP?rcmAt(0):null;
     const hours=await (hoursP??loadHours());
     const source={...baseSource,hours};
-    checkOpen(hours,s.branch,s.pickup,s.dropoff);
+    checkOpen(hours,s.branch,s.pickup,s.dropoff,s.dropoff_branch||s.branch);
     // Later starts must also be open at both branches before RCM is asked about them.
     const openAt=(offset:number)=>{try{checkOpen(hours,s.branch,shiftDays(s.pickup,offset),shiftDays(s.dropoff,offset),s.dropoff_branch||s.branch);return true;}catch{return false;}};
     const withRcm=async<T extends {category:string;count:number;available?:boolean;next_available_date?:string;unavailable_message?:string}>(rows:T[])=>applyRcmSearch(rows,rcmSearchP?await rcmSearchP:null,body.include_unavailable===true);

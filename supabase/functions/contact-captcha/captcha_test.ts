@@ -16,6 +16,14 @@ async function proof(expires = new Date(Date.now() + 600000)) {
 Deno.test('contact CAPTCHA accepts a signed solution for the exact enquiry', async () => {
   await verifyContactCaptcha({ ...input, captcha: await proof() });
 });
+Deno.test('contact CAPTCHA accepts tidied values when the customer typed stray spaces', async () => {
+  Deno.env.set('CONTACT_CAPTCHA_SECRET', key);
+  const typed = { ...input, details: { ...input.details, name: ' Captcha Test ', message: 'A test contact enquiry.\n' } };
+  const challenge = await createChallenge({ hmacKey: key, number: 250000, algorithm: 'SHA-256',
+    expires: new Date(Date.now() + 600000), params: { binding: await captchaBinding(typed) } });
+  // The form sends trimmed values, and the solution may be any number up to the issued 300000 limit.
+  await verifyContactCaptcha({ ...input, captcha: btoa(JSON.stringify({ ...challenge, number: 250000 })) });
+});
 Deno.test('all public enquiry types reject missing CAPTCHA', async () => {
   Deno.env.set('CONTACT_CAPTCHA_SECRET', key);
   for (const enquiryType of ['contact', 'winz', 'interest']) {
