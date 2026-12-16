@@ -14,8 +14,16 @@ describe("RCM availability gate", () => {
   it("never overrides local unavailability when RCM has stock", () => {
     expect(applyRcmSearch([{ category: "2 Ton Box", count: 0, available: false }], reply(1), true)[0]).toMatchObject({ count: 0, available: false });
   });
-  it("retains local results when RCM cannot answer", () => {
-    expect(applyRcmSearch([{ category: "2 Ton Box", count: 2, available: true }], null, true)[0]).toMatchObject({ count: 2, available: true, rcm_check: { result: "unchecked" } });
+  it.each([null, { status: "ERR", error: "down" }, { status: "OK", results: {} }, reply(1)])("never offers unconfirmed categories when RCM cannot answer or omits them: %j", data => {
+    const local = [{ category: "Economy", count: 2, available: true, next_available_date: "2027-01-10T09:00" }];
+    const rows = applyRcmSearch(local, data, true);
+    expect(rows[0]).toMatchObject({ count: 0, available: false, rcm_check: { result: "unchecked" }, unavailable_message: "Availability could not be confirmed. Please try again or call us." });
+    expect(rows[0].next_available_date).toBeUndefined();
+    expect(applyRcmSearch(local, data, false)).toEqual([]);
+  });
+  it.each([1, 2])("offers local stock only after RCM confirms availability status %i without replacing our rate", status => {
+    const rows = applyRcmSearch([{ category: "2 Ton Box", count: 2, available: true, daily_rate: 131 }], reply(status), false);
+    expect(rows[0]).toMatchObject({ count: 2, available: true, daily_rate: 131, rcm_check: { result: "available" } });
   });
   it("uses the same fresh RCM reply for category photos", () => {
     const data = { status: "OK", results: { availablecars: [{ vehiclecategory: "2 Ton Box", available: 1, imageurl: "//images.example.com/truck.jpg" }] } };

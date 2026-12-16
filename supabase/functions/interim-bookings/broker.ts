@@ -1,7 +1,7 @@
 // Own-system broker replies in RCM agent API v3.2 shape, selected server-side at the shared broker endpoint.
 import { available, quote, timestamp, type Occupancy, type Search, type Source, type Vehicle } from "./engine.ts";
 import { brokerSearch, bookingResults, collectedBalance, record, records, roundMoney, selectBrokerExtras, normalizedName, type RecordValue } from "../_shared/broker-jb-policy.ts";
-import { alertUncheckedBooking, checkRcmAvailability } from "../_shared/rcm-availability.ts";
+import { alertUncheckedBooking, checkRcmAvailability, interpretRcmStep2, rcmSearchSnapshot } from "../_shared/rcm-availability.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
 type Db = any;
 const fail = (e: { message: string } | null) => { if (e) throw new Error(e.message); };
@@ -63,7 +63,11 @@ export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   }
   if (!["step2", "step3", "booking"].includes(method)) return { status: "ERR", error: "Method is not available in the own-system test" };
   const s = brokerSearch(body, setup) as Search, ids = categoryIds(c.step2, c.step3);
-  const { vehicles, rows } = await stock(db), groups = options(vehicles, s, rows, source, ids);
+  const snapshot = method === "step2" || method === "step3" ? rcmSearchSnapshot(s, setup) : null;
+  const { vehicles, rows } = await stock(db);
+  const localGroups = options(vehicles, s, rows, source, ids);
+  const reply = snapshot ? await snapshot : null;
+  const groups = snapshot ? localGroups.filter(g => interpretRcmStep2(reply, g.q.category).result === "available") : localGroups;
   if (method === "step2") return ok(base, { availablecars: groups.map(car) });
   const g = groups.find(x => x.rcmId === Number(body.vehiclecategoryid));
   if (!g) return { status: "ERR", error: "Vehicle category is not available for these dates" };

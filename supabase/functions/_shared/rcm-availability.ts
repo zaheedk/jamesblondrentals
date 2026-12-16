@@ -62,7 +62,7 @@ export async function rcmSearchSnapshot(q: Omit<RcmQuery, "category">, setup: Re
   } catch { return null; }
 }
 
-/** Keep local allocation restrictions; a clear live RCM refusal additionally blocks selection. */
+/** Keep local restrictions and require a positive fresh RCM answer before offering stock. */
 export function applyRcmSearch<T extends { category: string; count: number; available?: boolean; next_available_date?: string; unavailable_message?: string }>(rows: T[], reply: unknown, includeUnavailable: boolean) {
   const cars = records(record(record(reply).results).availablecars);
   const checked_at = new Date().toISOString();
@@ -71,8 +71,8 @@ export function applyRcmSearch<T extends { category: string; count: number; avai
     const car = cars.find(car => normalizedName(car.vehiclecategory) === normalizedName(row.category));
     const raw = String(car?.imageurl || "").trim(), url = raw.startsWith("//") ? `https:${raw}` : raw;
     return { ...row, image_url: /^https:\/\//i.test(url) ? url : undefined, rcm_check: check,
-      ...(check.result === "unavailable" ? { available: false, count: 0, next_available_date: undefined, unavailable_message: "Unavailable for these dates" } : {}) };
-  }).filter(row => includeUnavailable || row.rcm_check.result !== "unavailable");
+      ...(check.result !== "available" ? { available: false, count: 0, next_available_date: undefined, unavailable_message: check.result === "unchecked" ? "Availability could not be confirmed. Please try again or call us." : "Unavailable for these dates" } : {}) };
+  }).filter(row => includeUnavailable || row.rcm_check.result === "available");
 }
 
 const imageCache = new Map<string, { at: number; images: Record<string, string> }>();

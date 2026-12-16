@@ -1,3 +1,8 @@
+## Required RCM search availability — 16 December 2026
+- [x] Require a positive fresh RCM availability answer for website/phone and broker search results; no local-available fallback for errors or missing categories, and retain our rates and local restrictions.
+- [x] Fifteen RCM gate tests and fifty booking/phone/broker regression tests pass; deployed interim-bookings. Live Hamilton search returns thirteen categories with eight selectable, all RCM-confirmed. Simulated unconfirmed replies show no Select buttons; preview build OK.
+- [ ] Live signed broker search verification requires broker-signed requests; no booking or payment was created.
+
 ## No hire-duration blocks — 16 December 2026
 - [x] Removed long-hire, Christmas minimum and one-way minimum-duration refusals from the shared booking engine while retaining date, branch, availability, rate-coverage and payment checks.
 - [x] All 20 booking tests pass; deployed live searches price one-day Christmas, 22-day and 30-day hires without duration refusals, and the one-day Christmas vehicle is selectable. Longer test categories are genuinely RCM fully booked.
