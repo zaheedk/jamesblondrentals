@@ -53,7 +53,7 @@ describe('ECR after-hours and one-way', () => {
     }
   });
   it('does not let a caller-supplied ECR identity change another broker’s collection terms', () => {
-    expect(collectedBalance({agentcode:'ECR',agentcollected:1,agentcollectedfees:['extras','after_hours']},500,100,25,30,1600,'ZUZUCHE')).toEqual({total:2255,collected:655,balance:1600});
+    expect(collectedBalance({agentcode:'ECR',agentcollected:1,agentcollectedfees:['extras','after_hours']},500,100,25,30,1600,'ZUZUCHE')).toEqual({total:2255,collected:2255,balance:0});
   });
   it('still validates ECR collection fields rather than accepting malformed requests', () => {
     expect(() => collectedBalance({agentcollected:'yes'},500,100,25,30,1600,'ECR')).toThrow('Invalid agentcollected');
@@ -66,4 +66,10 @@ describe('ECR after-hours and one-way', () => {
     expect(interpretRcmStep2(reply, 'Premium Midsize').result).toBe('unavailable');
   });
   it('keeps the one-way fee owing when the broker collects rental and insurance', () => expect(collectedBalance({agentcollected:1},500,100,0,0,1600)).toEqual({total:2200,collected:600,balance:1600}));
+  it('counts the one-way fee as prepaid only for Zuzuche bookings marked agent-collected', () => {
+    expect(collectedBalance({agentcollected:1},300,72,20,0,1600,'Zuzuche')).toEqual({total:1992,collected:1972,balance:20});
+    expect(collectedBalance({agentcollected:0},300,72,20,0,1600,'Zuzuche')).toEqual({total:1992,collected:0,balance:1992});
+    expect(collectedBalance({agentcollected:1},300,72,20,0,1600,'Other')).toEqual({total:1992,collected:372,balance:1620});
+    expect(collectedBalance({agentcollected:1},300,72,20,0,1600,'ECR')).toEqual({total:1992,collected:0,balance:1992});
+  });
 });

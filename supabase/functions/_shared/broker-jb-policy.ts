@@ -28,7 +28,7 @@ export function brokerSearch(body: RecordValue, setup: RecordValue) {
 }
 
 export function collectedBalance(body: RecordValue, rental: number, insurance: number, extras: number, afterHours: number, oneWay = 0, authenticatedAgentCode = '') {
-  // One-way fees are always payable at the counter, like other route fees.
+  // One-way fees are payable at the counter, except for brokers the owner confirmed prepay them (Zuzuche/QEEQ).
   const total = roundMoney(rental + insurance + extras + afterHours + oneWay);
   // The authenticated per-booking instruction, not the agency's usual terms, determines collection.
   const flag = body.agentcollected;
@@ -39,7 +39,8 @@ export function collectedBalance(body: RecordValue, rental: number, insurance: n
   const kinds = Array.isArray(feeCollection) ? feeCollection : [];
   if (kinds.some(x => !['extras','after_hours'].includes(String(x)))) throw new Error('Invalid agent-collected fee type');
   // Owner-confirmed ECR terms: James Blond collects everything. Never use a caller-supplied agent code here.
-  const amount = normalizedName(authenticatedAgentCode) !== 'ecr' && collected ? roundMoney(rental + insurance + (kinds.includes('extras') ? extras : 0) + (kinds.includes('after_hours') ? afterHours : 0)) : 0;
+  const agent = normalizedName(authenticatedAgentCode);
+  const amount = agent !== 'ecr' && collected ? roundMoney(rental + insurance + (agent === 'zuzuche' ? oneWay : 0) + (kinds.includes('extras') ? extras : 0) + (kinds.includes('after_hours') ? afterHours : 0)) : 0;
   return { total, collected: amount, balance: roundMoney(total - amount) };
 }
 
