@@ -9,7 +9,7 @@ import { paymentAction } from "./payments.ts";
 import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
 import { brokerAction } from "./broker.ts";
-import { applyRcmSearch, confirmNextDates, rcmSearchSnapshot } from "../_shared/rcm-availability.ts";
+import { applyRcmSearch, confirmNextDates, rcmSearchSnapshot, withoutNextDates } from "../_shared/rcm-availability.ts";
 // Temporary booking desk staff (need the moderator role) get the whole desk.
 const SHEET_STAFF_EMAILS=["frontdesk@jamesblond.co.nz"];
 
@@ -117,18 +117,28 @@ Deno.serve(async req=>{
     if(body.action==="pause"){
       await sheetStaff();fail((await db.from("interim_settings").update({enabled:body.enabled===true}).eq("id","main")).error);return respond({success:true});
     }
-    if(["config","search","reserve"].includes(body.action))await seed();
-    const settings=await db.from("interim_settings").select("*").eq("id","main").maybeSingle();fail(settings.error);
-    if(body.action==="config")return respond({hours:await loadHours(),branches:BRANCHES,enabled:settings.data?.enabled===true,reviewed_at:settings.data?.source_reviewed_at,temporary:true});
+    // Search speed: independent reads run together; seeding only runs when settings are missing.
+    const starts=["config","search","reserve"].includes(body.action);
+    const readSettings=()=>db.from("interim_settings").select("*").eq("id","main").maybeSingle();
+    const hoursP=starts?loadHours():null;hoursP?.catch(()=>{});
+    let settings=await readSettings();fail(settings.error);
+    if(starts&&!settings.data){await seed();settings=await readSettings();fail(settings.error);}
+    if(body.action==="config")return respond({hours:await hoursP!,branches:BRANCHES,enabled:settings.data?.enabled===true,reviewed_at:settings.data?.source_reviewed_at,temporary:true});
     if(!settings.data?.enabled) return respond({error:"Please call 0800 525 663 to make your booking."},503);
     const s=body.search as Search;if(s&&typeof s==="object"&&(!s.dropoff_branch||s.dropoff_branch===s.branch))delete (s as {dropoff_branch?:string}).dropoff_branch;validateSearch(s);
-    const hours=await loadHours();
-    const source={...baseSource,hours};
-    checkOpen(hours,s.branch,s.pickup,s.dropoff);
+    const readFleet=async()=>{
+      const vs=await db.from("interim_vehicles").select("*");fail(vs.error);return vs.data as Vehicle[];};
+    const readOccupancies=async()=>{const rows:Occupancy[]=[];
+      for(let offset=0;;offset+=1000){const o=await db.from("interim_occupancies").select("vehicle_id,starts_at,ends_at,pickup_branch,dropoff_branch,active").eq("active",true).order("id").range(offset,offset+999);fail(o.error);rows.push(...(o.data||[]));if((o.data?.length||0)<1000)break;}
+      return rows;};
+    const fleetP=readFleet(),occupanciesP=readOccupancies();fleetP.catch(()=>{});occupanciesP.catch(()=>{});
     // Start RCM alongside local fleet/occupancy reads, then reconcile before returning Step 2.
     const rcmSetupP=body.action==="search"?db.from("booking_broker_contracts").select("response").eq("method","step1").maybeSingle().then(r=>(r.data?.response as any)?.results||{}):null;
     const rcmAt=(offset:number)=>rcmSetupP!.then(setup=>rcmSearchSnapshot({branch:s.branch,pickup:shiftDays(s.pickup,offset),dropoff:shiftDays(s.dropoff,offset),age:s.age,dropoff_branch:s.dropoff_branch},setup)).catch(()=>null);
     const rcmSearchP=rcmSetupP?rcmAt(0):null;
+    const hours=await (hoursP??loadHours());
+    const source={...baseSource,hours};
+    checkOpen(hours,s.branch,s.pickup,s.dropoff);
     // Later starts must also be open at both branches before RCM is asked about them.
     const openAt=(offset:number)=>{try{checkOpen(hours,s.branch,shiftDays(s.pickup,offset),shiftDays(s.dropoff,offset),s.dropoff_branch||s.branch);return true;}catch{return false;}};
     const withRcm=async<T extends {category:string;count:number;available?:boolean;next_available_date?:string;unavailable_message?:string}>(rows:T[])=>applyRcmSearch(rows,rcmSearchP?await rcmSearchP:null,body.include_unavailable===true);
@@ -136,11 +146,13 @@ Deno.serve(async req=>{
       const previous=await db.from("interim_reservations").select("reference,status,quote,payment_status,customer_email,branch,starts_at,ends_at").eq("request_id",body.request_id).maybeSingle();fail(previous.error);
       if(previous.data){if(previous.data.customer_email!==String(body.email||"").trim().toLowerCase()||previous.data.branch!==s.branch||Date.parse(previous.data.starts_at)!==timestamp(s.pickup)||Date.parse(previous.data.ends_at)!==timestamp(s.dropoff))throw new Error("Request identifier does not match.");return respond({reference:previous.data.reference,status:previous.data.status,quote:previous.data.quote,payment_status:previous.data.payment_status,notification_status:notifyStaff()});}
     }
-    const vs=await db.from("interim_vehicles").select("*");fail(vs.error);
-    const occupancies:Occupancy[]=[];
-    for(let offset=0;;offset+=1000){const o=await db.from("interim_occupancies").select("vehicle_id,starts_at,ends_at,pickup_branch,dropoff_branch,active").eq("active",true).order("id").range(offset,offset+999);fail(o.error);occupancies.push(...(o.data||[]));if((o.data?.length||0)<1000)break;}
-    const vehicles=vs.data as Vehicle[];
-    if(body.action==="search" && body.include_unavailable===true) return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:await confirmNextDates(await withRcm(displaySearchResults(vehicles,s,occupancies,source).map(r=>({...r,next_available_offsets:r.next_available_offsets.filter(openAt)})).sort((a,b)=>compareBookingCategories(a.category,b.category))),rcmAt,offset=>shiftDays(s.pickup,offset)),messages:[]});
+    const [vehicles,occupancies]=await Promise.all([fleetP,occupanciesP]);
+    if(body.action==="search" && body.include_unavailable===true){
+      const rows=await withRcm(displaySearchResults(vehicles,s,occupancies,source).map(r=>({...r,next_available_offsets:r.next_available_offsets.filter(openAt)})).sort((a,b)=>compareBookingCategories(a.category,b.category)));
+      // Later-date checks cost several RCM calls, so the page asks for them separately after showing results.
+      if(body.next_dates===true)return respond({next_dates:Object.fromEntries((await confirmNextDates(rows,rcmAt,offset=>shiftDays(s.pickup,offset))).filter(r=>r.next_available_date).map(r=>[r.category,r.next_available_date]))});
+      return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:withoutNextDates(rows),messages:[]});
+    }
     const groups=new Map<string,{quote:ReturnType<typeof quote>;ids:string[]}>();const messages=new Set<string>();
     for(const v of vehicles){
       if(s.group && s.group!=="All" && v.vehicle_type!==s.group)continue;

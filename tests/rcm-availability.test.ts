@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRcmSearch, confirmNextDates, interpretRcmStep2, rcmStep2Request } from "../supabase/functions/_shared/rcm-availability";
+import { applyRcmSearch, confirmNextDates, withoutNextDates, interpretRcmStep2, rcmStep2Request } from "../supabase/functions/_shared/rcm-availability";
 
 const reply = (available: number) => ({ status: "OK", results: { availablecars: [{ vehiclecategory: "2 Ton Box", available, availablemessage: "Fully booked" }] } });
 describe("RCM availability gate", () => {
@@ -59,6 +59,12 @@ describe("RCM availability gate", () => {
       const rows = await confirmNextDates([row({ rcm_check: check("unchecked") }), row({ category: "Economy", available: true, rcm_check: check("available") })], snap, dateFor);
       expect(rows.map(r => r.next_available_date)).toEqual([undefined, undefined]);
       expect(calls).toBe(0);
+    });
+    it("fast search never shows an unconfirmed date and flags only rows RCM can still be asked about", () => {
+      const rows = withoutNextDates([{ ...row(), next_available_date: "local-guess" }, row({ category: "B", rcm_check: check("unchecked") }), row({ category: "C", next_available_offsets: [] }), row({ category: "D", available: true, rcm_check: check("available") })]);
+      expect(rows.map(r => r.next_available_date)).toEqual([undefined, undefined, undefined, undefined]);
+      expect(rows.map(r => r.next_date_pending)).toEqual([true, false, false, false]);
+      expect(rows[0]).not.toHaveProperty("next_available_offsets");
     });
     it("only asks about dates our own records can honour", async () => {
       const asked: number[] = [];

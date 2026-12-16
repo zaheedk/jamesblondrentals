@@ -583,3 +583,7 @@
 - [ ] Implement five-minute abandoned-payment cancellation with provider verification and protection for paid/in-progress payments — held until RCM cancellation capability is verified.
 - [ ] Switch creation before checkout, preserve in-flight records, gate confirmation on verified payment, post payment to the same RCM reservation and cancel only after definite payment failure — held until cancellation capability is verified.
 - [ ] Exercise booking creation, payment success/failure and verified RCM cancellation end-to-end — needs the verified contract and authorised test transactions.
+
+## Faster vehicle search — 17 December 2026
+- [x] Search replies after one RCM availability check (about 1–4 seconds, was up to 12); next available dates load afterwards on each unavailable card.
+- [x] Bookings unchanged: our system and RCM are both written when the customer's payment is verified.

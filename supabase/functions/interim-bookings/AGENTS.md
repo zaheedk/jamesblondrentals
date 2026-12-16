@@ -14,3 +14,4 @@
 - Website copies of RCM bookings are marked form_data.merged_into and hidden from the sheet; RCM-displaced website bookings carry form_data.rcm_unallocated so the live-desk sync keeps them unallocated until staff move them.
 - Website and phone searches use a fresh RCM step2 snapshot for availability and category imageurl (protocol-relative, normalised to https); local photos may be a fallback, but local availability alone must never offer stock without RCM confirmation.
 - Next available dates come from confirmNextDates: our records propose later starts of the same hire length, and only the earliest one a fresh RCM step2 reply confirms is shown; an unconfirmed date is never displayed.
+- Search replies never wait for later-date checks: the page requests `next_dates:true` separately after showing results, and independent database reads run in parallel; this keeps Step 2 within one RCM round-trip.

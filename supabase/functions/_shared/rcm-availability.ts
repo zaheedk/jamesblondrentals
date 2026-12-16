@@ -96,6 +96,11 @@ export async function confirmNextDates<T extends { category: string; available?:
   return rows.map(({ next_available_offsets: _offsets, ...row }) => ({ ...row, next_available_date: found.get(row.category) }));
 }
 
+/** Fast search reply: never carries an unconfirmed date; flags rows whose later dates RCM can still be asked about. */
+export function withoutNextDates<T extends { available?: boolean; next_available_date?: string; next_available_offsets?: number[]; rcm_check: RcmCheck }>(rows: T[]) {
+  return rows.map(({ next_available_offsets: offsets, ...row }) => ({ ...row, next_available_date: undefined, next_date_pending: row.available === false && row.rcm_check.result !== "unchecked" && !!offsets?.length }));
+}
+
 const imageCache = new Map<string, { at: number; images: Record<string, string> }>();
 /** Category photos RCM returns in step2 (imageurl), keyed by normalised category name; empty when RCM is unavailable. */
 export async function rcmCategoryImages(q: Omit<RcmQuery, "category">, setup: RecordValue, send: typeof fetch = fetch): Promise<Record<string, string>> {
