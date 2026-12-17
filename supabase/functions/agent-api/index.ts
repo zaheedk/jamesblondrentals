@@ -9,6 +9,8 @@ import { brokerAction } from "./broker.ts";
 // Brokers allow 7 seconds per call (ECR, Dec 2026). The database lives in this region; answering from a
 // far-away region made every database read cost about half a second, so requests are always handled here.
 const HOME_REGION = "ap-southeast-2";
+// Only these read-only calls may be cut short or repeated; anything else is treated as a write.
+const LOOKUP_METHODS = ["step1", "step2", "step3", "locations", "driverages", "bookinginfo", "cancelreasons"];
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 /** Runs bookkeeping after the reply has been sent, so it never adds to the broker's wait. */
 const later = (p: Promise<unknown>) => { try { EdgeRuntime!.waitUntil(p); } catch { p.catch(() => {}); } };
@@ -101,7 +103,7 @@ Deno.serve(async (req) => {
     } catch (e) {
       console.error("home region unreachable", e instanceof Error ? e.message.slice(0, 120) : "error");
       // A write may already have reached the home region, so it is never repeated here.
-      if (["booking", "cancelbooking"].includes(method)) return rcmError("Service temporarily unavailable");
+      if (!LOOKUP_METHODS.includes(method)) return rcmError("Service temporarily unavailable");
     }
   }
   if (!apiKey) {
@@ -172,20 +174,28 @@ Deno.serve(async (req) => {
 
   // Forward the exact body, re-signed with the broker's RCM agent credentials,
   // so RCM stamps the correct agent (commission, invoicing, booking isolation).
+  // Lookups must answer inside the broker's 7-second limit, so they stop waiting and retrying at 6 seconds.
+  // Writes are never cut off: an abandoned booking or cancellation may still have gone through.
+  const lookup = LOOKUP_METHODS.includes(method), deadline = started + 6000;
   let upstream: Response | null = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
+    const left = deadline - Date.now();
+    if (lookup && left < 500) break;
     try {
       upstream = await fetch(`${RCM_AGENT_URL}?apikey=${rcmKey.trim()}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json", signature: await hmacHex(rcmSecret.trim(), rawBody) },
         body: rawBody,
+        ...(lookup ? { signal: AbortSignal.timeout(left) } : {}),
       });
       if (![502, 503, 504].includes(upstream.status)) break;
     } catch (e) {
-      console.error("upstream error", e);
+      console.error("upstream error", e instanceof Error ? e.name : "error");
       upstream = null;
     }
-    await new Promise((r) => setTimeout(r, attempt * 500));
+    const pause = attempt * 500;
+    if (lookup && deadline - Date.now() < pause + 500) break;
+    await new Promise((r) => setTimeout(r, pause));
   }
   if (!upstream) {
     await log({ broker_id: broker.id, api_key_prefix: keyPrefix, method, status: "ERR", error: "upstream unreachable", duration_ms: Date.now() - started });
