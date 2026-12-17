@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { RefreshCw, Save, TrendingDown, TrendingUp, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import type { SetupConfigRecord } from '@/lib/booking-system-setup';
+import { searchUrl } from '../../../supabase/functions/_shared/competitor-rates';
 import { buildRateGrid, manageableLocations, type ManagedStaff } from '@/lib/rate-grid';
 import { adviceChanges, recommendRates, strategyLabels, type BandAdvice, type MarketQuote, type Strategy } from '@/lib/competitor-pricing';
 
@@ -65,6 +66,7 @@ export default function CompetitorRates({ records, locations, categories, staff,
   };
   const settingsValid = settings.offset_percent >= 0 && settings.offset_percent <= 50 && settings.floor_rate >= 1 && settings.floor_rate <= 100000 && (settings.ceiling_rate == null || (settings.ceiling_rate >= settings.floor_rate && settings.ceiling_rate <= 100000));
   const dirty = Object.keys(edit).length > 0;
+  const fresh = data.latest.get(watch.market_code) === today;
   const quotes = data.quotes.filter(q => q.market_code === watch.market_code && watch.class_match.some(c => c.toLowerCase() === q.vehicle_class.toLowerCase()));
   const collectedOn = data.latest.get(watch.market_code);
   const failedToday = data.searches.filter(s => s.market_code === watch.market_code && s.collected_on === today && s.status === 'failed').length;
@@ -116,7 +118,7 @@ export default function CompetitorRates({ records, locations, categories, staff,
       <div className="w-full sm:w-96"><p className="management-filter-label">Location and vehicle</p>
         <Select value={watch.id} onValueChange={choose} disabled={watches.length < 2}><SelectTrigger aria-label="Tracked location and vehicle"><SelectValue /></SelectTrigger><SelectContent>{watches.map(w => <SelectItem key={w.id} value={w.id}>{name(w.location_id, locations)} · {name(w.category_id, categories)}</SelectItem>)}</SelectContent></Select></div>
       <div className="text-sm pb-1.5"><p className="management-filter-label">Competitor prices</p>
-        <p>{collectedOn ? <>Last checked {fmtDate(collectedOn)} · {quotes.length} prices for {watch.class_match.join(', ')}</> : 'Not checked yet'}{failedToday > 0 && <Badge variant="outline" className="ml-2">{failedToday} check{failedToday === 1 ? '' : 's'} failed today</Badge>}</p></div>
+        <p>{collectedOn ? <>Last checked {fmtDate(collectedOn)} · {quotes.length} prices for {watch.class_match.join(', ')}</> : 'Not checked yet'}{collectedOn && !fresh && <Badge variant="outline" className="ml-2">Older prices · check again before applying</Badge>}{failedToday > 0 && <Badge variant="outline" className="ml-2">{failedToday} check{failedToday === 1 ? '' : 's'} failed today</Badge>}</p></div>
       <div className="sm:ml-auto flex items-center gap-3"><span className="text-sm text-muted-foreground" role="status">{progress}</span><Button variant="outline" onClick={collect} disabled={!!busy}><RefreshCw className={`h-4 w-4 mr-2 ${busy === 'collect' ? 'animate-spin' : ''}`} />Check prices now</Button></div>
     </div>
 
@@ -133,7 +135,7 @@ export default function CompetitorRates({ records, locations, categories, staff,
     {!collectedOn && <p className="border bg-card py-10 text-center text-sm text-muted-foreground">No competitor prices have been collected yet. Press “Check prices now” — it takes a couple of minutes.</p>}
     {collectedOn && sections.map(({ record, grid, advice, changes }) => <div key={record.id} className="management-table bg-card border overflow-x-auto">
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 border-b"><div><p className="font-semibold text-sm">{record.name}</p><p className="text-xs text-muted-foreground">{fmtDate(record.data.start_date)} – {fmtDate(record.data.end_date)} · per day, GST incl.</p></div>
-        <Button onClick={() => setConfirm(record.id)} disabled={!changes.length || !!busy}><Check className="h-4 w-4 mr-2" />Apply recommended rates{changes.length ? ` (${changes.length})` : ''}</Button></div>
+        <Button onClick={() => setConfirm(record.id)} disabled={!changes.length || !!busy || !fresh || dirty}><Check className="h-4 w-4 mr-2" />Apply recommended rates{changes.length ? ` (${changes.length})` : ''}</Button></div>
       <table className="w-full text-sm"><thead><tr className="border-b">
         <th className="w-10" /><th className="text-left">Hire length</th><th className="text-right">Our rate</th><th className="text-right">Cheapest</th><th className="text-right">Typical</th><th className="text-right">Prices found</th><th className="text-right">Recommended</th><th className="text-left">Change</th>
       </tr></thead><tbody>{advice.map((a: BandAdvice) => { const ours = grid[a.band]?.value ?? null; const diff = a.recommended != null && ours != null ? a.recommended - ours : null; const key = record.id + '|' + a.band; const band = bands.find(b => b.id === a.band);
@@ -150,10 +152,11 @@ export default function CompetitorRates({ records, locations, categories, staff,
     </div>)}
     {collectedOn && !sections.length && <p className="border bg-card py-10 text-center text-sm text-muted-foreground">This location has no current or upcoming seasons to price.</p>}
 
+    <p className="text-xs text-muted-foreground">Source: Rentalcars.com · Christchurch Airport (CHC), age 30, 10am pickup and return. Prices are listed totals divided by days and may include supplier fees. Central uses the airport market as a comparison, not a city pickup quote. Each current and upcoming season is sampled at one hire length per band; these are recommendations, not exact-date quotes.</p>
     {collectedOn && <div className="border bg-card">
       <button type="button" className="w-full text-left p-3 text-sm font-medium flex justify-between" aria-expanded={showQuotes} onClick={() => setShowQuotes(v => !v)}><span>Competitor prices found ({quotes.length})</span><span className="text-muted-foreground">{showQuotes ? 'Hide' : 'Show'}</span></button>
-      {showQuotes && <div className="management-table border-t overflow-x-auto max-h-[28rem]"><table className="w-full text-sm"><thead><tr className="border-b"><th className="text-left">Pickup</th><th className="text-right">Days</th><th className="text-left">Supplier</th><th className="text-left">Vehicle</th><th className="text-right">Per day</th></tr></thead>
-        <tbody>{quotes.map((q, i) => <tr key={i} className="border-b last:border-0"><td>{fmtDate(q.pickup_date)}</td><td className="text-right tabular-nums">{q.days}</td><td>{q.supplier || '—'}</td><td>{q.vehicle || q.vehicle_class}</td><td className="text-right tabular-nums">{money(q.daily_rate, 2)}</td></tr>)}</tbody></table></div>}
+      {showQuotes && <div className="management-table border-t overflow-x-auto max-h-[28rem]"><table className="w-full text-sm"><thead><tr className="border-b"><th className="text-left">Pickup</th><th className="text-right">Days</th><th className="text-left">Supplier</th><th className="text-left">Vehicle</th><th className="text-right">Per day</th><th className="text-left">Source</th></tr></thead>
+        <tbody>{quotes.map((q, i) => <tr key={i} className="border-b last:border-0"><td>{fmtDate(q.pickup_date)}</td><td className="text-right tabular-nums">{q.days}</td><td>{q.supplier || '—'}</td><td>{q.vehicle || q.vehicle_class}</td><td className="text-right tabular-nums">{money(q.daily_rate, 2)}</td><td><a className="text-primary underline underline-offset-2" href={searchUrl(watch.market_code, 'suvs', { pickup: q.pickup_date, days: q.days })} target="_blank" rel="noopener noreferrer">View search</a></td></tr>)}</tbody></table></div>}
     </div>}
 
     <Dialog open={!!pending} onOpenChange={o => { if (!o) setConfirm(null); }}>
