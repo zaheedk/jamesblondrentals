@@ -39,6 +39,7 @@ export function rememberCheckoutToken(reference: unknown, token: unknown) {
   try { localStorage.setItem(TOKEN_STORE, JSON.stringify({ ...checkoutTokens(), [reference]: token })); } catch { /* storage unavailable: checkout continues in this page only */ }
 }
 
+const STEP1_CACHE_MS = 5 * 60 * 1000;
 const DEFAULT_CONFIG: RCMApiConfig = { apiUrl: RCM_PROXY_URL };
 
 class RCMApiClient {
@@ -321,8 +322,18 @@ class RCMApiClient {
     }
   }
 
+  // Branch setup rarely changes: every part of a page shares one request, so a page load
+  // no longer sends a burst of identical calls that trips RCM's rate limit.
+  private step1Cache: { at: number; promise: Promise<RCMStep1Response> } | null = null;
   async getStep1(): Promise<RCMStep1Response> {
-    return this.request<RCMStep1Response>('POST', 'step1');
+    if (this.useMockData) return this.request<RCMStep1Response>('POST', 'step1');
+    const cached = this.step1Cache;
+    if (cached && Date.now() - cached.at < STEP1_CACHE_MS) return cached.promise;
+    const promise = this.request<RCMStep1Response>('POST', 'step1');
+    const entry = { at: Date.now(), promise };
+    this.step1Cache = entry;
+    promise.catch(() => { if (this.step1Cache === entry) this.step1Cache = null; });
+    return promise;
   }
 
   async getLocations(): Promise<RCMLocation[]> {

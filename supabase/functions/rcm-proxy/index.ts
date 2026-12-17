@@ -6,6 +6,9 @@ import { officeRole } from '../_shared/customer-access-policy.ts';
 
 const RCM_API_BASE = 'https://apis.rentalcarmanager.com/booking/v3.2';
 const RCM_AGENT_API_BASE = 'https://apis.rentalcarmanager.com/agent/booking/v3.2/';
+const STEP1_FRESH_MS = 5 * 60 * 1000;
+const STEP1_STALE_MS = 60 * 60 * 1000;
+let step1Cache: { at: number; result: unknown } | null = null;
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
 });
@@ -94,6 +97,9 @@ Deno.serve(async (req: Request) => {
     const apiSecret = Deno.env.get('RCM_API_SECRET');
     if (!apiKey || !apiSecret) return fail('Booking service not configured', 503);
     const requestBody = JSON.stringify(body);
+    // Branch setup is public and rarely changes; a short cache keeps page loads off RCM's rate limit.
+    const cacheable = method === 'step1';
+    if (cacheable && step1Cache && Date.now() - step1Cache.at < STEP1_FRESH_MS) return json(step1Cache.result);
     const call = async (base: string, key: string, secret: string) => fetch(`${base}?apikey=${encodeURIComponent(key.trim())}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', signature: await hmacHex(secret.trim(), requestBody) },
       body: requestBody, signal: AbortSignal.timeout(25000),
@@ -109,9 +115,11 @@ Deno.serve(async (req: Request) => {
         if (fallback.ok) { response = fallback; text = fallbackText; }
       } catch { /* Return the original safe service error. */ }
     }
-    if (!response.ok) return fail('Booking service temporarily unavailable', response.status === 429 ? 429 : 502);
+    const stale = cacheable && step1Cache && Date.now() - step1Cache.at < STEP1_STALE_MS ? step1Cache.result : null;
+    if (!response.ok) return stale ? json(stale) : fail('Booking service temporarily unavailable', response.status === 429 ? 429 : 502);
     let result: any;
-    try { result = JSON.parse(text); } catch { return fail('Invalid booking service response', 502); }
+    try { result = JSON.parse(text); } catch { return stale ? json(stale) : fail('Invalid booking service response', 502); }
+    if (cacheable && result?.status === 'OK') step1Cache = { at: Date.now(), result };
     if (method === 'bookinginfo' && !isOffice && result.status === 'OK') {
       const customers = result.results?.customerinfo;
       if (!Array.isArray(customers) || customers.length !== 1 || typeof customers[0]?.email !== 'string' || customers[0].email.trim().toLowerCase() !== verifiedEmail) return fail('Booking access denied', 403);
