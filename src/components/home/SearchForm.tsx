@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -55,7 +55,6 @@ const SearchForm = ({
   defaultCategoryName,
   submitLabel = 'Search Available Vehicles'
 }: SearchFormProps = {}) => {
-  const navigate = useNavigate();
   const searchPage = useLocation();
   
   // Check cookies immediately on component mount
@@ -544,7 +543,9 @@ const SearchForm = ({
       has_promo_code: !!(campaignCode && campaignCode.trim()),
       promo_code: campaignCode?.trim() || null,
     });
-    navigate(`/vehicles?${searchParams.toString()}`);
+    // The production site's in-place route update can leave the homepage mounted.
+    // A full navigation reliably loads the results route with this exact itinerary.
+    window.location.assign(`/vehicles?${searchParams.toString()}`);
   };
 
   return (
