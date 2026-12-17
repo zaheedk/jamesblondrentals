@@ -18,6 +18,13 @@ test('quote links reveal no contact, licence, document or payment-token fields',
   const summary = publicQuoteSummary({ bookinginfo: [{ reservationno: 12345, totalcost: 500, vehiclecategory: 'Van', urlpathfordocuments: 'private', rebillingtoken: 'private' }], customerinfo: [{ firstname: 'Test', lastname: 'Private', email: 'private@example.invalid', address: 'private', license: 'private' }], extrafees: [{ isbondfee: true, fees: 250, private_notes: 'private' }], paymentinfo: [{ token: 'private' }] });
   expect(summary.bookinginfo[0]).toEqual({ reservationno: 12345, totalcost: 500, vehiclecategory: 'Van' });
   expect(summary.customerinfo).toEqual([{ firstname: 'Test' }]);
-  expect(summary.extrafees).toEqual([{ isbondfee: true, fees: 250 }]);
+  expect(summary.extrafees).toEqual([{ name: '', isbondfee: true, isinsurancefee: false, isoptionalfee: false, qty: 0, fees: 250, totalfeeamount: 0 }]);
+  expect(summary.rateinfo).toEqual([]);
   expect(summary).not.toHaveProperty('paymentinfo');
+});
+test('quote summary keeps the quoted rate, kilometre charge and chosen extras so the quote page can list them', () => {
+  const summary = publicQuoteSummary({ bookinginfo: [{ reservationno: 1, kmcharges_description: 'Charge per kms $ 0.44' }], customerinfo: [{ firstname: 'T' }], extrafees: [{ name: '100 KMS Bundle - 10% Discount', isoptionalfee: true, qty: 2, fees: 40, totalfeeamount: 80, glcode: 'private' }], rateinfo: [{ numberofdays: 1, dailyrateafterdiscount: 65, discountdescription: 'EarlyWeek50', ratesubtotal: 65, internal: 'x' }] });
+  expect(summary.bookinginfo[0]).toEqual({ reservationno: 1, kmcharges_description: 'Charge per kms $ 0.44' });
+  expect(summary.extrafees).toEqual([{ name: '100 KMS Bundle - 10% Discount', isbondfee: false, isinsurancefee: false, isoptionalfee: true, qty: 2, fees: 40, totalfeeamount: 80 }]);
+  expect(summary.rateinfo).toEqual([{ numberofdays: 1, numberofhours: 0, dailyrateafterdiscount: 65, discountdescription: 'EarlyWeek50', ratesubtotal: 65 }]);
 });

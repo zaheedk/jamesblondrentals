@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/integrations/supabase/client";
 import type { RCMBookingInfoResponse } from "@/lib/api/rcm-api-types";
+import { chargesFromBooking, statementFromBooking } from "@/lib/booking-charges";
 
 type QuoteInfo = {
   reservationRef: string;
@@ -37,6 +38,10 @@ type QuoteInfo = {
   lastName: string;
   email: string;
   mandatoryFees: Array<{ name: string; amount: number }>;
+  /** Display only: the booking's rate periods, per-km charge, insurance and extras (not used for amounts). */
+  rateLines: Array<{ label: string; amount: number }>;
+  kmChargeDescription: string;
+  chosen: Array<{ name: string; amount: number }>;
 };
 
 const DEPOSIT_AMOUNT = 50;
@@ -152,6 +157,19 @@ const CompleteBooking = () => {
             amount: num(fee.totalfeeamount ?? fee.amount),
           }))
           .filter((fee) => !/bond/i.test(fee.name)),
+        ...(() => {
+          const statement = statementFromBooking(response.results);
+          const charges = chargesFromBooking(response.results?.extrafees);
+          const mandatoryNames = new Set((info.mandatoryfees || []).map((fee) => fee.name || "Fee"));
+          return {
+            rateLines: statement.rateLines,
+            kmChargeDescription: statement.kmChargeDescription,
+            chosen: [
+              ...(charges.insurance ? [{ name: charges.insurance.name, amount: charges.insurance.amount }] : []),
+              ...charges.extras.map((extra) => ({ name: extra.quantity > 1 ? `${extra.name} (x${extra.quantity})` : extra.name, amount: extra.price * extra.quantity })),
+            ].filter((fee) => !mandatoryNames.has(fee.name)),
+          };
+        })(),
       });
     } catch (err) {
       console.error("Quote lookup failed:", err);
@@ -297,7 +315,14 @@ const CompleteBooking = () => {
               <Separator />
 
               <div className="space-y-2 text-sm">
-                {quote.days > 0 && quote.dailyRate > 0 && (
+                {quote.rateLines.map((line) => (
+                  <div key={line.label} className="flex justify-between gap-4">
+                    <span>{line.label}</span>
+                    <span className="shrink-0">{money(line.amount)}</span>
+                  </div>
+                ))}
+                {quote.kmChargeDescription && <div className="text-muted-foreground">{quote.kmChargeDescription}</div>}
+                {quote.rateLines.length === 0 && quote.days > 0 && quote.dailyRate > 0 && (
                   <div className="flex justify-between">
                     <span>
                       {quote.days} day{quote.days === 1 ? "" : "s"} @ {money(quote.dailyRate)} / day
@@ -305,6 +330,12 @@ const CompleteBooking = () => {
                     <span>{money(quote.days * quote.dailyRate)}</span>
                   </div>
                 )}
+                {quote.chosen.map((fee) => (
+                  <div key={fee.name} className="flex justify-between gap-4">
+                    <span>{fee.name}</span>
+                    <span className="shrink-0">{fee.amount > 0 ? money(fee.amount) : "Included"}</span>
+                  </div>
+                ))}
                 {quote.mandatoryFees.map((fee) => (
                   <div key={fee.name} className="flex justify-between">
                     <span>{fee.name}</span>
