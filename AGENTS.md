@@ -21,7 +21,7 @@
 - Historical call training contributes anonymised intent patterns and synthetic scenarios only, never raw audio/transcripts or customer identifiers in agent knowledge; historic staff actions cannot grant transfer, purchasing, payment or booking-edit authority because recordings are evidence, not policy.
 - Voice-agent language switching only works when the language_detection built-in tool is enabled and called with the ISO code (hi, zh, ta, ko, fil), never the language name, and is called only after the caller agrees (or asks), silently before any reply in the new language because the default English voice otherwise answers first; Hindi and Chinese presets use native library voices (Niraj, Jason Chen) on eleven_multilingual_v2, and the prompt pins masculine first-person Hindi wording because those voices are male.
 
-- Broker demo defaults to an in-memory rehearsal API; live calls use a fixed-destination server signing relay, persist no secrets and need explicit confirmation; live updates stay disabled.
+- Broker demo defaults to an in-memory rehearsal API; live calls use a fixed server signing relay, store no secrets and need confirmation; live updates stay off.
 
 - Truck-hire hubs and city pages reuse TruckHireLocations for collection addresses and city links; this keeps nearby-search content consistent without changing live RCM search or inventing additional branches.
 
@@ -50,4 +50,4 @@
 
 - RCM proxy signs server-side, permits public search and verified owner/admin reads, and denies generic writes; restoration uses dedicated validated operations, never reopening the relay.
 - RCM quote access uses hashed expiring fragment credentials, live email scope and a summary whitelist; bare references only request fixed-recipient emails. Financial writes await verified provider contracts.
-- Browser RCM writes go only through rcm-checkout (rules in supabase/functions/AGENTS.md); rcm-proxy stays read-only.
+- Browser RCM writes go only through rcm-checkout; rcm-proxy stays read-only.
