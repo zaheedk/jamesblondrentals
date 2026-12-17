@@ -618,3 +618,8 @@
 - [x] Brokers (ECR, Zuzuche): our rates, RCM availability, booking created in RCM with our rate
 - [ ] Staff: delete RCM test quotation 18341 (Test DoNotAction) and earlier test 18317
 - [ ] Not restored: Klarna on the RCM checkout for customers who are not signed in
+
+## Competitor rates (Phase 2) — 18 December 2026
+- [x] Tables, daily schedule and price-reading/recommendation rules (9 tests pass); owner confirmed 5% under the typical price.
+- [ ] Price collector function deployed and a live collection run checked.
+- [ ] Competitor rates screen in System setup with Apply recommended rates.

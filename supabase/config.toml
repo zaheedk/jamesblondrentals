@@ -49,3 +49,6 @@ verify_jwt = false
     verify_jwt = false
   [functions.booking-payments]
     verify_jwt = false
+
+[functions.competitor-rates]
+verify_jwt = false

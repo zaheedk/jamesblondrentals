@@ -2148,6 +2148,167 @@ export type Database = {
           },
         ]
       }
+      competitor_rate_quotes: {
+        Row: {
+          collected_on: string
+          created_at: string
+          daily_rate: number
+          days: number
+          id: string
+          market_code: string
+          pickup_date: string
+          search_id: string
+          supplier: string
+          total: number
+          vehicle: string
+          vehicle_class: string
+        }
+        ComputedFields: never
+        Insert: {
+          collected_on: string
+          created_at?: string
+          daily_rate: number
+          days: number
+          id?: string
+          market_code: string
+          pickup_date: string
+          search_id: string
+          supplier?: string
+          total: number
+          vehicle?: string
+          vehicle_class: string
+        }
+        Update: {
+          collected_on?: string
+          created_at?: string
+          daily_rate?: number
+          days?: number
+          id?: string
+          market_code?: string
+          pickup_date?: string
+          search_id?: string
+          supplier?: string
+          total?: number
+          vehicle?: string
+          vehicle_class?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competitor_rate_quotes_search_id_fkey"
+            columns: ["search_id"]
+            isOneToOne: false
+            referencedRelation: "competitor_rate_searches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      competitor_rate_searches: {
+        Row: {
+          car_group: string
+          collected_on: string
+          created_at: string
+          days: number
+          error: string | null
+          finished_at: string | null
+          id: string
+          market_code: string
+          pickup_date: string
+          quotes_found: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          car_group?: string
+          collected_on: string
+          created_at?: string
+          days: number
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          market_code: string
+          pickup_date: string
+          quotes_found?: number
+          status?: string
+        }
+        Update: {
+          car_group?: string
+          collected_on?: string
+          created_at?: string
+          days?: number
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          market_code?: string
+          pickup_date?: string
+          quotes_found?: number
+          status?: string
+        }
+        Relationships: []
+      }
+      competitor_rate_watches: {
+        Row: {
+          active: boolean
+          car_group: string
+          category_id: string
+          ceiling_rate: number | null
+          class_match: string[]
+          created_at: string
+          floor_rate: number
+          id: string
+          location_id: string
+          market_code: string
+          offset_percent: number
+          strategy: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          car_group?: string
+          category_id: string
+          ceiling_rate?: number | null
+          class_match: string[]
+          created_at?: string
+          floor_rate?: number
+          id?: string
+          location_id: string
+          market_code: string
+          offset_percent?: number
+          strategy?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          car_group?: string
+          category_id?: string
+          ceiling_rate?: number | null
+          class_match?: string[]
+          created_at?: string
+          floor_rate?: number
+          id?: string
+          location_id?: string
+          market_code?: string
+          offset_percent?: number
+          strategy?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competitor_rate_watches_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "competitor_rate_watches_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_documents: {
         Row: {
           created_at: string
