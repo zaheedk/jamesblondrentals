@@ -1,5 +1,5 @@
 import {test,expect} from "bun:test";
-import {available,displaySearchResults,quote,type Source,type Vehicle,type Search} from "../supabase/functions/interim-bookings/engine";
+import {available,displaySearchResults,rcmCandidates,servable,quote,type Source,type Vehicle,type Search} from "../supabase/functions/interim-bookings/engine";
 import raw from "../supabase/functions/interim-bookings/source-data.json";
 const clean=(rows:Record<string,unknown>[])=>rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v==null?"":String(v)])));
 const source:Source={rates:raw.rates,insurance:clean(raw.insurance),extras:clean(raw.extras),mileage:clean(raw.mileage)};
@@ -11,13 +11,17 @@ test("unavailable categories remain visible and next date respects the full hire
  expect(results).toHaveLength(1);
  expect(results[0].available).toBe(false);
  expect(results[0].count).toBe(0);
- expect(results[0].next_available_date).toBe("2026-12-10T10:00");
+ // Our own holds no longer decide later dates: every priced, open start is offered to RCM to confirm.
+ expect(results[0].stock).toBe(1);
+ expect(results[0].next_available_offsets[0]).toBe(1);
+ expect(results[0]).not.toHaveProperty("next_available_date");
  expect(results[0]).not.toHaveProperty("registration");
 });
 test("blocked vehicles stay visible but never receive an invented availability date",()=>{
  const [result]=displaySearchResults([{...v,status:"blocked"}],s,[],source,now);
  expect(result.available).toBe(false);
- expect(result.next_available_date).toBeUndefined();
+ expect(result.stock).toBe(0);
+ expect(result.next_available_offsets).toEqual([]);
 });
 test("available and unavailable categories appear together without unrelated branch stock",()=>{
  const results=displaySearchResults([v,{...v,id:"blocked",category:"Premium 7-Seater SUV",status:"blocked"},{...v,id:"other",category:"Other",branch:"CAP"}],s,[],source,now);
@@ -33,4 +37,14 @@ test("the five new Hamilton vehicles are available and priced for website bookin
   expect(available(vehicle as Vehicle,hamilton,[],now)).toBe(true);
   expect(quote(vehicle as Vehicle,hamilton,source,now).rental).toBeGreaterThan(0);
  }
+});
+
+test("RCM candidates list every usable unit with the ones our records show free first",()=>{
+ const held={vehicle_id:"held",starts_at:"2026-12-07T09:00:00+13:00",ends_at:"2026-12-09T09:00:00+13:00",pickup_branch:"AKL",dropoff_branch:"AKL",active:true};
+ const fleet=[{...v,id:"held"},{...v,id:"free"},{...v,id:"blocked",status:"blocked"},{...v,id:"elsewhere",branch:"CAP"}];
+ const {groups}=rcmCandidates(fleet,s,[held],source,now);
+ expect(groups.get("Premium Compact")).toMatchObject({ids:["free","held"],free:1});
+ expect(servable({...v,status:"blocked"},s,[])).toBe(false);
+ // A category whose only unit is held in our records is still a candidate for RCM to decide.
+ expect(rcmCandidates([{...v,id:"held"}],s,[held],source,now).groups.get("Premium Compact")).toMatchObject({ids:["held"],free:0});
 });

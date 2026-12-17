@@ -179,7 +179,6 @@ export function displaySearchResults(vehicles: Vehicle[], s: Search, rows: Occup
         }
       } catch { /* Closed dates and unverified prices are not bookable dates. */ }
     }
-    const next_available_date = !count && next_available_offsets.length ? shiftDays(s.pickup, next_available_offsets[0]) : undefined;
-    return {...(current || {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:0,rental:0,bond:0,mileage:{allowance:"",per_km:0},extras:[],after_hours:{pickup:false,dropoff:false,fee:0,total:0},class2:/19m³-20m³/.test(v.category),insurance:[],pricing_note:""}),count,stock,available:count>0,next_available_date,next_available_offsets,unavailable_message:message || undefined};
+    return {...(current || {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:0,rental:0,bond:0,mileage:{allowance:"",per_km:0},extras:[],after_hours:{pickup:false,dropoff:false,fee:0,total:0},class2:/19m³-20m³/.test(v.category),insurance:[],pricing_note:""}),count,stock,available:count>0,next_available_offsets,unavailable_message:message || undefined};
   });
 }

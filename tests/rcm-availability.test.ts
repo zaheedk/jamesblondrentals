@@ -11,8 +11,15 @@ describe("RCM availability gate", () => {
   it("omits RCM-unavailable vehicles from available-only search", () => {
     expect(applyRcmSearch([{ category: "2 Ton Box", count: 2 }], reply(0), false)).toEqual([]);
   });
-  it("never overrides local unavailability when RCM has stock", () => {
-    expect(applyRcmSearch([{ category: "2 Ton Box", count: 0, available: false }], reply(1), true)[0]).toMatchObject({ count: 0, available: false });
+  it("offers a category RCM confirms even when our own records hold every unit", () => {
+    expect(applyRcmSearch([{ category: "2 Ton Box", count: 0, stock: 1, available: false, next_available_date: "2026-12-24T08:00" }], reply(1), true)[0]).toMatchObject({ count: 1, available: true, rcm_check: { result: "available" } });
+  });
+  it("never offers a category we cannot price or have no usable unit for, whatever RCM says", () => {
+    expect(applyRcmSearch([{ category: "2 Ton Box", count: 0, stock: 0, available: false }], reply(1), true)[0]).toMatchObject({ count: 0, available: false });
+    expect(applyRcmSearch([{ category: "2 Ton Box", count: 0, stock: 1, available: false, unavailable_message: "Please contact us for a quote." }], reply(1), true)[0]).toMatchObject({ count: 0, available: false });
+  });
+  it("never offers our own free stock when RCM says it is fully booked", () => {
+    expect(applyRcmSearch([{ category: "2 Ton Box", count: 2, stock: 2, available: true }], reply(0), true)[0]).toMatchObject({ count: 0, available: false });
   });
   it.each([null, { status: "ERR", error: "down" }, { status: "OK", results: {} }, reply(1)])("never offers unconfirmed categories when RCM cannot answer or omits them: %j", data => {
     const local = [{ category: "Economy", count: 2, available: true, next_available_date: "2027-01-10T09:00" }];
