@@ -31,6 +31,12 @@ interface PaymentSummaryProps {
   payment: number;
   balanceDue: number;
   totalLabel?: string;
+  /** The booking's own rate periods, e.g. "1 day @$65.00 per day (50% discount included - EarlyWeek50)". */
+  rateLines?: Array<{ label: string; amount: number }>;
+  /** The booking's per-kilometre charge, e.g. "Charge per kms $0.44". */
+  kmChargeDescription?: string;
+  /** Each payment and refund recorded on the booking. */
+  payments?: Array<{ label: string; detail: string; amount: number }>;
 }
 
 const PaymentSummary = ({
@@ -47,7 +53,12 @@ const PaymentSummary = ({
   payment,
   balanceDue,
   totalLabel = "Total Cost",
+  rateLines,
+  kmChargeDescription,
+  payments: paymentLines,
 }: PaymentSummaryProps) => {
+  const hasRateLines = !!rateLines && rateLines.length > 0;
+  const hasPaymentLines = !!paymentLines && paymentLines.length > 0;
   const effectiveRentalDays = Math.max(1, rentalDays || 1);
 
   // Check for midweek discount (for display purposes only - only for qualifying vehicles)
@@ -101,11 +112,21 @@ const PaymentSummary = ({
         </AccordionTrigger>
         <AccordionContent className="pb-4">
           <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span>Vehicle rate ({effectiveRentalDays} {effectiveRentalDays === 1 ? 'day' : 'days'})</span>
-              <span>{formatCurrency(dailyRate * effectiveRentalDays)}</span>
-            </div>
-            {hasDiscount && (
+            {hasRateLines ? rateLines.map((line, index) => (
+              <div key={index} className="flex justify-between gap-4 text-sm">
+                <span>{line.label}</span>
+                <span className="shrink-0">{formatCurrency(line.amount)}</span>
+              </div>
+            )) : (
+              <div className="flex justify-between text-sm">
+                <span>Vehicle rate ({effectiveRentalDays} {effectiveRentalDays === 1 ? 'day' : 'days'})</span>
+                <span>{formatCurrency(dailyRate * effectiveRentalDays)}</span>
+              </div>
+            )}
+            {kmChargeDescription && (
+              <div className="text-sm text-muted-foreground">{kmChargeDescription}</div>
+            )}
+            {hasDiscount && !hasRateLines && (
               <div className="flex justify-between text-sm text-primary">
                 <span>50% Midweek Discount Applied</span>
                 <span></span>
@@ -146,7 +167,25 @@ const PaymentSummary = ({
               </div>
             )}
 
-            {payment > 0 && (
+            {hasPaymentLines && (
+              <div className="border-t border-border mt-2 pt-2 space-y-1">
+                {paymentLines.map((line, index) => (
+                  <div key={index} className="flex justify-between gap-4 text-sm">
+                    <span>
+                      {line.label}
+                      {line.detail && <span className="block text-xs text-muted-foreground">{line.detail}</span>}
+                    </span>
+                    <span className="shrink-0">{formatCurrency(line.amount)}</span>
+                  </div>
+                ))}
+                <div className="flex justify-between text-sm font-medium pt-1">
+                  <span>Booking balance due</span>
+                  <span>{formatCurrency(displayBalanceDue)}</span>
+                </div>
+              </div>
+            )}
+
+            {!hasPaymentLines && payment > 0 && (
               <div className="border-t border-border mt-2 pt-2">
                 <div className="flex justify-between text-sm">
                   <span>Payment made</span>

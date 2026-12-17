@@ -33,3 +33,55 @@ export function chargesFromBooking(extraFees: unknown): { insurance: BookingInsu
 
   return { insurance: cover ? { name: named(cover), amount: feeTotal(cover) } : null, extras, mandatory };
 }
+
+export type BookingRateLine = { label: string; amount: number };
+export type BookingPayment = { label: string; detail: string; amount: number };
+export type BookingStatement = {
+  rateLines: BookingRateLine[];
+  kmChargeDescription: string;
+  payments: BookingPayment[];
+  total: number | null;
+  paid: number;
+  balance: number | null;
+};
+
+const text = (value: unknown) => String(value ?? "").replace(/\s+/g, " ").trim();
+const nzd = (n: number) => `$${n.toFixed(2)}`;
+
+/**
+ * The booking's statement the way the booking system's own confirmation lists it: each rate period
+ * with its discount, the per-km charge, the total of the rate plus every fee, and each payment.
+ * The booking's own `totalcost` can read 0, so the total is rebuilt from its parts.
+ */
+export function statementFromBooking(results: unknown): BookingStatement {
+  const r = (results && typeof results === "object" ? results : {}) as Record<string, unknown>;
+  const list = (v: unknown) => (Array.isArray(v) ? v : []).filter((x): x is Record<string, unknown> => !!x && typeof x === "object");
+  const info = list(r.bookinginfo)[0] ?? {};
+
+  const rateLines = list(r.rateinfo).map((rate) => {
+    const days = money(rate.numberofdays), hours = money(rate.numberofhours);
+    const daily = money(rate.dailyrateafterdiscount);
+    const period = days > 0 ? `${days} ${days === 1 ? "day" : "days"} @${nzd(daily)} per day` : `${hours} hours`;
+    const discount = text(rate.discountdescription);
+    return { label: discount ? `${period} (${discount})` : period, amount: money(rate.ratesubtotal) };
+  });
+
+  const feesTotal = list(r.extrafees).reduce((sum, fee) => sum + feeTotal(fee), 0);
+  const total = rateLines.length > 0 ? Math.round((rateLines.reduce((s, l) => s + l.amount, 0) + feesTotal) * 100) / 100 : null;
+
+  const payments = list(r.paymentinfo).map((p) => ({
+    label: text(p.paymenttype) || "Payment",
+    detail: [text(p.paymentdate), text(p.billinglocation)].filter(Boolean).join(" "),
+    amount: money(p.paidamount),
+  }));
+  const paid = Math.round(payments.reduce((s, p) => s + p.amount, 0) * 100) / 100;
+
+  return {
+    rateLines,
+    kmChargeDescription: text(info.kmcharges_description).replace(/\$\s+/, "$"),
+    payments,
+    total,
+    paid,
+    balance: total === null ? null : Math.round((total - paid) * 100) / 100,
+  };
+}

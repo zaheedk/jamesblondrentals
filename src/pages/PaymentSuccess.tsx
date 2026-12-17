@@ -1,5 +1,5 @@
 import { cleanVehicleName, resolveLocationName, vehicleNameDetail } from "@/lib/booking-display";
-import { chargesFromBooking } from "@/lib/booking-charges";
+import { chargesFromBooking, statementFromBooking, type BookingStatement } from "@/lib/booking-charges";
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,7 @@ interface BookingDetails {
   driverageId?: string | number;
   insuranceId?: string | number;
   extraKmsId?: string | number;
+  statement?: BookingStatement;
 }
 
 declare global {
@@ -487,6 +488,7 @@ const PaymentSuccess = () => {
               // The insurance and extras the customer chose are on the booking itself; the browser's
               // remembered choices are cleared after payment, so they are only a fallback.
               const savedCharges = chargesFromBooking(apiExtraFees);
+              const statement = statementFromBooking(apiResponse.results);
               const apiMandatoryFeesFromExtraFees = apiExtraFees
                 .filter((fee: any) => !fee.isoptionalfee && !fee.isinsurancefee)
                 .map((fee: any) => ({
@@ -602,8 +604,8 @@ const PaymentSuccess = () => {
                 return sum + (fee.amount || 0);
               }, 0);
               
-              const extrasTotal = (sessionData?.selectedExtras || []).reduce(
-                (sum, extra) => sum + (extra.price || 0), 
+              const extrasTotal = (savedCharges.extras.length > 0 ? savedCharges.extras : (sessionData?.selectedExtras || [])).reduce(
+                (sum, extra) => sum + (extra.price || 0) * (extra.quantity || 1),
                 0
               );
               
@@ -649,7 +651,8 @@ const PaymentSuccess = () => {
                 dropoffLocationId: (bookingInfo as any).dropofflocationid || sessionData?.dropoffLocationId,
                 driverageId: (bookingInfo as any).ageid || sessionData?.driverageId || sessionData?.ageId,
                 insuranceId: (bookingInfo as any).insuranceid || sessionData?.insuranceId,
-                extraKmsId: (bookingInfo as any).extrakmsid || sessionData?.extraKmsId
+                extraKmsId: (bookingInfo as any).extrakmsid || sessionData?.extraKmsId,
+                statement
               };
               
               setBookingDetails(convertedDetails);
@@ -1098,7 +1101,11 @@ const PaymentSuccess = () => {
               mandatoryFees={bookingDetails.mandatoryFees}
               totalCost={bookingDetails.totalcost || bookingDetails.totalRateAfterDiscount || bookingDetails.basePrice}
               payment={bookingDetails.payment || bookingDetails.paymentAmount}
-              balanceDue={bookingDetails.balancedue}
+              balanceDue={bookingDetails.statement?.balance ?? bookingDetails.balancedue}
+              bookingInfoTotalCost={bookingDetails.statement?.total ?? undefined}
+              rateLines={bookingDetails.statement?.rateLines}
+              kmChargeDescription={bookingDetails.statement?.kmChargeDescription}
+              payments={bookingDetails.statement?.payments}
             />
             
             {paymentStatus === "success" ? (
