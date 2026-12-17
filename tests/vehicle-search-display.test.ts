@@ -7,11 +7,23 @@ import {
   requiresClass2Licence,
 } from "../src/lib/vehicle-search-display";
 import type { Vehicle } from "../src/lib/types";
+import { parseSearchDate } from "../src/lib/midweek-discount";
 
 const vehicle = (id: number, available: boolean | number, category: number): Vehicle => ({
   id, available, vehicleCategoryTypeId: category, make: "Test", model: "Vehicle", year: 2026,
   type: "van", price: 115, priceUnit: "day", seats: 3, transmission: "automatic",
   fuelType: "diesel", fuelEfficiency: "N/A", location: "11", features: [], images: [], description: "",
+});
+
+describe("vehicle search date compatibility", () => {
+  test("accepts both ISO link dates and RCM display dates", () => {
+    expect(parseSearchDate("2027-01-19")?.getFullYear()).toBe(2027);
+    expect(parseSearchDate("2027-01-19")?.getMonth()).toBe(0);
+    expect(parseSearchDate("2027-01-19")?.getDate()).toBe(19);
+    expect(parseSearchDate("20/12/2026")?.getFullYear()).toBe(2026);
+    expect(parseSearchDate("20/12/2026")?.getMonth()).toBe(11);
+    expect(parseSearchDate("20/12/2026")?.getDate()).toBe(20);
+  });
 });
 
 describe("Wellington vehicle search display", () => {

@@ -42,6 +42,20 @@ export function rememberCheckoutToken(reference: unknown, token: unknown) {
 const STEP1_CACHE_MS = 5 * 60 * 1000;
 const DEFAULT_CONFIG: RCMApiConfig = { apiUrl: RCM_PROXY_URL };
 
+// Older vehicle links can carry ISO dates, while RCM only accepts dd/MM/yyyy or dd/MMM/yyyy.
+// Normalise at the single client boundary so every search, quote and booking path behaves alike.
+export function normalizeRcmRequestDates(body?: Record<string, any> | null) {
+  if (!body) return body;
+  const normalized = { ...body };
+  for (const key of ['pickupdate', 'dropoffdate']) {
+    const value = normalized[key];
+    if (typeof value !== 'string') continue;
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (iso) normalized[key] = `${iso[3]}/${iso[2]}/${iso[1]}`;
+  }
+  return normalized;
+}
+
 class RCMApiClient {
   config: RCMApiConfig;
   private initialized: boolean = false;
@@ -192,7 +206,7 @@ class RCMApiClient {
       console.log(`Making RCM API request via proxy for method ${requestMethod}`);
       console.log(`Request time: ${requestStartTime.toISOString()}`);
       
-      const requestBody = { ...body, method: requestMethod };
+      const requestBody = { ...normalizeRcmRequestDates(body), method: requestMethod };
       
       // Store request details for diagnostics
       this.lastRequestDetails = {

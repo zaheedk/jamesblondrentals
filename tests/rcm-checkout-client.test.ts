@@ -32,4 +32,11 @@ describe("website RCM checkout routing", () => {
     expect(calls.map(c => c.url.split("/functions/v1/")[1])).toEqual(["rcm-proxy", "rcm-proxy"]);
     expect(calls[1].body.token).toBeUndefined();
   });
+  it("converts ISO search dates to RCM's format and preserves existing RCM dates", async () => {
+    const { rcmApi } = await import("@/lib/api/rcm-api");
+    await rcmApi.getStep2({ pickupdate: "2027-01-19", dropoffdate: "2027-01-20" } as any);
+    await rcmApi.getStep2({ pickupdate: "20/12/2026", dropoffdate: "22/12/2026" } as any);
+    expect(calls[0].body.body).toMatchObject({ pickupdate: "19/01/2027", dropoffdate: "20/01/2027" });
+    expect(calls[1].body.body).toMatchObject({ pickupdate: "20/12/2026", dropoffdate: "22/12/2026" });
+  });
 });

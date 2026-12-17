@@ -22,8 +22,9 @@ import ExitIntentPopup from "@/components/ExitIntentPopup";
 import PageSEO from '@/components/PageSEO';
 import BookingSteps from "@/components/booking/BookingSteps";
 import TrustGuaranteeBanner from "@/components/booking/TrustGuaranteeBanner";
-import { parse, format, addDays } from "date-fns";
+import { format, addDays } from "date-fns";
 import { orderVehicleSearchResults } from "@/lib/vehicle-search-display";
+import { parseSearchDate } from "@/lib/midweek-discount";
 
 interface RcmVehicleWithPricing {
   vehicle: RCMAvailableCar;
@@ -489,8 +490,12 @@ const Vehicles = () => {
     }));
     
     const checkNextAvailableDates = async () => {
-      const pickupDateParsed = parse(pickupDate, 'dd/MM/yyyy', new Date());
-      const dropoffDateParsed = parse(dropoffDate, 'dd/MM/yyyy', new Date());
+      const pickupDateParsed = parseSearchDate(pickupDate);
+      const dropoffDateParsed = parseSearchDate(dropoffDate);
+      if (!pickupDateParsed || !dropoffDateParsed) {
+        setVehicles(prev => prev.map(v => ({ ...v, isCheckingAvailability: false })));
+        return;
+      }
       const rentalDurationMs = dropoffDateParsed.getTime() - pickupDateParsed.getTime();
       
       // Check each day offset from 1 to 7
