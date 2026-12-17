@@ -9,7 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Loader2, Search, ImageIcon, ChevronLeft, ChevronRight, LogOut, RotateCw } from "lucide-react";
+import { Loader2, Search, ImageIcon, ChevronLeft, ChevronRight, LogOut, RotateCw, RotateCcw, Download } from "lucide-react";
+import { nextTurn, type QuarterTurn } from "@/lib/agreement-photo-layout";
+import { batchZipName, buildPhotoZip, downloadBlob, loadBatchTurns, saveBatchTurns, turnPhotoBlob, type ZipPhoto } from "@/lib/photo-batch-download";
+
+type ZipState =
+  | { status: "working"; done: number; total: number }
+  | { status: "ready"; blob: Blob; name: string }
+  | { status: "error"; message: string };
 
 type PhotoItem = { url: string; thumbUrl?: string; name: string; folder: string };
 type BatchGroup = {
@@ -62,6 +69,7 @@ const PhotoGallery = () => {
   const [searched, setSearched] = useState(false);
   const [viewingIndex, setViewingIndex] = useState<number | null>(null);
   const [activeBatchPhotos, setActiveBatchPhotos] = useState<PhotoItem[]>([]);
+  const [activeBatch, setActiveBatch] = useState<BatchGroup | null>(null);
   const [searchMode, setSearchMode] = useState<"reservation" | "rego" | "recent">("recent");
 
   // All discovered batches (for recent feed & infinite scroll)
@@ -580,21 +588,49 @@ const PhotoGallery = () => {
   const displayBatches = searchMode === "rego" ? batches : searchMode === "recent" ? allBatches.slice(0, visibleCount) : [];
   const hasResults = searchMode === "reservation" ? flatPhotos.length > 0 : displayBatches.length > 0;
 
-  // Per-photo rotation state: keyed by photo URL, value is degrees (0, 90, 180, 270)
-  const [photoRotations, setPhotoRotations] = useState<Record<string, number>>({});
+  // Photo turns are remembered per batch (by photo file name) on this computer.
+  const [batchTurns, setBatchTurns] = useState<Record<string, Record<string, QuarterTurn>>>({});
   // Track the last rotation applied so new photos inherit it
-  const [currentRotation, setCurrentRotation] = useState(0);
+  const [currentRotation, setCurrentRotation] = useState<QuarterTurn>(0);
+  const [zipStates, setZipStates] = useState<Record<string, ZipState>>({});
+
+  const turnsKeyFor = (batch: BatchGroup | null) => (batch ? getBatchKey(batch) : "flat");
+  const turnsFor = (batch: BatchGroup | null): Record<string, QuarterTurn> =>
+    batchTurns[turnsKeyFor(batch)] ?? (batch ? loadBatchTurns(batch) : {});
+
+  const updateTurns = (batch: BatchGroup | null, change: (turns: Record<string, QuarterTurn>) => Record<string, QuarterTurn>) => {
+    const key = turnsKeyFor(batch);
+    setBatchTurns((prev) => {
+      const next = change(prev[key] ?? (batch ? loadBatchTurns(batch) : {}));
+      if (batch) saveBatchTurns(batch, next);
+      return { ...prev, [key]: next };
+    });
+    // A prepared zip no longer matches the photos once one is turned.
+    setZipStates((prev) => {
+      if (!(key in prev) || prev[key].status === "working") return prev;
+      const { [key]: _dropped, ...rest } = prev;
+      return rest;
+    });
+  };
+
+  const turnBatch = (batch: BatchGroup, dir: 1 | -1) =>
+    updateTurns(batch, (turns) => {
+      const next = { ...turns };
+      batch.photos.forEach((photo) => { next[photo.name] = nextTurn(turns[photo.name], dir); });
+      return next;
+    });
 
   const navigatePhoto = (direction: number) => {
     if (viewingIndex === null) return;
     const next = viewingIndex + direction;
     if (next >= 0 && next < activeBatchPhotos.length) {
-      const nextUrl = activeBatchPhotos[next].url;
+      const nextName = activeBatchPhotos[next].name;
+      const turns = turnsFor(activeBatch);
       // If the next photo hasn't been explicitly rotated, apply the current rotation
-      if (!(nextUrl in photoRotations)) {
-        setPhotoRotations(prev => ({ ...prev, [nextUrl]: currentRotation }));
+      if (!(nextName in turns)) {
+        updateTurns(activeBatch, (prev) => ({ ...prev, [nextName]: currentRotation }));
       } else {
-        setCurrentRotation(photoRotations[nextUrl]);
+        setCurrentRotation(turns[nextName]);
       }
       setViewingIndex(next);
     }
@@ -602,19 +638,62 @@ const PhotoGallery = () => {
 
   const rotateCurrentPhoto = () => {
     if (viewingIndex === null || !activeBatchPhotos[viewingIndex]) return;
-    const url = activeBatchPhotos[viewingIndex].url;
-    const newRotation = ((photoRotations[url] || 0) + 90) % 360;
-    setPhotoRotations(prev => ({
-      ...prev,
-      [url]: newRotation,
-    }));
+    const name = activeBatchPhotos[viewingIndex].name;
+    const newRotation = nextTurn(turnsFor(activeBatch)[name], 1);
+    updateTurns(activeBatch, (prev) => ({ ...prev, [name]: newRotation }));
     setCurrentRotation(newRotation);
   };
 
-  const openLightbox = (photo: PhotoItem, batchPhotos: PhotoItem[]) => {
+  const openLightbox = (photo: PhotoItem, batchPhotos: PhotoItem[], batch: BatchGroup | null = null) => {
     setActiveBatchPhotos(batchPhotos);
+    setActiveBatch(batch);
     const idx = batchPhotos.findIndex(p => p.url === photo.url);
     setViewingIndex(idx >= 0 ? idx : 0);
+  };
+
+  const fetchPhotoBlob = async (photo: PhotoItem): Promise<Blob> => {
+    let response = await fetch(photo.url, { mode: "cors" }).catch(() => null);
+    if (!response?.ok) {
+      // The private link shown on the page may have expired; ask for a fresh one.
+      response = await fetch(await privatePhotoUrl(`${photo.folder}/${photo.name}`), { mode: "cors" });
+    }
+    if (!response.ok) throw new Error(`Photo ${photo.name} could not be downloaded`);
+    return response.blob();
+  };
+
+  const downloadBatch = async (batch: BatchGroup) => {
+    const key = getBatchKey(batch);
+    const current = zipStates[key];
+    if (current?.status === "working") return;
+    if (current?.status === "ready") { downloadBlob(current.blob, current.name); return; }
+
+    const photos = batch.photos;
+    const turns = turnsFor(batch);
+    const files: ZipPhoto[] = new Array(photos.length);
+    let done = 0;
+    setZipStates((prev) => ({ ...prev, [key]: { status: "working", done: 0, total: photos.length } }));
+    try {
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < photos.length) {
+          const index = cursor++;
+          const photo = photos[index];
+          const turn = turns[photo.name] || 0;
+          const blob = await turnPhotoBlob(await fetchPhotoBlob(photo), turn);
+          files[index] = { name: photo.name, blob, turned: turn !== 0 };
+          done += 1;
+          setZipStates((prev) => ({ ...prev, [key]: { status: "working", done, total: photos.length } }));
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(6, photos.length) }, worker));
+      const blob = await buildPhotoZip(files);
+      const name = batchZipName(batch);
+      setZipStates((prev) => ({ ...prev, [key]: { status: "ready", blob, name } }));
+      downloadBlob(blob, name);
+    } catch (error) {
+      console.error("Photo zip failed:", error);
+      setZipStates((prev) => ({ ...prev, [key]: { status: "error", message: "The zip could not be made because a photo failed to download. Please try again." } }));
+    }
   };
 
   const totalCount = searchMode === "reservation" ? flatPhotos.length : displayBatches.reduce((s, b) => s + b.photos.length, 0);
@@ -718,7 +797,10 @@ const PhotoGallery = () => {
                 {allBatches.length}{hasMoreSearchBatches ? "+" : ""} batch(es) found — showing {Math.min(visibleCount, allBatches.length)}
             </p>
             <div className="space-y-6">
-              {displayBatches.map((batch, bi) => (
+              {displayBatches.map((batch) => {
+                const turns = turnsFor(batch);
+                const zipState = zipStates[getBatchKey(batch)];
+                return (
                 <Card key={`${batch.reservationNo}-${batch.rego}-${batch.batchId}`}>
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -743,21 +825,60 @@ const PhotoGallery = () => {
                         </div>
                       )
                     ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                        {batch.photos.map((photo, pi) => (
-                          <div
-                            key={pi}
-                            className="relative aspect-square rounded-lg overflow-hidden cursor-pointer border border-border hover:ring-2 hover:ring-primary transition-all"
-                            onClick={() => openLightbox(photo, batch.photos)}
+                      <>
+                        <div className="flex flex-wrap items-center gap-2 mb-3">
+                          <Button variant="outline" size="sm" onClick={() => turnBatch(batch, -1)}>
+                            <RotateCcw className="h-4 w-4 mr-1" />
+                            Turn all left
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => turnBatch(batch, 1)}>
+                            <RotateCw className="h-4 w-4 mr-1" />
+                            Turn all right
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="sm:ml-auto"
+                            disabled={zipState?.status === "working"}
+                            onClick={() => downloadBatch(batch)}
                           >
-                            <img src={photo.thumbUrl ?? photo.url} alt={photo.name} className="w-full h-full object-cover" loading="lazy" decoding="async" />
-                          </div>
-                        ))}
-                      </div>
+                            {zipState?.status === "working"
+                              ? <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                              : <Download className="h-4 w-4 mr-1" />}
+                            {zipState?.status === "working"
+                              ? `Preparing ${zipState.done} of ${zipState.total}…`
+                              : zipState?.status === "ready"
+                                ? "Save zip again"
+                                : "Download all (zip)"}
+                          </Button>
+                        </div>
+                        {zipState?.status === "error" && (
+                          <p role="alert" className="mb-3 text-sm text-destructive">{zipState.message}</p>
+                        )}
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                          {batch.photos.map((photo, pi) => (
+                            <div
+                              key={pi}
+                              className="relative aspect-square rounded-lg overflow-hidden cursor-pointer border border-border hover:ring-2 hover:ring-primary transition-all"
+                              onClick={() => openLightbox(photo, batch.photos, batch)}
+                            >
+                              <img
+                                src={photo.thumbUrl ?? photo.url}
+                                alt={photo.name}
+                                className="w-full h-full object-cover"
+                                style={{ imageOrientation: "from-image", transform: `rotate(${turns[photo.name] || 0}deg)` }}
+                                loading="lazy"
+                                decoding="async"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </>
                     )}
                   </CardContent>
                 </Card>
-              ))}
+                );
+              })}
             </div>
 
             {/* Infinite scroll sentinel */}
@@ -785,11 +906,11 @@ const PhotoGallery = () => {
         )}
 
         {/* Lightbox */}
-        <Dialog open={viewingIndex !== null} onOpenChange={() => { setViewingIndex(null); setActiveBatchPhotos([]); }}>
+        <Dialog open={viewingIndex !== null} onOpenChange={() => { setViewingIndex(null); setActiveBatchPhotos([]); setActiveBatch(null); }}>
           <DialogContent className="max-w-[95vw] max-h-[95vh] p-2 bg-black/95 border-none">
             {viewingIndex !== null && activeBatchPhotos[viewingIndex] && (() => {
               const currentPhoto = activeBatchPhotos[viewingIndex];
-              const rotation = photoRotations[currentPhoto.url] || 0;
+              const rotation = turnsFor(activeBatch)[currentPhoto.name] || 0;
               return (
                 <div className="relative flex items-center justify-center">
                   {viewingIndex > 0 && (
