@@ -8,11 +8,13 @@ interface PaymentStatusHeaderProps {
   errorMessage?: string;
   transactionId: string;
   reservationRef?: string;
+  /** RCM's five-digit booking number; shown instead of any internal reference. */
+  bookingNumber?: string;
   pendingTitle?: string;
   pendingDescription?: string;
 }
 
-const PaymentStatusHeader = ({ status, errorMessage, transactionId, reservationRef, pendingTitle, pendingDescription }: PaymentStatusHeaderProps) => {
+const PaymentStatusHeader = ({ status, errorMessage, transactionId, reservationRef, bookingNumber, pendingTitle, pendingDescription }: PaymentStatusHeaderProps) => {
   if (status === 'pending') return <div className="text-center mb-8">
     <Clock className="h-16 w-16 text-primary mx-auto mb-4" />
     <h1 className="text-3xl font-bold mb-2">{pendingTitle || 'Payment Pending'}</h1>
@@ -27,7 +29,11 @@ const PaymentStatusHeader = ({ status, errorMessage, transactionId, reservationR
         <p className="text-gray-600">
           Thank you for your booking. Your reservation is confirmed.
         </p>
-        {reservationRef && (
+        {bookingNumber ? (
+          <p className="mt-2 text-blue-500 font-medium">
+            Booking number: {bookingNumber}
+          </p>
+        ) : reservationRef && (
           <p className="mt-2 text-blue-500 font-medium">
             Reservation Reference: {reservationRef}
           </p>

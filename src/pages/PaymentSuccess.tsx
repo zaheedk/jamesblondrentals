@@ -39,6 +39,8 @@ interface BookingDetails {
   customerLicenseExpiry?: string;
   customerAddress?: string;
   reservationRef?: string;
+  /** RCM's five-digit booking number: the only reference shown to the customer. */
+  reservationNo?: string;
   vehicleImage?: string;
   insuranceName?: string;
   insurancePrice?: number;
@@ -628,6 +630,7 @@ const PaymentSuccess = () => {
                 paymentAmount: paymentAmount,
                 basePrice: basePrice,
                 reservationRef: bookingReservationRef,
+                reservationNo: String(bookingInfo.reservationno || sessionData?.reservationNo || ''),
                 vehicleImage: apiVehicleImageUrl || sessionData?.vehicleImage || '',
                 insuranceName: savedCharges.insurance?.name || bookingInfo.insuranceoption || sessionData?.insuranceName || '',
                 insurancePrice: insurancePrice,
@@ -806,6 +809,7 @@ const PaymentSuccess = () => {
         customerAddress: cleanedSessionData.customerAddress,
         reservationRef: cleanedSessionData.reservationRef || cleanedSessionData.bookingReference || 
                        cleanedSessionData.confirmationNumber || cleanedSessionData.reservationNo,
+        reservationNo: String(cleanedSessionData.reservationNo || ''),
         vehicleImage: vehicleImage,
         insuranceName: cleanedSessionData.insuranceName,
         insurancePrice: cleanedSessionData.insurancePrice || 0,
@@ -1051,7 +1055,7 @@ const PaymentSuccess = () => {
           status={paymentStatus}
           errorMessage={errorMessage}
           transactionId={transactionId}
-          reservationRef={bookingDetails?.reservationRef}
+          bookingNumber={bookingDetails?.reservationNo}
         />
 
         {bookingDetails && (
@@ -1137,7 +1141,7 @@ const PaymentSuccess = () => {
       <BookingExperienceSurvey 
         isOpen={showSurvey}
         onClose={() => setShowSurvey(false)}
-        bookingReference={bookingDetails?.reservationRef}
+        bookingReference={bookingDetails?.reservationNo || bookingDetails?.reservationRef}
         customerName={bookingDetails ? `${bookingDetails.customerFirstName || ''} ${bookingDetails.customerLastName || ''}`.trim() : undefined}
         customerEmail={bookingDetails?.customerEmail}
       />

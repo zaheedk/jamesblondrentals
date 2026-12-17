@@ -1,7 +1,7 @@
 // Own-system broker replies in RCM agent API v3.2 shape, selected server-side at the shared broker endpoint.
 import { available, quote, servable, timestamp, type Occupancy, type Search, type Source, type Vehicle } from "./engine.ts";
-import { brokerSearch, brokerReference, bookingResults, collectedBalance, record, records, roundMoney, selectBrokerExtras, normalizedName, type RecordValue } from "../_shared/broker-jb-policy.ts";
-import { alertUncheckedBooking, checkRcmAvailability, interpretRcmStep2, rcmSearchSnapshot } from "../_shared/rcm-availability.ts";
+import { brokerSearch, brokerReference, brokerRepeat, rcmBrokerBooking, bookingResults, collectedBalance, record, records, roundMoney, selectBrokerExtras, normalizedName, type RecordValue } from "../_shared/broker-jb-policy.ts";
+import { interpretRcmStep2, rcmSearchSnapshot } from "../_shared/rcm-availability.ts";
 import { carTemplates, insuranceTemplates, rcmCar, rcmInsurance, rcmOneWay, rcmSeason, rcmStep2Results, type PricedCar } from "../_shared/broker-rcm-shape.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
 import { alertRcmStaff, createRcmBooking, jbDailyRate } from "../_shared/rcm-booking.ts";
@@ -43,12 +43,21 @@ function options(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Sour
 const priced = (g: { q: any; rcmId: number; ids: string[] }): PricedCar & { count: number } => ({ category: g.q.category, rcmId: g.rcmId, typeId: types[g.q.vehicle_type] || 0, days: g.q.days, daily: g.q.daily_rate, rental: g.q.rental, oneWayFee: g.q.one_way_fee || 0, insurance: g.q.insurance, count: g.ids.length });
 const fees = (q: any) => q.extras.map((x: any) => ({ id: Number(x.id), name: x.name, feedescription: x.name, feegroupname: x.group, fees: x.unit_price, totalfeeamount: x.total, maxquantity: x.max_qty, qtyapply: x.max_qty > 1, type: x.daily ? "Daily" : "Fixed", numberofdays: q.days }));
 async function hash(v: unknown) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(v))); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); }
+// Owner rule (18 Dec 2026): broker bookings live in RCM only. This link log (broker reference <-> RCM number)
+// holds no vehicle and is not a booking; it stops duplicates and proves which broker owns an RCM booking.
 async function owned(db: Db, broker: string, body: RecordValue) {
-  const n = String(body.reservationref ?? body.reservationno ?? "").replace(/\D/g, "").padStart(5, "0");
-  if (!/^\d{5}$/.test(n)) throw new Error("Booking not found");
+  const keys = [...new Set([body.reservationref, body.reservationno].map(v => String(v ?? "").trim()).filter(v => /^[A-Za-z0-9-]{1,60}$/.test(v)))];
+  if (!keys.length) throw new Error("Booking not found");
+  const list = `(${keys.join(",")})`;
+  const link = await db.from("broker_rcm_bookings").select("*").eq("broker_id", broker).in("status", ["booked", "cancelled"]).or(`rcm_reservationref.in.${list},rcm_reservationno.in.${list}`).limit(1).maybeSingle(); fail(link.error);
+  if (link.data) return { ...rcmBrokerBooking(link.data), legacy: false };
+  // Bookings made before 18 Dec 2026 were also saved in our system under our own number.
+  const n = keys.map(k => k.replace(/\D/g, "")).find(k => k.length > 0 && k.length <= 5)?.padStart(5, "0");
+  if (!n) throw new Error("Booking not found");
   const r = await db.from("booking_broker_reservations").select("*,interim_reservations!inner(booking_number,status)").eq("broker_id", broker).eq("interim_reservations.booking_number", n).maybeSingle(); fail(r.error);
   if (!r.data) throw new Error("Booking not found");
-  return { ...r.data, booking_number: r.data.interim_reservations.booking_number, status: r.data.interim_reservations.status };
+  const rcm = record(record(r.data.quote).rcm_booking);
+  return { ...r.data, own_number: r.data.interim_reservations.booking_number, booking_number: String(rcm.reservationno || r.data.interim_reservations.booking_number), reservationref: String(rcm.reservationref || ""), status: r.data.interim_reservations.status, legacy: true };
 }
 export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   const brokerId = String(input.broker_id), body = record(input.payload);
@@ -63,10 +72,10 @@ export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   if (method === "bookinginfo") return ok(base, bookingResults(await owned(db, brokerId, body)));
   if (method === "cancelbooking") {
     const row = await owned(db, brokerId, body);
-    const r = await db.rpc("broker_booking_cancel", { _broker: brokerId, _booking: row.id, _reason: `Broker cancellation ${String(body.reasonid ?? "")}`.trim() }); fail(r.error);
-    // Our website key cannot cancel in RCM (live test, 14 Dec 2026), so staff cancel the RCM copy by hand.
-    const rcmNo = String(record(record(row.quote).rcm_booking).reservationno || "");
-    if (rcmNo) await alertRcmStaff(`broker-cancel-${row.id}`, "Broker cancelled a booking: please cancel it in RCM", [`Broker: ${b.data.name}`, `Our booking number: ${row.booking_number}`, `RCM booking number: ${rcmNo}`, "It is cancelled in our system. Please cancel the matching booking in RCM."]);
+    if (row.legacy) { const r = await db.rpc("broker_booking_cancel", { _broker: brokerId, _booking: row.id, _reason: `Broker cancellation ${String(body.reasonid ?? "")}`.trim() }); fail(r.error); }
+    else if (row.status !== "cancelled") fail((await db.from("broker_rcm_bookings").update({ status: "cancelled" }).eq("id", row.id).eq("broker_id", brokerId)).error);
+    // Our website key cannot cancel in RCM (live test, 14 Dec 2026), so staff cancel the RCM booking by hand.
+    if (row.reservationref) await alertRcmStaff(`broker-cancel-${row.id}`, `Broker cancelled booking ${row.booking_number}: please cancel it in RCM`, [`Broker: ${b.data.name}`, `RCM booking number: ${row.booking_number}`, `Broker reference: ${row.agent_reference}`, "The broker has been told it is cancelled. Please cancel this booking in RCM."]);
     return ok(base, bookingResults({ ...row, status: "cancelled" }));
   }
   if (!["step2", "step3", "booking"].includes(method)) return { status: "ERR", error: "Method is not available in the own-system test" };
@@ -90,31 +99,39 @@ export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   const cust = record(body.customer), name = `${String(cust.firstname ?? "").trim()} ${String(cust.lastname ?? "").trim()}`.trim(), email = String(cust.email ?? "").trim().toLowerCase(), phone = String(cust.mobile ?? cust.phone ?? "").trim();
   const ref = brokerReference(body);
   if (!ref) return { status: "ERR", error: "Missing Parameter 'refno', broker booking reference." };
-  const rcm = await checkRcmAvailability({ branch: s.branch, dropoff_branch: s.dropoff_branch, pickup: s.pickup, dropoff: s.dropoff, age: s.age, category: q.category }, setup);
-  if (rcm.result === "unavailable" || (rcm.result !== "available" && !g.free)) return { status: "ERR", error: "Vehicle category is not available for these dates" };
   if (name.length < 2 || name.length > 120 || !/^[^\s@]+@[^\s@]+[.][^\s@]+$/.test(email) || phone.length < 8 || phone.length > 25) return { status: "ERR", error: "Invalid booking details" };
-  // Owner rule (17 Dec 2026): a broker booking is created in RCM at our rate before it is saved here.
-  // A repeated broker reference never creates a second RCM booking, and an unclear RCM answer is never retried.
-  const prior = await db.from("booking_broker_reservations").select("id").eq("broker_id", brokerId).eq("agent_reference", ref.slice(0, 100)).maybeSingle(); fail(prior.error);
-  let rcmBooking: RecordValue | null = null, rcmFailure: RecordValue | null = null;
-  if (!prior.data) {
-    const remark = [`Broker booking from ${b.data.name}, broker reference ${ref}.`, `Insurance: ${ins.name}`, `Extras: ${extras.selected.map((x: any) => `${x.qty ?? 1} x ${x.name}`).join(", ") || "none"}`, `JB rate sent to RCM: NZ$${Number(q.daily_rate || 0).toFixed(2)}/day x ${q.days} days = rental NZ$${Number(q.rental).toFixed(2)}; total NZ$${Number(money.total).toFixed(2)}; collected by the broker NZ$${roundMoney(money.collected).toFixed(2)}.`].join(" ");
-    const created = await createRcmBooking({ branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, age: s.age, category: q.category, ...(s.dropoff_branch && s.dropoff_branch !== s.branch ? { dropoff_branch: s.dropoff_branch } : {}), dailyrate: jbDailyRate(q.rental, q.days) }, setup, { name, email, phone }, remark);
-    if (created.result === "refused") return { status: "ERR", error: /fully booked|not available/i.test(created.reason) ? "Vehicle category is not available for these dates" : "Booking could not be created. Please try again shortly." };
-    if (created.result === "booked") rcmBooking = { reservationref: created.reservationref, reservationno: created.reservationno, booked_at: created.at };
-    else {
-      rcmFailure = { result: created.result, reason: created.reason, at: new Date().toISOString() };
-      await alertRcmStaff(`broker-unclear-${brokerId}-${ref}`, "Broker booking may be missing from RCM", [`Broker: ${b.data.name}, reference ${ref}`, `Category: ${q.category}`, `Branch: ${s.branch}`, `Pickup: ${s.pickup}`, `Return: ${s.dropoff}`, `Customer: ${name}, ${email}, ${phone}`, `RCM said: ${created.reason}`, "The booking is saved in our system. Please check RCM and create it there if it is missing; it was not retried automatically."]);
-    }
+  const flag = (collected: number) => ({ agentinfo: records(base.agentinfo).map(a => ({ ...a, agentcollected: collected > 0 ? "1" : "0" })) });
+  const requestHash = await hash(body), reference = ref.slice(0, 100);
+  // A reference booked before 18 Dec 2026 answers from its saved record and never creates a second RCM booking.
+  const old = await db.from("booking_broker_reservations").select("*,interim_reservations!inner(booking_number,status)").eq("broker_id", brokerId).eq("agent_reference", reference).maybeSingle(); fail(old.error);
+  if (old.data) { const rcmOld = record(record(old.data.quote).rcm_booking); return ok(flag(Number(old.data.agent_collected_amount)), bookingResults({ ...old.data, booking_number: String(rcmOld.reservationno || old.data.interim_reservations.booking_number), reservationref: String(rcmOld.reservationref || ""), status: old.data.interim_reservations.status })); }
+  // Claim the broker reference before writing to RCM, so a repeated or concurrent request cannot create a second booking.
+  const claim = await db.from("broker_rcm_bookings").insert({ broker_id: brokerId, agent_reference: reference, request_hash: requestHash, payload: body }).select("id").maybeSingle();
+  if (claim.error || !claim.data) {
+    const prior = await db.from("broker_rcm_bookings").select("*").eq("broker_id", brokerId).eq("agent_reference", reference).maybeSingle(); fail(prior.error);
+    if (!prior.data) throw new Error(claim.error?.message || "Booking could not be created. Please try again shortly.");
+    const repeat = brokerRepeat(prior.data, requestHash);
+    if (repeat === "replay") return ok(flag(Number(prior.data.agent_collected_amount)), bookingResults(rcmBrokerBooking(prior.data)));
+    return { status: "ERR", error: repeat === "conflict" ? "This booking reference has already been used for a different booking." : "A booking with this reference is already being processed. Please contact us before sending it again." };
   }
-  const selectedQuote = { ...(rcmBooking ? { rcm_booking: rcmBooking } : {}), ...(rcmFailure ? { rcm_booking_failure: rcmFailure } : {}), ...q, vehiclecategorytypeid: types[q.vehicle_type] || 0, selected_insurance: ins, selected_extras: extras.selected, extras_total: extras.total, after_hours_total: q.after_hours.total, one_way_fee: q.one_way_fee || 0, dropoff_branch: s.dropoff_branch || s.branch, estimated_total: money.total, branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, source: "broker_api", rcm_check: rcm, rcm_override: rcm.result === "available" };
-  const r = await db.rpc("broker_booking_save", { _broker: brokerId, _reference: ref.slice(0, 100), _hash: await hash(body), _payload: body, _quote: selectedQuote, _candidates: rcm.result === "available" ? g.ids : g.ids.slice(0, g.free), _branch: s.branch, _start: new Date(timestamp(s.pickup)).toISOString(), _end: new Date(timestamp(s.dropoff)).toISOString(), _name: name, _email: email, _phone: phone, _age: s.age, _collected: roundMoney(money.collected) });
-  if (r.error) {
-    // The RCM booking exists but our record failed: staff must reconcile, the broker must not assume success.
-    if (rcmBooking) await alertRcmStaff(`broker-orphan-${brokerId}-${ref}`, "Broker booking is in RCM but was not saved in our system", [`Broker: ${b.data.name}, reference ${ref}`, `RCM booking number: ${rcmBooking.reservationno}`, `Customer: ${name}, ${email}, ${phone}`, `Our system said: ${r.error.message}`, "Please check this booking in RCM and tell the broker its status."]);
-    fail(r.error);
+  const linkId = claim.data.id;
+  // Owner rule (18 Dec 2026): RCM alone confirms availability and holds the booking, at our rate. An unclear RCM answer is never retried.
+  const remark = [`Broker booking from ${b.data.name}, broker reference ${ref}.`, `Insurance: ${ins.name}`, `Extras: ${extras.selected.map((x: any) => `${x.qty ?? 1} x ${x.name}`).join(", ") || "none"}`, `JB rate sent to RCM: NZ$${Number(q.daily_rate || 0).toFixed(2)}/day x ${q.days} days = rental NZ$${Number(q.rental).toFixed(2)}; total NZ$${Number(money.total).toFixed(2)}; collected by the broker NZ$${roundMoney(money.collected).toFixed(2)}.`].join(" ");
+  const created = await createRcmBooking({ branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, age: s.age, category: q.category, ...(s.dropoff_branch && s.dropoff_branch !== s.branch ? { dropoff_branch: s.dropoff_branch } : {}), dailyrate: jbDailyRate(q.rental, q.days) }, setup, { name, email, phone }, remark);
+  const selectedQuote = { ...q, vehiclecategorytypeid: types[q.vehicle_type] || 0, selected_insurance: ins, selected_extras: extras.selected, extras_total: extras.total, after_hours_total: q.after_hours.total, one_way_fee: q.one_way_fee || 0, dropoff_branch: s.dropoff_branch || s.branch, estimated_total: money.total, branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, source: "broker_api" };
+  if (created.result === "refused") {
+    // Nothing exists in RCM, so the broker may try this reference again.
+    await db.from("broker_rcm_bookings").delete().eq("id", linkId).eq("status", "pending");
+    return { status: "ERR", error: /fully booked|not available|did not list/i.test(created.reason) ? "Vehicle category is not available for these dates" : "Booking could not be created. Please try again shortly." };
   }
-  await alertUncheckedBooking(`broker-${brokerId}-${ref}`, [`Broker booking from ${b.data.name}, broker reference ${ref}`, `Category: ${q.category}`, `Branch: ${s.branch}${s.dropoff_branch ? ` → ${s.dropoff_branch} (one-way fee $${q.one_way_fee})` : ""}`, `Pickup: ${s.pickup}`, `Return: ${s.dropoff}`, `Customer: ${name}, ${email}, ${phone}`], rcm);
-  const flagged = { agentinfo: records(base.agentinfo).map(a => ({ ...a, agentcollected: money.collected > 0 ? "1" : "0" })) };
-  return ok(flagged, bookingResults(r.data));
+  if (created.result !== "booked") {
+    await db.from("broker_rcm_bookings").update({ status: "unclear", quote: { ...selectedQuote, rcm_booking_failure: { reason: created.reason, at: new Date().toISOString() } } }).eq("id", linkId);
+    await alertRcmStaff(`broker-unclear-${brokerId}-${ref}`, "Broker booking may or may not be in RCM", [`Broker: ${b.data.name}, reference ${ref}`, `Category: ${q.category}`, `Branch: ${s.branch}`, `Pickup: ${s.pickup}`, `Return: ${s.dropoff}`, `Customer: ${name}, ${email}, ${phone}`, `RCM said: ${created.reason}`, "The broker was told the booking is not confirmed. Please check RCM: if the booking is there, tell the broker its RCM number; it was not retried automatically and is not saved in our system."]);
+    return { status: "ERR", error: "Booking could not be confirmed. Please contact us before sending it again." };
+  }
+  const saved = { id: linkId, broker_id: brokerId, agent_reference: reference, status: "booked", rcm_reservationref: created.reservationref, rcm_reservationno: created.reservationno, payload: body, quote: selectedQuote, agent_collected_amount: roundMoney(money.collected) };
+  const link = await db.from("broker_rcm_bookings").update({ status: saved.status, rcm_reservationref: saved.rcm_reservationref, rcm_reservationno: saved.rcm_reservationno, quote: selectedQuote, agent_collected_amount: saved.agent_collected_amount }).eq("id", linkId);
+  // The RCM booking stands either way, so the broker still gets its RCM number; staff are told the link is missing.
+  if (link.error) await alertRcmStaff(`broker-link-${brokerId}-${ref}`, `Broker booking ${created.reservationno} is in RCM but its broker link was not saved`, [`Broker: ${b.data.name}, reference ${ref}`, `RCM booking number: ${created.reservationno}`, `Customer: ${name}, ${email}, ${phone}`, `Our system said: ${link.error.message}`, "The broker has the RCM number, but cannot look the booking up or cancel it through the API until this is fixed."]);
+  return ok(flag(money.collected), bookingResults(rcmBrokerBooking(saved)));
 }

@@ -2094,6 +2094,60 @@ export type Database = {
         }
         Relationships: []
       }
+      broker_rcm_bookings: {
+        Row: {
+          agent_collected_amount: number
+          agent_reference: string
+          broker_id: string
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+          quote: NonNullable<Json>
+          rcm_reservationno: string | null
+          rcm_reservationref: string | null
+          request_hash: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_collected_amount?: number
+          agent_reference: string
+          broker_id: string
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          quote?: NonNullable<Json>
+          rcm_reservationno?: string | null
+          rcm_reservationref?: string | null
+          request_hash: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          agent_collected_amount?: number
+          agent_reference?: string
+          broker_id?: string
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          quote?: NonNullable<Json>
+          rcm_reservationno?: string | null
+          rcm_reservationref?: string | null
+          request_hash?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "broker_rcm_bookings_broker_id_fkey"
+            columns: ["broker_id"]
+            isOneToOne: false
+            referencedRelation: "agent_brokers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_documents: {
         Row: {
           created_at: string

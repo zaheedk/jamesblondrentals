@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backendFor, bookingResults, brokerReference, brokerSearch, collectedBalance, localDate, selectBrokerExtras } from '../supabase/functions/_shared/broker-jb-policy';
+import { backendFor, bookingResults, brokerRepeat, rcmBrokerBooking, brokerReference, brokerSearch, collectedBalance, localDate, selectBrokerExtras } from '../supabase/functions/_shared/broker-jb-policy';
 
 describe('QEEQ / Zuzuche own-system test', () => {
   it('uses the same endpoint for both server-selected booking providers', () => {
@@ -82,5 +82,23 @@ describe('ECR after-hours and one-way', () => {
     expect(collectedBalance({agentcollected:0},300,72,20,0,1600,'Zuzuche')).toEqual({total:1992,collected:0,balance:1992});
     expect(collectedBalance({agentcollected:1},300,72,20,0,1600,'Other')).toEqual({total:1992,collected:372,balance:1620});
     expect(collectedBalance({agentcollected:1},300,72,20,0,1600,'ECR')).toEqual({total:1992,collected:0,balance:1992});
+  });
+});
+describe('broker bookings held in RCM only', () => {
+  const row = {status:'booked',request_hash:'h1',rcm_reservationno:'18345',rcm_reservationref:'0361482CF5B86C5',agent_reference:'ZZC-1',agent_collected_amount:0,payload:{customer:{}},quote:{estimated_total:365}};
+  it('answers the broker with RCM\'s booking number and reference, not one of ours', () => {
+    const result = bookingResults(rcmBrokerBooking(row));
+    expect(result.reservationno).toBe(18345);
+    expect(result.reservationref).toBe('0361482CF5B86C5');
+    expect(result.bookinginfo[0]).toMatchObject({reservationno:18345,reservationref:'0361482CF5B86C5',refno:'ZZC-1',balanceowing:365});
+  });
+  it('refuses to answer when RCM gave no booking number', () => {
+    expect(() => bookingResults(rcmBrokerBooking({...row,rcm_reservationno:null}))).toThrow('Booking number missing');
+  });
+  it('replays only an identical finished request and never re-sends an unfinished one', () => {
+    expect(brokerRepeat(row,'h1')).toBe('replay');
+    expect(brokerRepeat(row,'h2')).toBe('conflict');
+    expect(brokerRepeat({...row,status:'pending',rcm_reservationno:null},'h1')).toBe('in_progress');
+    expect(brokerRepeat({...row,status:'unclear',rcm_reservationno:null},'h1')).toBe('in_progress');
   });
 });

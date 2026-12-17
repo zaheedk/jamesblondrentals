@@ -62,7 +62,13 @@ export async function createRcmBooking(q: RcmQuery & { dailyrate?: number | null
   let reply: RecordValue;
   try { reply = await rcmCall(payload, 20000, send); } catch (e) { return { result: "unclear", reason: `No answer from RCM to the booking (${e instanceof Error ? e.message : "error"})` }; }
   const results = record(reply.results);
-  if (String(reply.status).toUpperCase() === "OK" && results.reservationref) return { result: "booked", reservationref: String(results.reservationref), reservationno: String(results.reservationno || ""), at: new Date().toISOString() };
+  if (String(reply.status).toUpperCase() === "OK" && results.reservationref) {
+    const reservationref = String(results.reservationref);
+    let reservationno = String(results.reservationno || "");
+    // The five-digit RCM number is what customers and brokers are given, so read it back if the reply left it out.
+    if (!reservationno) try { const info = await rcmCall({ method: "bookinginfo", reservationref }, 10000, send); reservationno = String(records(record(info.results).bookinginfo)[0]?.reservationno || ""); } catch { /* staff alert below covers it */ }
+    return reservationno ? { result: "booked", reservationref, reservationno, at: new Date().toISOString() } : { result: "unclear", reason: `RCM created booking reference ${reservationref} but did not return its booking number` };
+  }
   if (String(reply.status).toUpperCase() === "ERR") return { result: "refused", reason: `RCM rejected the booking: ${String(reply.error || "").slice(0, 200)}` };
   return { result: "unclear", reason: "RCM reply did not include a reservation reference" };
 }
