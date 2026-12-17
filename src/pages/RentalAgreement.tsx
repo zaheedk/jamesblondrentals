@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { Loader2, Search, FileText, CheckCircle, Download, Printer, ShieldCheck, Camera, X, ImageIcon, Send, Upload, Trash2 } from "lucide-react";
+import { Loader2, Search, FileText, CheckCircle, Download, Printer, ShieldCheck, Camera, X, ImageIcon, Send, Upload, Trash2, RotateCcw, RotateCw } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +28,7 @@ import { uploadVehiclePhoto } from "@/lib/upload-vehicle-photo";
 import { upsertPhotoBatch } from "@/lib/photo-batch-index";
 import type { RCMBookingInfoResponse } from "@/lib/api/rcm-api-types";
 import jsPDF from "jspdf";
+import { fitInCell, loadPhotoTurns, nextTurn, savePhotoTurns, scaledSize, turnedSize, type QuarterTurn } from "@/lib/agreement-photo-layout";
 import { loadDeskAgreement } from "@/lib/desk-agreement";
 
 const getAuthHeaders = async () => {
@@ -76,6 +77,7 @@ const RentalAgreement = () => {
   const [resending, setResending] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [hiddenPhotos, setHiddenPhotos] = useState<string[]>([]);
+  const [photoTurns, setPhotoTurns] = useState<Record<string, QuarterTurn>>({});
   const [photoToDelete, setPhotoToDelete] = useState<{ url: string; name: string; source: 'existing' | 'uploaded' } | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -199,62 +201,64 @@ const RentalAgreement = () => {
     }
   };
 
-  const loadImageAsDataUrl = async (src: string, compress = false): Promise<string | null> => {
+  const loadImageAsDataUrl = async (src: string): Promise<string | null> => {
     try {
       const response = await fetch(src, { mode: "cors" });
       const blob = await response.blob();
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    } catch {
+      return null;
+    }
+  };
 
-      if (!compress) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-      }
+  // Prepares one inspection photo for the PDF: upright (camera orientation
+  // plus any turn staff applied), shrunk for email, proportions untouched.
+  const loadPhotoForPdf = async (
+    src: string,
+    turn: QuarterTurn = 0,
+  ): Promise<{ dataUrl: string; width: number; height: number } | null> => {
+    const MAX_DIM = 1000;
+    try {
+      const response = await fetch(src, { mode: "cors" });
+      if (!response.ok) return null;
+      const blob = await response.blob();
 
-      // Compress via canvas for PDF photos, respecting EXIF orientation
+      let source: ImageBitmap | HTMLImageElement;
+      let objectUrl: string | null = null;
       try {
-        const bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
-        const MAX_DIM = 800;
-        let w = bitmap.width;
-        let h = bitmap.height;
-        if (w > MAX_DIM || h > MAX_DIM) {
-          const scale = MAX_DIM / Math.max(w, h);
-          w = Math.round(w * scale);
-          h = Math.round(h * scale);
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        ctx?.drawImage(bitmap, 0, 0, w, h);
-        bitmap.close();
-        return canvas.toDataURL("image/jpeg", 0.6);
+        source = await createImageBitmap(blob, { imageOrientation: "from-image" });
       } catch {
-        // Fallback for browsers without createImageBitmap orientation support
-        return new Promise((resolve) => {
+        objectUrl = URL.createObjectURL(blob);
+        const url = objectUrl;
+        source = await new Promise<HTMLImageElement>((resolve, reject) => {
           const img = new Image();
-          img.onload = () => {
-            const MAX_DIM = 800;
-            let w = img.width;
-            let h = img.height;
-            if (w > MAX_DIM || h > MAX_DIM) {
-              const scale = MAX_DIM / Math.max(w, h);
-              w = Math.round(w * scale);
-              h = Math.round(h * scale);
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext("2d");
-            ctx?.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", 0.6));
-          };
-          img.onerror = () => resolve(null);
-          img.src = URL.createObjectURL(blob);
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error("Photo could not be read"));
+          img.src = url;
         });
       }
+
+      const drawn = scaledSize({ width: source.width, height: source.height }, MAX_DIM);
+      const out = turnedSize(drawn, turn);
+      const canvas = document.createElement("canvas");
+      canvas.width = out.width;
+      canvas.height = out.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.translate(out.width / 2, out.height / 2);
+      ctx.rotate((turn * Math.PI) / 180);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(source, -drawn.width / 2, -drawn.height / 2, drawn.width, drawn.height);
+      if ("close" in source) source.close();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      return { dataUrl: canvas.toDataURL("image/jpeg", 0.75), ...out };
     } catch {
       return null;
     }
@@ -756,37 +760,42 @@ const RentalAgreement = () => {
         pdf.textWithLink("View all photos online →", ML, Y, { url: photoGalleryUrl });
         Y += 5;
 
-        const photoW = (CW - 6) / 3; // 3 columns with 3mm gaps
-        const photoH = photoW * 0.75; // 4:3 aspect ratio
-        let col = 0;
+        const GAP = 3;
+        const COLS = 3;
+        const photoW = (CW - GAP * (COLS - 1)) / COLS;
+        const maxPhotoH = photoW * (4 / 3); // tallest a photo may be drawn
 
-        for (const photo of allPhotos) {
-          try {
-            const dataUrl = await loadImageAsDataUrl(photo.url, true);
-            if (!dataUrl) continue;
+        for (let i = 0; i < allPhotos.length; i += COLS) {
+          const row = (
+            await Promise.all(
+              allPhotos.slice(i, i + COLS).map(async (photo) => {
+                try {
+                  const loaded = await loadPhotoForPdf(photo.url, photoTurns[photo.name] || 0);
+                  if (!loaded) console.warn("Photo left out of PDF (could not be loaded):", photo.name);
+                  return loaded;
+                } catch (err) {
+                  console.warn("Failed to add photo to PDF:", photo.name, err);
+                  return null;
+                }
+              }),
+            )
+          ).filter((p): p is NonNullable<typeof p> => !!p);
+          if (!row.length) continue;
 
-            if (Y + photoH + 2 > PH - MB) {
-              pdf.addPage();
-              Y = MT;
-              col = 0;
-            }
+          const fitted = row.map((p) => fitInCell(p, photoW, maxPhotoH));
+          const rowH = Math.max(...fitted.map((f) => f.height));
 
-            const x = ML + col * (photoW + 3);
-            pdf.addImage(dataUrl, "JPEG", x, Y, photoW, photoH);
-
-            col++;
-            if (col >= 3) {
-              col = 0;
-              Y += photoH + 3;
-            }
-          } catch (err) {
-            console.warn("Failed to add photo to PDF:", photo.name, err);
+          if (Y + rowH > PH - MB) {
+            pdf.addPage();
+            Y = MT;
           }
-        }
 
-        // Move Y past the last row if we didn't complete it
-        if (col > 0) {
-          Y += photoH + 3;
+          row.forEach((p, col) => {
+            const f = fitted[col];
+            const x = ML + col * (photoW + GAP) + f.offsetX;
+            pdf.addImage(p.dataUrl, "JPEG", x, Y, f.width, f.height, undefined, "FAST");
+          });
+          Y += rowH + GAP;
         }
       }
 
@@ -878,6 +887,17 @@ const RentalAgreement = () => {
 
     await Promise.all(pending);
     setExistingPhotos(Array.from(photoMap.values()));
+    setPhotoTurns(loadPhotoTurns(ref));
+  };
+
+  // Turn photos that were taken sideways so they are upright in the PDF.
+  const turnPhotos = (names: string[], dir: 1 | -1) => {
+    setPhotoTurns((prev) => {
+      const next = { ...prev };
+      names.forEach((name) => { next[name] = nextTurn(prev[name], dir); });
+      if (reservationRef.trim()) savePhotoTurns(reservationRef, next);
+      return next;
+    });
   };
 
   // Add date/time stamp overlay to a photo file using canvas
@@ -1635,11 +1655,43 @@ const RentalAgreement = () => {
                       </p>
 
                       {/* Show existing photos (uploaded previously) */}
+                      {(existingPhotos.length > 0 || vehiclePhotos.length > 0) && (
+                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                          <span style={{ fontSize: "10px", color: "#666" }}>
+                            Photos taken sideways? Turn them so they are upright in the PDF:
+                          </span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => turnPhotos([...existingPhotos, ...vehiclePhotos].filter(p => !hiddenPhotos.includes(p.name)).map(p => p.name), -1)}
+                          >
+                            <RotateCcw className="h-4 w-4 mr-1" /> Turn all left
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => turnPhotos([...existingPhotos, ...vehiclePhotos].filter(p => !hiddenPhotos.includes(p.name)).map(p => p.name), 1)}
+                          >
+                            <RotateCw className="h-4 w-4 mr-1" /> Turn all right
+                          </Button>
+                        </div>
+                      )}
                       {existingPhotos.length > 0 && (
                         <div className="grid grid-cols-3 md:grid-cols-4 gap-2 mb-3">
                           {existingPhotos.filter(p => !hiddenPhotos.includes(p.name)).map((photo, idx) => (
                             <div key={idx} className="relative aspect-square overflow-hidden border group" style={{ borderRadius: "4px" }}>
-                              <img src={photo.url} alt={`Vehicle photo ${idx + 1}`} className="w-full h-full object-cover" style={{ imageOrientation: "from-image" }} />
+                              <img src={photo.url} alt={`Vehicle photo ${idx + 1}`} className="w-full h-full object-cover" style={{ imageOrientation: "from-image", transform: `rotate(${photoTurns[photo.name] || 0}deg)` }} />
+                              <button
+                                type="button"
+                                aria-label={`Turn photo ${idx + 1}`}
+                                title="Turn photo"
+                                onClick={() => turnPhotos([photo.name], 1)}
+                                className="absolute top-1 left-1 z-10 rounded-full bg-black/60 p-1.5 text-white"
+                              >
+                                <RotateCw className="h-4 w-4" />
+                              </button>
                               {isAdmin && (
                                 <button
                                   onClick={() => confirmDeletePhoto(photo, 'existing')}
@@ -1721,7 +1773,16 @@ const RentalAgreement = () => {
                         <div className="grid grid-cols-3 md:grid-cols-4 gap-2">
                           {vehiclePhotos.map((photo, idx) => (
                             <div key={idx} className="relative aspect-square overflow-hidden border group" style={{ borderRadius: "4px" }}>
-                              <img src={photo.url} alt={`Vehicle photo ${idx + 1}`} className="w-full h-full object-cover" style={{ imageOrientation: "from-image" }} />
+                              <img src={photo.url} alt={`Vehicle photo ${idx + 1}`} className="w-full h-full object-cover" style={{ imageOrientation: "from-image", transform: `rotate(${photoTurns[photo.name] || 0}deg)` }} />
+                              <button
+                                type="button"
+                                aria-label={`Turn photo ${idx + 1}`}
+                                title="Turn photo"
+                                onClick={() => turnPhotos([photo.name], 1)}
+                                className="absolute top-1 left-1 z-10 rounded-full bg-black/60 p-1.5 text-white"
+                              >
+                                <RotateCw className="h-4 w-4" />
+                              </button>
                               {isAdmin && (
                                 <button
                                   onClick={() => confirmDeletePhoto(photo, 'uploaded')}
