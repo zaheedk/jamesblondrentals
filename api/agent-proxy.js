@@ -10,6 +10,8 @@ export default async function handler(req) {
   const target = TARGET_BASE + sub + (qs ? "?" + qs : "");
   const headers = new Headers(req.headers);
   ["host", "connection", "content-length"].forEach((h) => headers.delete(h));
+  // Run the API beside its database (Sydney): brokers allow 7 seconds per call and far-away regions were slow.
+  headers.set("x-region", "ap-southeast-2");
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
   const resp = await fetch(target, {
     method: req.method, headers,

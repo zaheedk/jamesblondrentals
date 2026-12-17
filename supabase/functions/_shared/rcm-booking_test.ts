@@ -61,3 +61,14 @@ Deno.test("one-way route and selected RCM insurance, kilometres and extras are s
   assertEquals(sent[1].extrakmsid,49);
   assertEquals(sent[1].optionalfees,[{id:5,qty:2}]);
 });
+Deno.test("a car just verified against RCM books without a second search",async()=>{
+  const sent:string[]=[];const f=(async(_u:string,i:any)=>{sent.push(JSON.parse(i.body).method);return new Response(JSON.stringify({status:"OK",results:{reservationref:"R1",reservationno:"123"}}));}) as typeof fetch;
+  assertEquals((await createRcmBooking(q,setup,c,"",f,{verifiedCar:{vehiclecategory:"Economy",vehiclecategoryid:5,available:1}})).result,"booked");
+  assertEquals(sent,["booking"]);
+});
+Deno.test("a verified car that is fully booked or a different category is never booked blind",async()=>{
+  assertEquals((await createRcmBooking(q,setup,c,"",fake([]),{verifiedCar:{vehiclecategory:"Economy",vehiclecategoryid:5,available:0}})).result,"refused");
+  const sent:string[]=[];const f=(async(_u:string,i:any)=>{sent.push(JSON.parse(i.body).method);return new Response(JSON.stringify(sent.length===1?step2:{status:"OK",results:{reservationref:"R1",reservationno:"123"}}));}) as typeof fetch;
+  await createRcmBooking(q,setup,c,"",f,{verifiedCar:{vehiclecategory:"Luxury",vehiclecategoryid:9,available:1}});
+  assertEquals(sent,["step2","booking"]);
+});

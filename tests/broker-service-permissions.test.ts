@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brokerAction } from '../supabase/functions/interim-bookings/broker';
+import { brokerAction } from '../supabase/functions/agent-api/broker';
 import type { Source } from '../supabase/functions/interim-bookings/engine';
 
 const source = {} as Source; // step1 does not use fleet/pricing source data.

@@ -77,30 +77,33 @@ export function overlayJbRates(results: RecordValue, t: RateTable, pickupDate: s
 
 // Branches that share another branch's rate card.
 const RATE_LOCATION: Record<string, string> = { wellingtonairport: "wellingtoncbd" };
-const cache = new Map<string, { at: number; table: RateTable | null }>();
+const cache = new Map<string, { at: number; table: Promise<RateTable | null> }>();
 type Db = any;
-/** The staff-managed rate card (Rates screen) for one pickup location, cached briefly per function instance. */
-export async function loadRateTable(db: Db, location: string): Promise<RateTable | null> {
+/** The staff-managed rate card (Rates screen) for one pickup location, cached briefly per function instance; concurrent callers share one load. */
+export function loadRateTable(db: Db, location: string): Promise<RateTable | null> {
   const wanted = normalizedName(location), key = RATE_LOCATION[wanted] || wanted, hit = cache.get(key);
   if (hit && Date.now() - hit.at < 5 * 60000) return hit.table;
+  const table = readRateTable(db, key);
+  cache.set(key, { at: Date.now(), table });
+  // A failed load is not remembered, so the next request tries again.
+  table.catch(() => { if (cache.get(key)?.table === table) cache.delete(key); });
+  return table;
+}
+async function readRateTable(db: Db, key: string): Promise<RateTable | null> {
   const check = <T>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
   const branch = (check(await db.from("branches").select("id,name")) as RecordValue[]).find(b => normalizedName(b.name) === key);
-  if (!branch) { cache.set(key, { at: Date.now(), table: null }); return null; }
+  if (!branch) return null;
   const setup = (kind: string) => db.from("booking_system_setup").select("id,data").eq("kind", kind).eq("active", true);
-  const [bands, seasons, cats] = await Promise.all([setup("rate_band"), setup("season").eq("data->>location_id", branch.id), db.from("vehicle_categories").select("id,name")]);
-  const rows: RecordValue[] = [];
-  for (let from = 0; ; from += 1000) {
-    const page = check(await setup("rate").eq("data->>location_id", branch.id).order("id").range(from, from + 999)) as RecordValue[];
-    rows.push(...page);
-    if (page.length < 1000) break;
-  }
+  const ratePage = (from: number) => setup("rate").eq("data->>location_id", branch.id).order("id").range(from, from + 999);
+  const [bands, seasons, cats, first] = await Promise.all([setup("rate_band"), setup("season").eq("data->>location_id", branch.id), db.from("vehicle_categories").select("id,name"), ratePage(0)]);
+  const rows = [...(check(first) as RecordValue[])];
+  for (let from = 1000; rows.length === from; from += 1000) rows.push(...(check(await ratePage(from)) as RecordValue[]));
   const table: RateTable = {
     bands: (check(bands) as RecordValue[]).map(b => ({ id: String(b.id), from: Number(record(b.data).from_day), to: Number(record(b.data).to_day) || Infinity })),
     seasons: (check(seasons) as RecordValue[]).map(s => ({ id: String(s.id), start: String(record(s.data).start_date || ""), end: String(record(s.data).end_date || ""), isDefault: record(s.data).is_default === true })),
     categories: new Map((check(cats) as RecordValue[]).map(c => [normalizedName(c.name), String(c.id)])),
     rates: new Map(rows.map(r => { const d = record(r.data); return [`${d.category_id}|${d.season_id}|${d.band_id}`, Number(d.daily_rate)]; })),
   };
-  cache.set(key, { at: Date.now(), table });
   return table;
 }
 

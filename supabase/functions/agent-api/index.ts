@@ -4,6 +4,14 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { backendFor } from "../_shared/broker-jb-policy.ts";
 import { brokerCredential, brokerKeyMatches } from "../_shared/broker-credentials.ts";
+import { brokerAction } from "./broker.ts";
+
+// Brokers allow 7 seconds per call (ECR, Dec 2026). The database lives in this region; answering from a
+// far-away region made every database read cost about half a second, so requests are always handled here.
+const HOME_REGION = "ap-southeast-2";
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
+/** Runs bookkeeping after the reply has been sent, so it never adds to the broker's wait. */
+const later = (p: Promise<unknown>) => { try { EdgeRuntime!.waitUntil(p); } catch { p.catch(() => {}); } };
 
 const RCM_AGENT_URL = "https://apis.rentalcarmanager.com/agent/booking/v3.2/";
 
@@ -51,9 +59,10 @@ function applyPricing(_method: string, payload: unknown): unknown {
   return payload;
 }
 
-async function log(entry: Record<string, unknown>) {
+async function writeLog(entry: Record<string, unknown>) {
   try { await admin.from("agent_api_log").insert(entry); } catch (e) { console.error("log failed", e); }
 }
+const log = (entry: Record<string, unknown>) => { later(writeLog(entry)); return Promise.resolve(); };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -78,12 +87,29 @@ Deno.serve(async (req) => {
     req.headers.get("x-api-key") || bodyKey || "").trim();
   const keyPrefix = apiKey.slice(0, 6);
   if (!method) return rcmError("Parameter[Method] 'method'. Missing");
+
+  // Hand a request that landed in another region to the home region once (the x-region header stops a loop).
+  const here = Deno.env.get("SB_REGION");
+  if (here && here !== HOME_REGION && !req.headers.get("x-region")) {
+    try {
+      const headers = new Headers(req.headers);
+      ["host", "connection", "content-length"].forEach(h => headers.delete(h));
+      headers.set("x-region", HOME_REGION);
+      const path = url.pathname.startsWith("/agent-api") ? url.pathname : `/agent-api${url.pathname}`;
+      const home = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1${path}${url.search}`, { method: "POST", headers, body: rawBody });
+      return new Response(await home.text(), { status: home.status, headers: { ...corsHeaders, "Content-Type": home.headers.get("content-type") ?? "application/json" } });
+    } catch (e) {
+      console.error("home region unreachable", e instanceof Error ? e.message.slice(0, 120) : "error");
+      // A write may already have reached the home region, so it is never repeated here.
+      if (["booking", "cancelbooking"].includes(method)) return rcmError("Service temporarily unavailable");
+    }
+  }
   if (!apiKey) {
     await log({ method, status: "ERR", error: `missing apikey (query: ${[...url.searchParams.keys()].join(",") || "none"})`, duration_ms: Date.now() - started });
     return rcmError("Invalid API Key");
   }
 
-  const brokerFields = "id, api_key, shared_secret, rcm_credential_ref, active, rate_limit_per_min, api_backend";
+  const brokerFields = "id, name, api_key, shared_secret, rcm_credential_ref, active, rate_limit_per_min, api_backend";
   const { data: existing } = await admin
     .from("agent_brokers")
     .select(brokerFields)
@@ -128,9 +154,10 @@ Deno.serve(async (req) => {
   if (backend === "jb") {
     let payload: unknown;
     try { payload = JSON.parse(rawBody); } catch { return rcmError("Invalid JSON request"); }
-    const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const local = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/interim-bookings`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "x-broker-service": key }, body: JSON.stringify({ action: "broker", broker_id: broker.id, payload }) });
-    const json = await local.json().catch(() => ({ status: "ERR", error: "Booking service unavailable" }));
+    // Answered inside this function: a second function call here used to add seconds to every broker request.
+    const { id, name, rcm_credential_ref, api_backend, active } = broker;
+    const json: any = await brokerAction(admin, { broker_id: id, payload, broker: { id, name, rcm_credential_ref, api_backend, active } })
+      .catch(e => ({ error: e instanceof Error ? e.message : "Booking service unavailable" }));
     const out = json?.status ? json : { status: "ERR", error: String(json?.error || "Booking request failed") };
     await log({ broker_id: broker.id, api_key_prefix: keyPrefix, method: `jb:${method}`, status: out.status, error: out.status === "ERR" ? String(out.error).slice(0, 500) : null, duration_ms: Date.now() - started });
     return new Response(JSON.stringify(out), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -179,7 +206,7 @@ Deno.serve(async (req) => {
     // backend can mirror RCM's exact schema. Credentials are stripped.
     try {
       const reqJson = JSON.parse(rawBody); delete reqJson.apikey;
-      await admin.from("agent_api_samples").upsert({ method, request: reqJson, response: JSON.parse(text), captured_at: new Date().toISOString() });
+      later(Promise.resolve(admin.from("agent_api_samples").upsert({ method, request: reqJson, response: JSON.parse(text), captured_at: new Date().toISOString() })));
     } catch (e) { console.error("sample capture failed", e); }
   }
   return new Response(text, {

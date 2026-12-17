@@ -3,16 +3,22 @@
 // extras, fees and the booking itself are RCM's own live answers, passed through unchanged.
 import { brokerSearch, brokerReference, brokerRepeat, brokerRcmSelection, rcmBrokerBooking, bookingResults, collectedBalance, record, records, roundMoney, normalizedName, type RecordValue } from "../_shared/broker-jb-policy.ts";
 import { alertRcmStaff, createRcmBooking, jbDailyRate, rcmCall } from "../_shared/rcm-booking.ts";
-import { applyJbRates } from "../_shared/jb-hire-rate.ts";
+import { applyJbRates, loadRateTable } from "../_shared/jb-hire-rate.ts";
 type Db = any;
 const fail = (e: { message: string } | null) => { if (e) throw new Error(e.message); };
 const ok = (base: RecordValue, results: unknown) => ({ ...base, status: "OK", error: "", issues: [], ms: 0, results });
+// ECR allows 7 seconds per call, so setup that rarely changes is kept in memory instead of re-read on every request.
+let contractCache: { at: number; map: Record<string, RecordValue> } | null = null;
 async function contracts(db: Db) {
+  if (contractCache && Date.now() - contractCache.at < 5 * 60000) return contractCache.map;
   const r = await db.from("booking_broker_contracts").select("method,response"); fail(r.error);
   const map = Object.fromEntries((r.data || []).map((x: any) => [x.method, x.response]));
   if (!map.step1 || !map.step2 || !map.step3) throw new Error("Broker response templates are not configured");
+  contractCache = { at: Date.now(), map };
   return map as Record<string, RecordValue>;
 }
+// A search must answer (even with an error) inside the broker's 7-second limit.
+const SEARCH_TIMEOUT_MS = 5500;
 async function hash(v: unknown) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(v))); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); }
 // Owner rule (18 Dec 2026): broker bookings live in RCM only. This link log (broker reference <-> RCM number)
 // holds no vehicle and is not a booking; it stops duplicates and proves which broker owns an RCM booking.
@@ -32,7 +38,9 @@ async function owned(db: Db, broker: string, body: RecordValue) {
 }
 export async function brokerAction(db: Db, input: RecordValue) {
   const brokerId = String(input.broker_id), body = record(input.payload);
-  const b = await db.from("agent_brokers").select("id,name,rcm_credential_ref,api_backend,active").eq("id", brokerId).single(); fail(b.error);
+  // The endpoint has already loaded and authenticated the broker; only other callers need the lookup.
+  const known = record(input.broker);
+  const b = known.id && String(known.id) === brokerId ? { data: known as any, error: null } : await db.from("agent_brokers").select("id,name,rcm_credential_ref,api_backend,active").eq("id", brokerId).single(); fail(b.error);
   if (!b.data?.active || b.data.api_backend !== "jb") throw new Error("Own-system booking is not enabled");
   const c = await contracts(db), setup = record(c.step1.results);
   // Reuse schema templates, never another broker's identity or unknown provider IDs.
@@ -53,8 +61,11 @@ export async function brokerAction(db: Db, input: RecordValue) {
   const s = brokerSearch(body, setup);
   // RCM answers with its own availability, insurance, extras and fees; only the hire rate is replaced with ours.
   const hire = { vehiclecategorytypeid: Number(body.vehiclecategorytypeid) || 0, pickuplocationid: Number(body.pickuplocationid), dropofflocationid: Number(body.dropofflocationid), pickupdate: body.pickupdate, pickuptime: body.pickuptime, dropoffdate: body.dropoffdate, dropofftime: body.dropofftime ?? body.dropoffTime, ageid: Number(body.ageid) };
+  // Our rate card loads while RCM answers, so pricing adds no wait of its own.
+  const pickupName = records(setup.locations).find(l => Number(l.id) === hire.pickuplocationid)?.location;
+  if (pickupName) loadRateTable(db, String(pickupName)).catch(() => {});
   let reply: RecordValue;
-  try { reply = await rcmCall(method === "step2" ? { ...hire, method: "step2" } : { ...hire, method: "step3", vehiclecategoryid: Number(body.vehiclecategoryid) }, 12000); }
+  try { reply = await rcmCall(method === "step2" ? { ...hire, method: "step2" } : { ...hire, method: "step3", vehiclecategoryid: Number(body.vehiclecategoryid) }, SEARCH_TIMEOUT_MS); }
   catch { return { status: "ERR", error: "Availability could not be confirmed. Please try again shortly." }; }
   if (String(reply.status).toUpperCase() !== "OK") return { status: "ERR", error: String(reply.error || "Availability could not be confirmed. Please try again shortly.").slice(0, 300) };
   let results = record(reply.results);
@@ -96,7 +107,7 @@ export async function brokerAction(db: Db, input: RecordValue) {
   const daily = jbDailyRate(sel.rentalBeforeDiscount, sel.days);
   const remark = [`Broker booking from ${b.data.name}, broker reference ${ref}.`, `Insurance: ${ins.name}`, `Extras: ${extras.selected.map((x: any) => `${x.qty ?? 1} x ${x.name}`).join(", ") || "none"}`, `JB rate sent to RCM: NZ$${Number(daily || 0).toFixed(2)}/day x ${sel.days} days = rental NZ$${sel.rental.toFixed(2)}; total excluding bond NZ$${Number(money.total).toFixed(2)}; collected by the broker NZ$${roundMoney(money.collected).toFixed(2)}.`].join(" ");
   const created = await createRcmBooking({ branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, age: s.age, category, ...(s.dropoff_branch && s.dropoff_branch !== s.branch ? { dropoff_branch: s.dropoff_branch } : {}), dailyrate: daily }, setup, { name, email, phone }, remark, fetch,
-    { insuranceid: ins.id, extrakmsid: sel.km?.id || 0, optionalfees: extras.selected.map((x: any) => ({ id: Number(x.id), qty: Number(x.qty) })) });
+    { insuranceid: ins.id, extrakmsid: sel.km?.id || 0, optionalfees: extras.selected.map((x: any) => ({ id: Number(x.id), qty: Number(x.qty) })), verifiedCar: sel.car });
   const q = { category, days: sel.days, daily_rate: daily, rental: sel.rental };
   const selectedQuote = { ...q, vehiclecategorytypeid: Number(sel.car.vehiclecategorytypeid) || 0, selected_insurance: ins, selected_km: sel.km, selected_extras: extras.selected.map((x: any) => ({ id: x.id, name: x.name, qty: x.qty, total: x.total })), extras_total: extras.total, after_hours_total: sel.counterFees, one_way_fee: sel.oneWay, bond: sel.bond, dropoff_branch: s.dropoff_branch || s.branch, estimated_total: money.total, branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, source: "broker_api", fees_from: "rcm" };
   if (created.result === "refused") {

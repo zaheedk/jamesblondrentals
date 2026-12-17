@@ -48,14 +48,18 @@ export function jbDailyRate(rental: unknown, days: unknown): number | null {
 }
 
 /** Insurance, kilometre option and extras the customer chose, as RCM ids from RCM's own step3 reply. */
-export interface RcmChoice { insuranceid?: number; extrakmsid?: number; optionalfees?: { id: number; qty: number }[] }
+/** `verifiedCar` is the category row from an RCM step3 reply the caller fetched moments ago for the same hire; it replaces the search here. */
+export interface RcmChoice { insuranceid?: number; extrakmsid?: number; optionalfees?: { id: number; qty: number }[]; verifiedCar?: RecordValue }
 export async function createRcmBooking(q: RcmQuery & { dailyrate?: number | null }, setup: RecordValue, customer: RcmCustomer, remark: string, send: typeof fetch = fetch, choice: RcmChoice = {}): Promise<RcmBooking> {
   const hire = rcmStep2Request(q, setup);
   if (!hire) return { result: "refused", reason: "Branch or driver age has no RCM mapping" };
-  let step2: RecordValue;
-  try { step2 = await rcmCall(hire, 8000, send); } catch (e) { return { result: "refused", reason: `RCM unreachable before booking (${e instanceof Error ? e.message : "error"})` }; }
-  if (String(step2.status).toUpperCase() !== "OK") return { result: "refused", reason: `RCM search error: ${String(step2.error || step2.status).slice(0, 200)}` };
-  const car = records(record(step2.results).availablecars).find(x => normalizedName(x.vehiclecategory) === normalizedName(q.category));
+  let car = choice.verifiedCar && normalizedName(choice.verifiedCar.vehiclecategory) === normalizedName(q.category) ? choice.verifiedCar : undefined;
+  if (!car) {
+    let step2: RecordValue;
+    try { step2 = await rcmCall(hire, 8000, send); } catch (e) { return { result: "refused", reason: `RCM unreachable before booking (${e instanceof Error ? e.message : "error"})` }; }
+    if (String(step2.status).toUpperCase() !== "OK") return { result: "refused", reason: `RCM search error: ${String(step2.error || step2.status).slice(0, 200)}` };
+    car = records(record(step2.results).availablecars).find(x => normalizedName(x.vehiclecategory) === normalizedName(q.category));
+  }
   if (!car) return { result: "refused", reason: `RCM did not list category ${q.category}` };
   // 2 = after-hours "place a request": RCM still takes the booking for staff approval.
   if (![1, 2].includes(Number(car.available))) return { result: "refused", reason: String(car.availablemessage || "RCM shows the category fully booked") };
