@@ -69,6 +69,27 @@ export function available(v: Vehicle, s: Search, rows: Occupancy[], now = Date.n
   if ((AIRPORTS.includes(s.branch) || AIRPORTS.includes(returnBranch(s))) && COMMERCIAL.includes(v.vehicle_type)) return false;
   return true;
 }
+/** A clear unit positioned to serve this branch, ignoring our own holds: RCM decides availability, our records only pick the unit. */
+export function servable(v: Vehicle, s: Search, rows: Occupancy[]) {
+  if (v.status !== "clear" || /do not rent/i.test(v.category) || /do not rent/i.test(v.vehicle_type)) return false;
+  if (s.group && s.group !== "All" && v.vehicle_type !== s.group) return false;
+  if ((AIRPORTS.includes(s.branch) || AIRPORTS.includes(returnBranch(s))) && COMMERCIAL.includes(v.vehicle_type)) return false;
+  return v.branch === s.branch || rows.some(o => o.active && o.vehicle_id === v.id && o.dropoff_branch === s.branch);
+}
+/** Priced categories with every unit RCM may let us book: units our records show free come first, `free` counts them. */
+export function rcmCandidates(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Source, now = Date.now()) {
+  const groups = new Map<string, { quote: ReturnType<typeof quote>; ids: string[]; free: number }>(), messages = new Set<string>();
+  for (const v of vehicles) {
+    if (!servable(v, s, rows)) continue;
+    let g = groups.get(v.category);
+    if (!g) {
+      try { g = { quote: quote(v, s, source, now), ids: [], free: 0 }; groups.set(v.category, g); }
+      catch (e) { messages.add(e instanceof Error ? e.message : "Staff verification required."); continue; }
+    }
+    if (available(v, s, rows, now)) g.ids.splice(g.free++, 0, v.id); else g.ids.push(v.id);
+  }
+  return { groups, messages };
+}
 const decode = (s: string) => s.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">");
 function ageMatches(range: string, age: number) {
   if (!range) return true;
@@ -143,20 +164,22 @@ export function displaySearchResults(vehicles: Vehicle[], s: Search, rows: Occup
     let message = "";
     try { current = quote(v, s, source, now); } catch (e) { message = e instanceof Error ? e.message : "Please contact us for a quote."; }
     const count = current ? units.filter(unit => available(unit, s, rows, now)).length : 0;
-    // Every later start our records could honour; RCM confirms one before it is shown.
+    // Units RCM may let us book even when our own records hold them.
+    const stock = current ? units.filter(unit => servable(unit, s, rows)).length : 0;
+    // Every later start we can price and open for; RCM alone confirms one before it is shown.
     const next_available_offsets: number[] = [];
     for (let offset=1; offset<=35; offset++) {
       const next = {...s, pickup:shiftDays(s.pickup, offset), dropoff:shiftDays(s.dropoff, offset)};
       if (next.dropoff.slice(0,10) > "2027-01-31") break;
       try {
         validateSearch(next, now);
-        if (units.some(unit => available(unit, next, rows, now))) {
+        if (units.some(unit => servable(unit, next, rows))) {
           quote(v, next, source, now);
           next_available_offsets.push(offset);
         }
       } catch { /* Closed dates and unverified prices are not bookable dates. */ }
     }
     const next_available_date = !count && next_available_offsets.length ? shiftDays(s.pickup, next_available_offsets[0]) : undefined;
-    return {...(current || {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:0,rental:0,bond:0,mileage:{allowance:"",per_km:0},extras:[],after_hours:{pickup:false,dropoff:false,fee:0,total:0},class2:/19m³-20m³/.test(v.category),insurance:[],pricing_note:""}),count,available:count>0,next_available_date,next_available_offsets,unavailable_message:message || undefined};
+    return {...(current || {category:v.category,vehicle_type:v.vehicle_type,days,daily_rate:0,rental:0,bond:0,mileage:{allowance:"",per_km:0},extras:[],after_hours:{pickup:false,dropoff:false,fee:0,total:0},class2:/19m³-20m³/.test(v.category),insurance:[],pricing_note:""}),count,stock,available:count>0,next_available_date,next_available_offsets,unavailable_message:message || undefined};
   });
 }

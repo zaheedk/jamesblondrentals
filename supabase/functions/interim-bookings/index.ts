@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.0";
 import rawSource from "./source-data.json" with { type: "json" };
-import { BRANCHES, available, displaySearchResults, quote, shiftDays, timestamp, validateSearch, type Search, type Vehicle, type Occupancy } from "./engine.ts";
+import { BRANCHES, displaySearchResults, rcmCandidates, shiftDays, timestamp, validateSearch, type Search, type Vehicle, type Occupancy } from "./engine.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.0/cors';
 import { notifyStaff } from "./staff-email.ts";
 import { checkOpen, selectExtras, type HoursConfig } from "./extras.ts";
@@ -9,7 +9,7 @@ import { paymentAction } from "./payments.ts";
 import { reconcile, type Attempt } from "../_shared/interim-payment-service.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
 import { brokerAction } from "./broker.ts";
-import { applyRcmSearch, confirmNextDates, rcmSearchSnapshot, withoutNextDates } from "../_shared/rcm-availability.ts";
+import { applyRcmSearch, confirmNextDates, interpretRcmStep2, rcmSearchSnapshot, withoutNextDates } from "../_shared/rcm-availability.ts";
 // Temporary booking desk staff (need the moderator role) get the whole desk.
 const SHEET_STAFF_EMAILS=["frontdesk@jamesblond.co.nz"];
 
@@ -133,7 +133,7 @@ Deno.serve(async req=>{
       return rows;};
     const fleetP=readFleet(),occupanciesP=readOccupancies();fleetP.catch(()=>{});occupanciesP.catch(()=>{});
     // Start RCM alongside local fleet/occupancy reads, then reconcile before returning Step 2.
-    const rcmSetupP=body.action==="search"?db.from("booking_broker_contracts").select("response").eq("method","step1").maybeSingle().then(r=>(r.data?.response as any)?.results||{}):null;
+    const rcmSetupP=["search","reserve"].includes(body.action)?db.from("booking_broker_contracts").select("response").eq("method","step1").maybeSingle().then(r=>(r.data?.response as any)?.results||{}):null;
     const rcmAt=(offset:number)=>rcmSetupP!.then(setup=>rcmSearchSnapshot({branch:s.branch,pickup:shiftDays(s.pickup,offset),dropoff:shiftDays(s.dropoff,offset),age:s.age,dropoff_branch:s.dropoff_branch},setup)).catch(()=>null);
     const rcmSearchP=rcmSetupP?rcmAt(0):null;
     const hours=await (hoursP??loadHours());
@@ -141,7 +141,7 @@ Deno.serve(async req=>{
     checkOpen(hours,s.branch,s.pickup,s.dropoff,s.dropoff_branch||s.branch);
     // Later starts must also be open at both branches before RCM is asked about them.
     const openAt=(offset:number)=>{try{checkOpen(hours,s.branch,shiftDays(s.pickup,offset),shiftDays(s.dropoff,offset),s.dropoff_branch||s.branch);return true;}catch{return false;}};
-    const withRcm=async<T extends {category:string;count:number;available?:boolean;next_available_date?:string;unavailable_message?:string}>(rows:T[])=>applyRcmSearch(rows,rcmSearchP?await rcmSearchP:null,body.include_unavailable===true);
+    const withRcm=async<T extends {category:string;count:number;stock?:number;available?:boolean;next_available_date?:string;unavailable_message?:string}>(rows:T[])=>applyRcmSearch(rows,rcmSearchP?await rcmSearchP:null,body.include_unavailable===true);
     if(body.action==="reserve" && /^[0-9a-f-]{36}$/i.test(String(body.request_id))){
       const previous=await db.from("interim_reservations").select("reference,status,quote,payment_status,customer_email,branch,starts_at,ends_at").eq("request_id",body.request_id).maybeSingle();fail(previous.error);
       if(previous.data){if(previous.data.customer_email!==String(body.email||"").trim().toLowerCase()||previous.data.branch!==s.branch||Date.parse(previous.data.starts_at)!==timestamp(s.pickup)||Date.parse(previous.data.ends_at)!==timestamp(s.dropoff))throw new Error("Request identifier does not match.");return respond({reference:previous.data.reference,status:previous.data.status,quote:previous.data.quote,payment_status:previous.data.payment_status,notification_status:notifyStaff()});}
@@ -153,15 +153,15 @@ Deno.serve(async req=>{
       if(body.next_dates===true)return respond({next_dates:Object.fromEntries((await confirmNextDates(rows,rcmAt,offset=>shiftDays(s.pickup,offset))).filter(r=>r.next_available_date).map(r=>[r.category,r.next_available_date]))});
       return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:withoutNextDates(rows),messages:[]});
     }
-    const groups=new Map<string,{quote:ReturnType<typeof quote>;ids:string[]}>();const messages=new Set<string>();
-    for(const v of vehicles){
-      if(s.group && s.group!=="All" && v.vehicle_type!==s.group)continue;
-      if(!available(v,s,occupancies))continue;
-      try {const q=quote(v,s,source);const current=groups.get(v.category);if(current)current.ids.push(v.id);else groups.set(v.category,{quote:q,ids:[v.id]});}catch(e){messages.add(e instanceof Error?e.message:"Staff verification required.");}
-    }
-    if(body.action==="search")return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:await withRcm([...groups.values()].map(g=>({...g.quote,count:g.ids.length})).sort((a,b)=>compareBookingCategories(a.category,b.category))),messages:[...messages],blocked_vehicle_count:vehicles.filter(v=>v.status!=="clear").length});
+    // RCM alone decides availability: every priced category with a usable unit is a candidate, free units first.
+    const {groups,messages}=rcmCandidates(vehicles,s,occupancies,source);
+    if(body.action==="search")return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:await withRcm([...groups.values()].map(g=>({...g.quote,count:g.free,stock:g.ids.length})).sort((a,b)=>compareBookingCategories(a.category,b.category))),messages:[...messages],blocked_vehicle_count:vehicles.filter(v=>v.status!=="clear").length});
     if(body.action!=="reserve")return respond({error:"Unknown action"},400);
     const selected=groups.get(String(body.category));if(!selected)throw new Error("That category is no longer available; please search again.");
+    // A fresh RCM answer gates the booking: "available" may displace our own holds, "unavailable" refuses, no answer falls back to our records.
+    const rcmCheck={...interpretRcmStep2(await rcmSearchP,selected.quote.category),checked_at:new Date().toISOString()};
+    if(rcmCheck.result==="unavailable"||(rcmCheck.result!=="available"&&!selected.free))throw new Error("That category is no longer available; please search again.");
+    const candidates=rcmCheck.result==="available"?selected.ids:selected.ids.slice(0,selected.free);
     const name=String(body.name||"").trim(),email=String(body.email||"").trim().toLowerCase(),phone=String(body.phone||"").trim();
     if(name.length<2||name.length>120||email.length>254||!/^\S+@\S+\.\S+$/.test(email)||!/^\+?[\d ()-]{8,25}$/.test(phone))throw new Error("Please enter your name, valid email and phone number.");
     if(body.consent!==true || (selected.quote.class2 && body.class2!==true))throw new Error("Please confirm the booking conditions and required licence.");
@@ -180,7 +180,9 @@ Deno.serve(async req=>{
     // Owner rule (14 Dec): verify payment in our system first, then create the RCM booking and payment.
     // This server-set marker also prevents older payments from creating historical RCM bookings.
     (q as any).rcm_after_payment=true;
-    const result=await db.rpc("interim_submit",{_request_id:body.request_id,_candidates:selected.ids,_branch:s.branch,_start:new Date(timestamp(s.pickup)).toISOString(),_end:new Date(timestamp(s.dropoff)).toISOString(),_name:name,_email:email,_phone:phone,_age:s.age,_quote:q});
+    // Server-set only: lets the allocation release conflicting holds in our records when RCM confirmed stock.
+    (q as any).rcm_check=rcmCheck;(q as any).rcm_override=rcmCheck.result==="available";
+    const result=await db.rpc("interim_submit",{_request_id:body.request_id,_candidates:candidates,_branch:s.branch,_start:new Date(timestamp(s.pickup)).toISOString(),_end:new Date(timestamp(s.dropoff)).toISOString(),_name:name,_email:email,_phone:phone,_age:s.age,_quote:q});
     fail(result.error);
     return respond({...result.data,payment_status:"unpaid",notification_status:notifyStaff()});
   }catch(e){return respond({error:e instanceof Error?e.message:"Booking request failed. Please call us."},400);}

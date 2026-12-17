@@ -1,5 +1,5 @@
-// Pre-confirmation availability check against RCM (owner rule: our system is main).
-// RCM reachable + category fully booked => refuse. RCM unreachable/unclear => confirm and alert staff.
+// RCM is the only availability authority for search and booking (owner rule, 17 Dec 2026).
+// RCM available => offer/book even over our own holds. RCM fully booked => refuse. RCM unreachable => our records only.
 import { normalizedName, record, records, type RecordValue } from "./broker-jb-policy.ts";
 import { bookingStaffRecipients } from "./booking-staff-recipients.ts";
 
@@ -62,8 +62,11 @@ export async function rcmSearchSnapshot(q: Omit<RcmQuery, "category">, setup: Re
   } catch { return null; }
 }
 
-/** Keep local restrictions and require a positive fresh RCM answer before offering stock. */
-export function applyRcmSearch<T extends { category: string; count: number; available?: boolean; next_available_date?: string; unavailable_message?: string }>(rows: T[], reply: unknown, includeUnavailable: boolean) {
+/**
+ * RCM alone decides availability (owner rule, 17 Dec 2026): a priced category with a usable unit (`stock`) is offered
+ * whenever a fresh RCM reply confirms it, even when our own records hold every unit.
+ */
+export function applyRcmSearch<T extends { category: string; count: number; stock?: number; available?: boolean; next_available_date?: string; unavailable_message?: string }>(rows: T[], reply: unknown, includeUnavailable: boolean) {
   const cars = records(record(record(reply).results).availablecars);
   const checked_at = new Date().toISOString();
   return rows.map(row => {
@@ -71,6 +74,7 @@ export function applyRcmSearch<T extends { category: string; count: number; avai
     const car = cars.find(car => normalizedName(car.vehiclecategory) === normalizedName(row.category));
     const raw = String(car?.imageurl || "").trim(), url = raw.startsWith("//") ? `https:${raw}` : raw;
     return { ...row, image_url: /^https:\/\//i.test(url) ? url : undefined, rcm_check: check,
+      ...(check.result === "available" && !row.unavailable_message && (row.stock ?? row.count) > 0 ? { available: true, count: Math.max(row.count, 1) } : {}),
       ...(check.result !== "available" ? { available: false, count: 0, next_available_date: undefined, unavailable_message: check.result === "unchecked" ? "Availability could not be confirmed. Please try again or call us." : "Unavailable for these dates" } : {}) };
   }).filter(row => includeUnavailable || row.rcm_check.result === "available");
 }

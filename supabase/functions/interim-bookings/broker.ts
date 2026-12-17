@@ -1,5 +1,5 @@
 // Own-system broker replies in RCM agent API v3.2 shape, selected server-side at the shared broker endpoint.
-import { available, quote, timestamp, type Occupancy, type Search, type Source, type Vehicle } from "./engine.ts";
+import { available, quote, servable, timestamp, type Occupancy, type Search, type Source, type Vehicle } from "./engine.ts";
 import { brokerSearch, brokerReference, bookingResults, collectedBalance, record, records, roundMoney, selectBrokerExtras, normalizedName, type RecordValue } from "../_shared/broker-jb-policy.ts";
 import { alertUncheckedBooking, checkRcmAvailability, interpretRcmStep2, rcmSearchSnapshot } from "../_shared/rcm-availability.ts";
 import { carTemplates, insuranceTemplates, rcmCar, rcmInsurance, rcmOneWay, rcmSeason, rcmStep2Results, type PricedCar } from "../_shared/broker-rcm-shape.ts";
@@ -26,11 +26,16 @@ async function stock(db: Db) {
   return { vehicles: vs.data as Vehicle[], rows };
 }
 function options(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Source, ids: Map<string, number>) {
-  const grouped = new Map<string, { q: ReturnType<typeof quote>; ids: string[]; rcmId: number }>();
+  // RCM decides availability: every usable unit is a candidate, units our records show free first.
+  const grouped = new Map<string, { q: ReturnType<typeof quote>; ids: string[]; rcmId: number; free: number }>();
   for (const v of vehicles) {
     const rcmId = ids.get(normalizedName(v.category));
-    if (!rcmId || /do not rent/i.test(v.category) || (s.group && v.vehicle_type !== s.group) || !available(v, s, rows)) continue;
-    try { const q = quote(v, s, source); const g = grouped.get(v.category); if (g) g.ids.push(v.id); else grouped.set(v.category, { q, ids: [v.id], rcmId }); } catch { /* not online-bookable */ }
+    if (!rcmId || /do not rent/i.test(v.category) || (s.group && v.vehicle_type !== s.group) || !servable({ ...v }, { ...s, group: undefined }, rows)) continue;
+    try {
+      let g = grouped.get(v.category);
+      if (!g) { g = { q: quote(v, s, source), ids: [], rcmId, free: 0 }; grouped.set(v.category, g); }
+      if (available(v, s, rows)) g.ids.splice(g.free++, 0, v.id); else g.ids.push(v.id);
+    } catch { /* not online-bookable */ }
   }
   return [...grouped.values()].sort((a, b) => compareBookingCategories(a.q.category, b.q.category));
 }
@@ -82,9 +87,9 @@ export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   const ref = brokerReference(body);
   if (!ref) return { status: "ERR", error: "Missing Parameter 'refno', broker booking reference." };
   const rcm = await checkRcmAvailability({ branch: s.branch, dropoff_branch: s.dropoff_branch, pickup: s.pickup, dropoff: s.dropoff, age: s.age, category: q.category }, setup);
-  if (rcm.result === "unavailable") return { status: "ERR", error: "Vehicle category is not available for these dates" };
-  const selectedQuote = { ...q, vehiclecategorytypeid: types[q.vehicle_type] || 0, selected_insurance: ins, selected_extras: extras.selected, extras_total: extras.total, after_hours_total: q.after_hours.total, one_way_fee: q.one_way_fee || 0, dropoff_branch: s.dropoff_branch || s.branch, estimated_total: money.total, branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, source: "broker_api", rcm_check: rcm };
-  const r = await db.rpc("broker_booking_save", { _broker: brokerId, _reference: ref.slice(0, 100), _hash: await hash(body), _payload: body, _quote: selectedQuote, _candidates: g.ids, _branch: s.branch, _start: new Date(timestamp(s.pickup)).toISOString(), _end: new Date(timestamp(s.dropoff)).toISOString(), _name: name, _email: email, _phone: phone, _age: s.age, _collected: roundMoney(money.collected) }); fail(r.error);
+  if (rcm.result === "unavailable" || (rcm.result !== "available" && !g.free)) return { status: "ERR", error: "Vehicle category is not available for these dates" };
+  const selectedQuote = { ...q, vehiclecategorytypeid: types[q.vehicle_type] || 0, selected_insurance: ins, selected_extras: extras.selected, extras_total: extras.total, after_hours_total: q.after_hours.total, one_way_fee: q.one_way_fee || 0, dropoff_branch: s.dropoff_branch || s.branch, estimated_total: money.total, branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, source: "broker_api", rcm_check: rcm, rcm_override: rcm.result === "available" };
+  const r = await db.rpc("broker_booking_save", { _broker: brokerId, _reference: ref.slice(0, 100), _hash: await hash(body), _payload: body, _quote: selectedQuote, _candidates: rcm.result === "available" ? g.ids : g.ids.slice(0, g.free), _branch: s.branch, _start: new Date(timestamp(s.pickup)).toISOString(), _end: new Date(timestamp(s.dropoff)).toISOString(), _name: name, _email: email, _phone: phone, _age: s.age, _collected: roundMoney(money.collected) }); fail(r.error);
   await alertUncheckedBooking(`broker-${brokerId}-${ref}`, [`Broker booking from ${b.data.name}, broker reference ${ref}`, `Category: ${q.category}`, `Branch: ${s.branch}${s.dropoff_branch ? ` → ${s.dropoff_branch} (one-way fee $${q.one_way_fee})` : ""}`, `Pickup: ${s.pickup}`, `Return: ${s.dropoff}`, `Customer: ${name}, ${email}, ${phone}`], rcm);
   const flagged = { agentinfo: records(base.agentinfo).map(a => ({ ...a, agentcollected: money.collected > 0 ? "1" : "0" })) };
   return ok(flagged, bookingResults(r.data));
