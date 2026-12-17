@@ -34,6 +34,19 @@ export const saveBatchTurns = (batch: BatchIdentity, turns: Record<string, Quart
   }
 };
 
+/**
+ * The turn chosen in the photo gallery for a stored photo, from its storage path:
+ * {reservation}/{rego}/{batch}/{file}, {reservation}/{rego}/{file} or {reservation}/{file}.
+ */
+export const galleryTurnForPath = (path: string): QuarterTurn => {
+  const parts = path.split("/").filter(Boolean);
+  const file = parts.pop();
+  if (!file || parts.length < 1 || parts.length > 3) return 0;
+  const [reservationNo, rego = "", batchId] = parts;
+  const batch = { reservationNo, rego, batchId: batchId ?? (parts.length === 2 ? "legacy-rego" : "legacy-flat") };
+  return loadBatchTurns(batch)[file] ?? 0;
+};
+
 /** Photos-34057-MCU53-2026-11-10.zip; parts that are missing are left out. */
 export const batchZipName = (batch: BatchIdentity & { sortKey?: number }): string => {
   const date = batch.sortKey ? new Date(batch.sortKey) : null;

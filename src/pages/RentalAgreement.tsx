@@ -28,6 +28,7 @@ import { uploadVehiclePhoto } from "@/lib/upload-vehicle-photo";
 import { upsertPhotoBatch } from "@/lib/photo-batch-index";
 import type { RCMBookingInfoResponse } from "@/lib/api/rcm-api-types";
 import jsPDF from "jspdf";
+import { galleryTurnForPath } from "@/lib/photo-batch-download";
 import { fitInCell, loadPhotoTurns, nextTurn, savePhotoTurns, scaledSize, turnedSize, type QuarterTurn } from "@/lib/agreement-photo-layout";
 import { loadDeskAgreement } from "@/lib/desk-agreement";
 
@@ -812,7 +813,11 @@ const RentalAgreement = () => {
 
     // Photo links are requested together, not one after another.
     const pending: Promise<void>[] = [];
+    const galleryTurns: Record<string, QuarterTurn> = {};
     const addPhoto = async (path: string, name: string) => {
+      // Turns already chosen in the photo gallery carry over to the agreement.
+      const galleryTurn = galleryTurnForPath(path);
+      if (galleryTurn) galleryTurns[name] = galleryTurn;
       try { photoMap.set(name, { url: await privatePhotoUrl(path), name }); } catch (e) { console.error("Photo link failed:", path, e); }
     };
 
@@ -887,7 +892,7 @@ const RentalAgreement = () => {
 
     await Promise.all(pending);
     setExistingPhotos(Array.from(photoMap.values()));
-    setPhotoTurns(loadPhotoTurns(ref));
+    setPhotoTurns({ ...galleryTurns, ...loadPhotoTurns(ref) });
   };
 
   // Turn photos that were taken sideways so they are upright in the PDF.
