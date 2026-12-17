@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { Loader2, Save, User, CreditCard, MapPin, Phone, Mail, Globe, Calendar, Hash } from 'lucide-react';
 import { syncToRcm } from '@/lib/rcm-sync';
+import { BIRTH_DATE_MESSAGE, LICENCE_EXPIRY_MESSAGE, isValidBirthDate, isValidLicenceExpiry } from '@/lib/profile-dates';
 
 interface ProfileData {
   first_name: string;
@@ -157,6 +158,14 @@ export default function ProfileForm() {
       toast.error('First name and last name are required');
       return;
     }
+    if (form.dob && !isValidBirthDate(form.dob)) {
+      toast.error(BIRTH_DATE_MESSAGE);
+      return;
+    }
+    if (form.license_expiry && !isValidLicenceExpiry(form.license_expiry)) {
+      toast.error(LICENCE_EXPIRY_MESSAGE);
+      return;
+    }
 
     setSaving(true);
     try {
@@ -256,6 +265,8 @@ export default function ProfileForm() {
             <Input
               type="date"
               value={form.dob}
+              min="1920-01-01"
+              max={new Date().toISOString().slice(0, 10)}
               onChange={e => handleChange('dob', e.target.value)}
               className="h-11"
             />
@@ -286,6 +297,8 @@ export default function ProfileForm() {
               <Input
                 type="date"
                 value={form.license_expiry}
+                min="1950-01-01"
+                max="3000-12-31"
                 onChange={e => handleChange('license_expiry', e.target.value)}
                 className="h-11"
               />

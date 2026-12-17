@@ -32,7 +32,9 @@ const clean = (v: unknown) => String(v ?? '').replace(/[^A-Za-z0-9.\-#@/ \u0080-
 const dmy = (iso?: string | null) => {
   if (!iso) return '';
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+  // A mistyped year such as 0237 makes the booking system reject the whole update.
+  if (!m || Number(m[1]) < 1900 || Number(m[1]) > 3000) return '';
+  return `${m[3]}/${m[2]}/${m[1]}`;
 };
 const rcmDate = (v?: string) => {
   // "17/Feb/1978" -> "17/02/1978"; "lifetime" -> 01/01/3000

@@ -11,6 +11,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
+import { BIRTH_DATE_MESSAGE, LICENCE_EXPIRY_MESSAGE, isValidBirthDate, isValidLicenceExpiry } from '@/lib/profile-dates';
 import { Camera, CheckCircle2, Loader2, Plus, Trash2, UserPlus } from 'lucide-react';
 import { syncToRcm } from '@/lib/rcm-sync';
 
@@ -28,7 +29,9 @@ const schema = z.object({
   license_number: z.string().trim().max(40),
   license_expiry: z.string(),
   license_country: z.string().trim().max(60),
-}).refine((data) => data.first_name || data.last_name, { message: 'Enter at least a first or last name', path: ['first_name'] });
+}).refine((data) => data.first_name || data.last_name, { message: 'Enter at least a first or last name', path: ['first_name'] })
+  .refine((data) => !data.dob || isValidBirthDate(data.dob), { message: BIRTH_DATE_MESSAGE, path: ['dob'] })
+  .refine((data) => !data.license_expiry || isValidLicenceExpiry(data.license_expiry), { message: LICENCE_EXPIRY_MESSAGE, path: ['license_expiry'] });
 
 type Form = z.infer<typeof schema>;
 type Driver = Form & { id: string; licence_front_path: string | null; licence_back_path: string | null; created_at: string };

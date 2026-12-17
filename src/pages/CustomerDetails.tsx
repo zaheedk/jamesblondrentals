@@ -1,3 +1,4 @@
+import { licenceExpiryForBooking } from "@/lib/profile-dates";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -142,7 +143,7 @@ const CustomerDetails = () => {
 
           setProfileExtras({
             licenseno: customer.license_number || undefined,
-            licenseexpires: toDdMmYyyy(customer.license_expiry) || undefined,
+            licenseexpires: licenceExpiryForBooking(customer.license_expiry) || undefined,
             address: customer.address || undefined,
             city: customer.city || customer.suburb || undefined,
             state: customer.state_province || undefined,
