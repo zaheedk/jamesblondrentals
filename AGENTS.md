@@ -51,3 +51,4 @@
 - RCM proxy signs server-side, permits public search and verified owner/admin reads, and denies generic writes; restoration uses dedicated validated operations, never reopening the relay.
 - RCM quote access uses hashed expiring fragment credentials, live email scope and a summary whitelist; bare references only request fixed-recipient emails. Financial writes await verified provider contracts.
 - Browser RCM writes go only through rcm-checkout; rcm-proxy stays read-only.
+- Competitor rate intelligence lives separately from bookings: scheduled competitor-rates claims dated public NZD comparison searches, and rate staff apply selected recommendations through the existing revision-checked, location-scoped rate grid save; no collector writes live rates, so failures cannot change customer prices or RCM operations.
