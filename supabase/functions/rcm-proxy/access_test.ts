@@ -36,19 +36,22 @@ Deno.test('agreement lookup accepts verified front desk but rejects unrelated cu
     assertEquals((await read()).status, 200);
     assertEquals(upstreamCalls, 1);
     assertEquals(sentBody, { method: 'bookinginfo', reservationref: '03644192E6C9812' });
+    savedBookings = [{ reservation_reference: '34057' }];
+    assertEquals((await read({ lastname: ' He ' })).status, 200);
+    assertEquals(sentBody, { method: 'bookinginfo', reservationno: '34057', lastname: 'He' });
     savedBookings = [];
     assertEquals((await read({ lastname: ' He ' })).status, 200);
     assertEquals(sentBody, { method: 'bookinginfo', reservationno: '34057', lastname: 'He' });
     assertEquals((await read({ lastname: 'x'.repeat(101) })).status, 400);
-    assertEquals(upstreamCalls, 2);
+    assertEquals(upstreamCalls, 3);
     role = 'admin';
     assertEquals((await read()).status, 200);
     role = 'user';
     assertEquals((await read()).status, 403);
-    assertEquals(upstreamCalls, 3);
+    assertEquals(upstreamCalls, 4);
     roleFailure = true;
     assertEquals((await read()).status, 503);
-    assertEquals(upstreamCalls, 3);
+    assertEquals(upstreamCalls, 4);
     assertEquals((await handler(new Request('https://test/rcm-proxy', { method: 'POST', body: JSON.stringify({ method: 'bookinginfo', reservationno: '34057' }) }))).status, 401);
   } finally {
     globalThis.fetch = originalFetch;

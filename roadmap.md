@@ -1,6 +1,7 @@
 ## Rental agreement number lookup — 17 December 2026
 - [x] Preserve the surname for RCM number lookups and resolve imported booking numbers to their saved RCM reference for verified office staff.
 - [x] Stop disguising service/access errors as a missing booking and require a real agreement reference before opening it.
+- [x] Correct the review's CSV import edge case: a saved reference equal to the booking number retains the number-and-surname RCM lookup; genuine RCM references remain preferred.
 - [x] Eight security tests and the handler regression test pass; simulated browser checks cover accurate access errors, empty replies and opening 34057's exact agreement reference. Deployed rcm-proxy; preview build OK.
 - [ ] Real front-desk lookup cannot be exercised here because external Supabase cannot mint that user's session.
 
