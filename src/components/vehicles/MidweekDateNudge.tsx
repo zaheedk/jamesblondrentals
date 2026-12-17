@@ -40,6 +40,8 @@ const MidweekDateNudge = ({ vehicles }: MidweekDateNudgeProps) => {
     next.set("dropoffDate", suggestion.dropoffDate);
     next.delete("campaignCode");
     navigate(`/vehicles?${next.toString()}`);
+    // Keep the itinerary and force the production page to mount the results route.
+    window.location.reload();
   };
 
   return (

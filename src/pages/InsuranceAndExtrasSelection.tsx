@@ -370,6 +370,8 @@ const InsuranceAndExtrasSelection = () => {
         resetCategoryFilter: true
       }
     });
+    // Reload the destination while retaining this navigation state in browser history.
+    window.location.reload();
   };
 
   if (isLoading || !bookingData) {

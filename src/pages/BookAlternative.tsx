@@ -36,6 +36,8 @@ const BookAlternative = () => {
         if (v) qs.set(k, v);
       }
       navigate(`/vehicles?${qs.toString()}`, { replace: true });
+      // The emailed alternative must reach results even if in-place routing stalls.
+      window.location.reload();
     };
 
     if (!pickupLocation || !pickupDate || !dropoffDate || !age || !carCategory) {
