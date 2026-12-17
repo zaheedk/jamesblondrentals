@@ -1,4 +1,4 @@
-import { cleanVehicleName, resolveLocationName } from "@/lib/booking-display";
+import { cleanVehicleName, resolveLocationName, vehicleNameDetail } from "@/lib/booking-display";
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import { trackEvent } from '@/lib/analytics';
 
 interface BookingDetails {
   vehicleName: string;
+  vehicleDetail?: string;
   pickupDate: string;
   pickupTime: string;
   dropoffDate: string;
@@ -612,6 +613,7 @@ const PaymentSuccess = () => {
 
               const convertedDetails: BookingDetails = {
                 vehicleName: cleanVehicleName(bookingInfo.vehiclecategory) || sessionData?.vehicleName || 'Vehicle',
+                vehicleDetail: vehicleNameDetail(bookingInfo.vehiclecategory) || sessionData?.vehicleDetail || '',
                 pickupDate: bookingInfo.pickupdate || sessionData?.pickupDate || '',
                 pickupTime: bookingInfo.pickuptime || sessionData?.pickupTime || '',
                 dropoffDate: bookingInfo.dropoffdate || sessionData?.dropoffDate || '',
@@ -779,6 +781,7 @@ const PaymentSuccess = () => {
 
       const convertedDetails: BookingDetails = {
         vehicleName: cleanedSessionData.vehicleName || 'Vehicle',
+        vehicleDetail: cleanedSessionData.vehicleDetail || '',
         pickupDate: cleanedSessionData.pickupDate || '',
         pickupTime: cleanedSessionData.pickupTime || '', 
         dropoffDate: cleanedSessionData.dropoffDate || '',
@@ -1069,6 +1072,7 @@ const PaymentSuccess = () => {
 
             <RentalDetails 
               vehicleName={bookingDetails.vehicleName}
+              vehicleDetail={bookingDetails.vehicleDetail}
               pickupLocationName={pickupLocationName}
               dropoffLocationName={dropoffLocationName}
               formattedPickupDate={formattedPickupDate}

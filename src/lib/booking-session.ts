@@ -1,4 +1,4 @@
-import { cleanVehicleName } from "@/lib/booking-display";
+import { cleanVehicleName, vehicleNameDetail } from "@/lib/booking-display";
 
 /**
  * Utility functions to manage booking data between pages using sessionStorage
@@ -7,6 +7,7 @@ import { cleanVehicleName } from "@/lib/booking-display";
 export interface BookingSessionData {
   vehicleId: string;
   vehicleName?: string;
+  vehicleDetail?: string; // description shown on its own line under the name
   vehicleCategoryId?: string | number;  // Added field for vehicle category ID
   vehicleCategoryTypeId: string;
   pickupLocationId: string;
@@ -92,7 +93,12 @@ export const saveBookingData = (data: BookingSessionData): void => {
       return value;
     }));
     
-    if (typeof cleanData.vehicleName === 'string') cleanData.vehicleName = cleanVehicleName(cleanData.vehicleName);
+    if (typeof cleanData.vehicleName === 'string') {
+      // Keep the appended description (e.g. box dimensions) so screens can show it on its own line.
+      const detail = vehicleNameDetail(cleanData.vehicleName);
+      if (detail) cleanData.vehicleDetail = detail;
+      cleanData.vehicleName = cleanVehicleName(cleanData.vehicleName);
+    }
     sessionStorage.setItem(BOOKING_SESSION_KEY, JSON.stringify(cleanData));
     console.log('Booking data saved to session, including total rate:', cleanData.totalRateAfterDiscount);
   } catch (error) {
@@ -109,7 +115,11 @@ export const getBookingData = (): BookingSessionData | null => {
     if (!data) return null;
     
     const bookingData = JSON.parse(data) as BookingSessionData;
-    if (typeof bookingData.vehicleName === 'string') bookingData.vehicleName = cleanVehicleName(bookingData.vehicleName);
+    if (typeof bookingData.vehicleName === 'string') {
+      const detail = vehicleNameDetail(bookingData.vehicleName);
+      if (detail) bookingData.vehicleDetail = detail;
+      bookingData.vehicleName = cleanVehicleName(bookingData.vehicleName);
+    }
     console.log('Booking data retrieved from session:', bookingData);
     return bookingData;
   } catch (error) {

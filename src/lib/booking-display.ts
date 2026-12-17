@@ -13,6 +13,19 @@ export function cleanVehicleName(raw?: string | null): string {
   return text.replace(/^\([A-Z]\)\s*/, "").replace(/\s+/g, " ").trim();
 }
 
+/** The description the booking system appends after the name, one line per paragraph ("" when there is none). */
+export function vehicleNameDetail(raw?: string | null): string {
+  if (!raw) return "";
+  const text = String(raw);
+  const start = text.search(/<[a-z!/][^>]*>/i);
+  if (start < 0 || !text.slice(0, start).trim()) return "";
+  return text.slice(start)
+    .split(/<[^>]*>/)
+    .map((line) => line.replace(/&(amp|nbsp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity] ?? entity).replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
 const hasName = (value?: string | null): value is string =>
   !!value && !!value.trim() && !["undefined", "null", "Location not available", "Not specified"].includes(value.trim());
 

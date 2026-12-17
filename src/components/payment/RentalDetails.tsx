@@ -1,4 +1,4 @@
-import { cleanVehicleName } from '@/lib/booking-display';
+import { cleanVehicleName, vehicleNameDetail } from '@/lib/booking-display';
 
 import React from 'react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -8,6 +8,7 @@ import { format, isValid, parse } from 'date-fns';
 
 interface RentalDetailsProps {
   vehicleName: string;
+  vehicleDetail?: string;
   pickupLocationName: string | null | undefined;
   dropoffLocationName: string | null | undefined;
   formattedPickupDate: string;
@@ -21,6 +22,7 @@ interface RentalDetailsProps {
 
 const RentalDetails = ({
   vehicleName,
+  vehicleDetail,
   pickupLocationName,
   dropoffLocationName,
   formattedPickupDate,
@@ -31,8 +33,10 @@ const RentalDetails = ({
   rateType = "daily",
   numberOfHours,
 }: RentalDetailsProps) => {
+  const rawVehicleName = vehicleName;
   vehicleName = cleanVehicleName(vehicleName);
   const sessionData = getBookingData();
+  const detail = vehicleDetail || vehicleNameDetail(rawVehicleName) || sessionData?.vehicleDetail || "";
   const rcmDays = (typeof sessionData?.numberofdays === 'number' && sessionData.numberofdays > 0) ? sessionData.numberofdays : undefined;
 
   const displayPickupLocation = pickupLocationName &&
@@ -86,6 +90,9 @@ const RentalDetails = ({
           <Car className="h-4 w-4 text-muted-foreground shrink-0" />
           <span className="truncate">{vehicleName}</span>
         </p>
+      )}
+      {vehicleName && detail && (
+        <p className="text-sm text-muted-foreground mb-2 pl-6 whitespace-pre-line">{detail}</p>
       )}
       <Accordion type="single" collapsible className="rounded-lg border bg-muted/30 px-4">
         <AccordionItem value="trip" className="border-b-0">

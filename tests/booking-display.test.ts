@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanVehicleName, resolveLocationName } from "@/lib/booking-display";
+import { cleanVehicleName, resolveLocationName, vehicleNameDetail } from "@/lib/booking-display";
 
 describe("booking screens show a plain vehicle name", () => {
   it("drops the description markup the booking system appends", () => {
@@ -10,6 +10,17 @@ describe("booking screens show a plain vehicle name", () => {
     expect(cleanVehicleName("Premium Double Cab Ute Diesel")).toBe("Premium Double Cab Ute Diesel");
     expect(cleanVehicleName("<p>12 Seater Minibus</p>")).toBe("12 Seater Minibus");
     expect(cleanVehicleName(undefined)).toBe("");
+  });
+});
+
+describe("the vehicle description goes on its own line", () => {
+  it("returns the text after the name, one line per paragraph", () => {
+    expect(vehicleNameDetail("2 Ton Box (9m³ - 12m³)<p>Box: 3100(L) x 1600(W) x 1800(H)")).toBe("Box: 3100(L) x 1600(W) x 1800(H)");
+    expect(vehicleNameDetail("3 Ton Box<p>Box: 4500(L)</p><p>Tail lift: 500kg</p>")).toBe("Box: 4500(L)\nTail lift: 500kg");
+  });
+  it("is empty when the name carries no description", () => {
+    expect(vehicleNameDetail("Economy Hatch")).toBe("");
+    expect(vehicleNameDetail("<p>12 Seater Minibus</p>")).toBe("");
   });
 });
 

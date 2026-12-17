@@ -1,4 +1,4 @@
-import { cleanVehicleName } from "@/lib/booking-display";
+import { cleanVehicleName, vehicleNameDetail } from "@/lib/booking-display";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -242,6 +242,7 @@ const PaymentOptions = () => {
         const updatedBookingData = {
           vehicleCategoryId: bookingInfo.vehiclecategoryid,
           vehicleName: cleanVehicleName(bookingInfo.vehiclecategory),
+          ...(vehicleNameDetail(bookingInfo.vehiclecategory) ? { vehicleDetail: vehicleNameDetail(bookingInfo.vehiclecategory) } : {}),
           vehicleImage: bookingInfo.vehicleimage,
           numberofdays: typeof bookingInfo.numberofdays === 'string' 
             ? parseInt(bookingInfo.numberofdays) 
