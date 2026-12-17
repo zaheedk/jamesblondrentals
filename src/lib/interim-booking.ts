@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
-export const TEMPORARY_BOOKINGS = true;
+// Owner decision (17 Dec 2026): the website searches, books and takes payment through RCM again; set true to return to our own booking service.
+export const TEMPORARY_BOOKINGS = false;
 export const temporaryBranches=[{code:"AKL",name:"West Auckland - Kelston"},{code:"AAP",name:"Auckland Airport"},{code:"CAP",name:"Christchurch Airport"},{code:"CHC",name:"Christchurch Central"},{code:"WLG",name:"Wellington CBD"},{code:"WLGAP",name:"Wellington Airport"},{code:"HML",name:"Hamilton"}];
 export const legacyBranchCodes:Record<string,string>={"7":"AAP","9":"CAP","11":"WLG","13":"WLGAP","17":"HML","1":"AKL"};
 export interface TemporarySearch { branch:string; pickup:string; dropoff:string; age:number; group:string; promo_code?:string; dropoff_branch?:string }

@@ -611,3 +611,8 @@
 ## Faster vehicle search — 17 December 2026
 - [x] Search replies after one RCM availability check (about 1–4 seconds, was up to 12); next available dates load afterwards on each unavailable card.
 - [x] Bookings unchanged: our system and RCM are both written when the customer's payment is verified.
+
+## Back to RCM for new bookings (17 Dec 2026)
+- [ ] Website: search, booking and card payment through RCM (validated rcm-checkout path) — test up to the payment page
+- [ ] Phone assistant (Sarah): new quotes and payment links through RCM again (owner answered yes)
+- [ ] Brokers (ECR, Zuzuche): owner answered — our rates, RCM availability, and the booking created in RCM with our rate

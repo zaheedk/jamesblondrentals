@@ -1,0 +1,73 @@
+// Website checkout through RCM (owner decision, 17 Dec 2026). The generic RCM relay stays closed:
+// these are the only writes the browser may ask for, each validated here, and anything about an
+// existing reservation needs the checkout token issued to the browser that created it.
+export type Fields = Record<string, unknown>;
+
+export const REFERENCE = /^[A-Za-z0-9_-]{6,120}$/;
+const KEY = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
+const BLOCKED = new Set(["apikey", "apisecret", "signature", "method"]);
+const scalar = (v: unknown) => v === null || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.length <= 500);
+const plain = (v: unknown): v is Fields => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** Booking fields RCM receives: scalars, one flat customer record and id/qty extras. Null when anything else is sent. */
+export function bookingPayload(input: unknown): Fields | null {
+  if (!plain(input)) return null;
+  const out: Fields = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (!KEY.test(key) || BLOCKED.has(key.toLowerCase())) { if (key === "method") continue; return null; }
+    if (key === "customer") {
+      if (!plain(value) || Object.keys(value).length > 40 || !Object.entries(value).every(([k, v]) => KEY.test(k) && scalar(v))) return null;
+      out.customer = value;
+    } else if (key === "optionalfees") {
+      if (!Array.isArray(value) || value.length > 50) return null;
+      const fees = value.map(fee => plain(fee) && Object.keys(fee).every(k => k === "id" || k === "qty") && /^\d{1,9}$/.test(String(fee.id)) && Number.isInteger(Number(fee.qty)) && Number(fee.qty) >= 1 && Number(fee.qty) <= 99 ? { id: Number(fee.id), qty: Number(fee.qty) } : null);
+      if (fees.includes(null)) return null;
+      out.optionalfees = fees;
+    } else if (scalar(value)) out[key] = value;
+    else return null;
+  }
+  if (out.bookingtype !== undefined && ![1, 2].includes(Number(out.bookingtype))) return null;
+  const email = plain(out.customer) ? String(out.customer.email ?? "") : "";
+  if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) return null;
+  return out;
+}
+
+const ORIGINS = [/^https:\/\/(www\.)?jamesblond\.co\.nz$/, /^https:\/\/[a-z0-9-]+\.lovable\.app$/, /^https:\/\/[a-z0-9-]+\.lovableproject\.com$/, /^http:\/\/localhost:\d{2,5}$/];
+/** Windcave may only send the customer back to our own payment page. */
+export function allowedReturnUrl(value: unknown): string | null {
+  try {
+    const url = new URL(String(value));
+    return ORIGINS.some(o => o.test(url.origin)) && url.pathname === "/payment" && !url.search && !url.hash ? url.toString() : null;
+  } catch { return null; }
+}
+
+/** Payment amount in dollars, as RCM expects it; null when out of range. */
+export function paymentAmount(value: unknown): number | null {
+  const n = typeof value === "string" && /^\d{1,6}(\.\d{1,2})?$/.test(value.trim()) ? Number(value) : typeof value === "number" ? value : NaN;
+  return Number.isFinite(n) && n > 0 && n <= 20000 ? Math.round(n * 100) / 100 : null;
+}
+
+async function hmac(secret: string, text: string) {
+  const enc = new TextEncoder(), key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return [...new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(text)))].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+export const TOKEN_HOURS = 6;
+/** Proof that this browser created the reservation; lets it view and pay only that one, for a few hours. */
+export async function signToken(secret: string, reference: string, now = Date.now()) {
+  const expires = now + TOKEN_HOURS * 3600000;
+  return `${expires}.${await hmac(secret, `rcm-checkout|${reference}|${expires}`)}`;
+}
+export async function verifyToken(secret: string, reference: string, token: unknown, now = Date.now()) {
+  const match = /^(\d{13})\.([a-f0-9]{64})$/.exec(String(token ?? ""));
+  if (!match || !REFERENCE.test(reference) || Number(match[1]) < now) return false;
+  const expected = await hmac(secret, `rcm-checkout|${reference}|${match[1]}`);
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ match[2].charCodeAt(i);
+  return diff === 0;
+}
+
+/** One stable row id per Windcave transaction, so its RCM payment entry can be claimed exactly once. */
+export async function claimId(reference: string, transaction: string) {
+  const hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`rcm-windcave|${reference}|${transaction}`)))].map(b => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}

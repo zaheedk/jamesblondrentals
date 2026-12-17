@@ -23,6 +23,22 @@ import type {
 const SUPABASE_PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID || "jlwvqbrtdzwrcwelyylv";
 const RCM_PROXY_URL = `https://${SUPABASE_PROJECT_ID}.supabase.co/functions/v1/rcm-proxy`;
 
+// Booking and payment writes go to a separate validated function; the proxy only reads.
+const RCM_CHECKOUT_URL = `https://${SUPABASE_PROJECT_ID}.supabase.co/functions/v1/rcm-checkout`;
+const CHECKOUT_WRITES = new Set(['booking', 'createdpspayment', 'getdpspayment', 'confirmpayment']);
+const TOKEN_STORE = 'rcm-checkout-tokens';
+// The token proves this browser created the reservation, so it can view and pay it without signing in.
+function checkoutTokens(): Record<string, string> {
+  try {
+    const all = JSON.parse(localStorage.getItem(TOKEN_STORE) || '{}') as Record<string, string>;
+    return Object.fromEntries(Object.entries(all).filter(([, token]) => Number(String(token).split('.')[0]) > Date.now()));
+  } catch { return {}; }
+}
+function rememberCheckoutToken(reference: unknown, token: unknown) {
+  if (typeof reference !== 'string' || typeof token !== 'string' || !reference) return;
+  try { localStorage.setItem(TOKEN_STORE, JSON.stringify({ ...checkoutTokens(), [reference]: token })); } catch { /* storage unavailable: checkout continues in this page only */ }
+}
+
 const DEFAULT_CONFIG: RCMApiConfig = { apiUrl: RCM_PROXY_URL };
 
 class RCMApiClient {
@@ -73,6 +89,16 @@ class RCMApiClient {
   // Retries transient edge-runtime failures (502/503/504 or dropped
   // connections) so a brief Supabase outage doesn't break the page.
   private async fetchProxyWithRetry(method: string, requestBody: any, maxAttempts = 4): Promise<Response> {
+    const reference = typeof requestBody?.reservationref === 'string' ? requestBody.reservationref.trim() : '';
+    const token = reference ? checkoutTokens()[reference] : undefined;
+    if (CHECKOUT_WRITES.has(requestBody?.method) || (requestBody?.method === 'bookinginfo' && token)) {
+      // Sent once: a booking or payment write is never repeated after an unclear answer.
+      return fetch(RCM_CHECKOUT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ method: requestBody.method, body: requestBody, ...(token ? { token } : {}) }),
+      });
+    }
     const { data: { session } } = await supabase.auth.getSession();
     const authorization = session?.access_token;
     let lastError: unknown;
@@ -246,6 +272,7 @@ class RCMApiClient {
         throw new Error(jsonResponse.error || 'Unknown API error');
       }
       this.apiConnectionFailed = false;
+      if (requestMethod === 'booking') rememberCheckoutToken(jsonResponse.results?.reservationref, jsonResponse.checkout_token);
       return jsonResponse;
     } catch (error) {
       // Transient outages are retried and handled by callers; warn instead of
