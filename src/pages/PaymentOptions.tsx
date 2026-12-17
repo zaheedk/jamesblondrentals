@@ -1,3 +1,4 @@
+import { cleanVehicleName } from "@/lib/booking-display";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -126,6 +127,13 @@ const PaymentOptions = () => {
     }
     
     console.log("Final location names:", { pickupLocationName, dropoffLocationName });
+    // Keep the branch names with the booking so the confirmation page and emails show them.
+    if (pickupLocationName !== "Location not available" && pickupLocationName !== bookingData.pickupLocationName) {
+      updateBookingData({
+        pickupLocationName,
+        ...(dropoffLocationName !== "Location not available" ? { dropoffLocationName } : {}),
+      });
+    }
     
     setBookingDetails(prevState => ({
       ...prevState,
@@ -233,7 +241,7 @@ const PaymentOptions = () => {
         // Update booking details with the vehicle category information from API
         const updatedBookingData = {
           vehicleCategoryId: bookingInfo.vehiclecategoryid,
-          vehicleName: bookingInfo.vehiclecategory,
+          vehicleName: cleanVehicleName(bookingInfo.vehiclecategory),
           vehicleImage: bookingInfo.vehicleimage,
           numberofdays: typeof bookingInfo.numberofdays === 'string' 
             ? parseInt(bookingInfo.numberofdays) 

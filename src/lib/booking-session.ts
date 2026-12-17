@@ -1,3 +1,4 @@
+import { cleanVehicleName } from "@/lib/booking-display";
 
 /**
  * Utility functions to manage booking data between pages using sessionStorage
@@ -91,6 +92,7 @@ export const saveBookingData = (data: BookingSessionData): void => {
       return value;
     }));
     
+    if (typeof cleanData.vehicleName === 'string') cleanData.vehicleName = cleanVehicleName(cleanData.vehicleName);
     sessionStorage.setItem(BOOKING_SESSION_KEY, JSON.stringify(cleanData));
     console.log('Booking data saved to session, including total rate:', cleanData.totalRateAfterDiscount);
   } catch (error) {
@@ -107,6 +109,7 @@ export const getBookingData = (): BookingSessionData | null => {
     if (!data) return null;
     
     const bookingData = JSON.parse(data) as BookingSessionData;
+    if (typeof bookingData.vehicleName === 'string') bookingData.vehicleName = cleanVehicleName(bookingData.vehicleName);
     console.log('Booking data retrieved from session:', bookingData);
     return bookingData;
   } catch (error) {

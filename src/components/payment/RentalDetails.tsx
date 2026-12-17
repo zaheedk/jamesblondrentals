@@ -1,3 +1,4 @@
+import { cleanVehicleName } from '@/lib/booking-display';
 
 import React from 'react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -30,6 +31,7 @@ const RentalDetails = ({
   rateType = "daily",
   numberOfHours,
 }: RentalDetailsProps) => {
+  vehicleName = cleanVehicleName(vehicleName);
   const sessionData = getBookingData();
   const rcmDays = (typeof sessionData?.numberofdays === 'number' && sessionData.numberofdays > 0) ? sessionData.numberofdays : undefined;
 

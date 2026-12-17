@@ -1,3 +1,5 @@
+import { useRcmApi } from "@/hooks/use-rcm-api";
+import { resolveLocationName } from "@/lib/booking-display";
 import React from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -32,9 +34,10 @@ const VehicleCard = ({
   const [imageError, setImageError] = React.useState(false);
   
   const pickupLocation = searchParams.get("pickupLocation") || "";
-  const pickupLocationName = searchParams.get("pickupLocationName") || "";
+  const { data: branches } = useRcmApi().useLocations();
+  const pickupLocationName = resolveLocationName(searchParams.get("pickupLocationName"), pickupLocation, branches);
   const dropoffLocation = searchParams.get("dropoffLocation") || pickupLocation;
-  const dropoffLocationName = searchParams.get("dropoffLocationName") || pickupLocationName;
+  const dropoffLocationName = resolveLocationName(searchParams.get("dropoffLocationName"), dropoffLocation, branches) || pickupLocationName;
   const pickupDate = searchParams.get("pickupDate") || "";
   const dropoffDate = searchParams.get("dropoffDate") || "";
   const pickupTime = searchParams.get("pickupTime") || "";
@@ -257,9 +260,9 @@ const VehicleCard = ({
           <BookingForm
             vehicle={vehicle}
             pickupLocationId={searchParams.get("pickupLocation") || ""}
-            pickupLocationName={searchParams.get("pickupLocationName") || ""}
+            pickupLocationName={pickupLocationName}
             dropoffLocationId={searchParams.get("dropoffLocation") || searchParams.get("pickupLocation") || ""}
-            dropoffLocationName={searchParams.get("dropoffLocationName") || searchParams.get("pickupLocationName") || ""}
+            dropoffLocationName={dropoffLocationName}
             pickupDate={searchParams.get("pickupDate") || ""}
             dropoffDate={searchParams.get("dropoffDate") || ""}
             pickupTime={searchParams.get("pickupTime") || ""}

@@ -1,3 +1,4 @@
+import { cleanVehicleName } from "@/lib/booking-display";
 import React, { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -126,9 +127,9 @@ const CompleteBooking = () => {
         vehicleName:
           [info.vehiclemake, info.vehiclemodel].filter(Boolean).join(" ") ||
           info.vehicledescription1 ||
-          info.vehiclecategory ||
+          cleanVehicleName(info.vehiclecategory) ||
           "Your vehicle",
-        vehicleCategory: info.vehiclecategory || "",
+        vehicleCategory: cleanVehicleName(info.vehiclecategory),
         vehicleImage: info.vehicleimage || undefined,
         pickupDate: info.pickupdate || "",
         pickupTime: info.pickuptime || "",

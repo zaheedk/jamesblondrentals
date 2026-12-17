@@ -1,3 +1,4 @@
+import { cleanVehicleName } from "@/lib/booking-display";
 import React, { useState, useEffect, useRef } from "react";
 import { useSearchParams, useLocation, useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -314,7 +315,7 @@ const Vehicles = () => {
         });
         
         // Clean up category name by removing prefixes like (S), (P), etc.
-        const cleanCategoryName = car.vehiclecategory.replace(/^\([A-Z]\)\s*/, '');
+        const cleanCategoryName = cleanVehicleName(car.vehiclecategory);
         
         // Apply 25% discount for Auckland Airport and South Auckland
         const isAucklandAirportOrSouth = isAucklandAirportOrSouthAuckland(pickupLocation, locations, pickupLocationName);

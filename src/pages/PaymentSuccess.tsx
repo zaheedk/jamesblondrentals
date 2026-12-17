@@ -1,3 +1,4 @@
+import { cleanVehicleName, resolveLocationName } from "@/lib/booking-display";
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -73,6 +74,19 @@ const PaymentSuccess = () => {
   const { user } = useAuth();
   const createBooking = useCreateBooking();
   const [bookingDetails, setBookingDetails] = useState<BookingDetails | null>(null);
+  // Branch names are looked up by id when the booking reply or saved session has none.
+  const [branches, setBranches] = useState<{ id: string | number; location?: string }[]>([]);
+  const locationIds = useRef<{ pickup?: string | number; dropoff?: string | number }>((() => {
+    const saved = getBookingData();
+    return { pickup: saved?.pickupLocationId, dropoff: saved?.dropoffLocationId };
+  })());
+  useEffect(() => {
+    let active = true;
+    rcmApi.getStep1()
+      .then((reply) => { if (active && reply?.results?.locations) setBranches(reply.results.locations as any); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
   const [paymentStatus, setPaymentStatus] = useState<"success" | "failed" | "pending">("pending");
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [transactionId, setTransactionId] = useState<string>("");
@@ -497,6 +511,10 @@ const PaymentSuccess = () => {
                 return acc;
               }, []);
               
+              locationIds.current = {
+                pickup: (bookingInfo as any).pickuplocationid ?? locationIds.current.pickup,
+                dropoff: (bookingInfo as any).dropofflocationid ?? locationIds.current.dropoff,
+              };
               const pickupLocationFromApi = bookingInfo.pickuplocationname || 
                                           bookingInfo.pickuplocation || 
                                           sessionData?.pickupLocationName || 
@@ -593,7 +611,7 @@ const PaymentSuccess = () => {
               const calculatedBalanceDue = balanceDue > 0 ? balanceDue : 0;
 
               const convertedDetails: BookingDetails = {
-                vehicleName: bookingInfo.vehiclecategory || sessionData?.vehicleName || 'Vehicle',
+                vehicleName: cleanVehicleName(bookingInfo.vehiclecategory) || sessionData?.vehicleName || 'Vehicle',
                 pickupDate: bookingInfo.pickupdate || sessionData?.pickupDate || '',
                 pickupTime: bookingInfo.pickuptime || sessionData?.pickupTime || '',
                 dropoffDate: bookingInfo.dropoffdate || sessionData?.dropoffDate || '',
@@ -988,13 +1006,11 @@ const PaymentSuccess = () => {
     console.error("Error formatting dates:", error);
   }
 
-  const pickupLocationName = bookingDetails?.pickupLocationName && 
-                           bookingDetails.pickupLocationName !== "undefined" ? 
-                           bookingDetails.pickupLocationName : "Location not available";
+  const pickupLocationName = resolveLocationName(bookingDetails?.pickupLocationName, locationIds.current.pickup, branches)
+    || "Location not available";
 
-  const dropoffLocationName = bookingDetails?.dropoffLocationName && 
-                            bookingDetails.dropoffLocationName !== "undefined" ? 
-                            bookingDetails.dropoffLocationName : "Location not available";
+  const dropoffLocationName = resolveLocationName(bookingDetails?.dropoffLocationName, locationIds.current.dropoff ?? locationIds.current.pickup, branches)
+    || pickupLocationName;
 
   let vehicleImageUrl = "";
   if (bookingDetails?.vehicleImage) {
@@ -1048,7 +1064,7 @@ const PaymentSuccess = () => {
             
             <div className="flex items-center gap-2 mb-6">
               <Car className="h-6 w-6 text-gray-700" />
-              <h2 className="text-2xl font-semibold">{bookingDetails.vehicleName}</h2>
+              <h2 className="text-2xl font-semibold">{cleanVehicleName(bookingDetails.vehicleName)}</h2>
             </div>
 
             <RentalDetails 
