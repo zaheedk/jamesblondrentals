@@ -28,7 +28,7 @@ Deno.serve(async req=>{
     const url=Deno.env.get("SUPABASE_URL"), key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if(!url||!key)throw new Error("Online booking is not configured. Please call us.");
     const db=createClient(url,key,{auth:{persistSession:false}});
-    if(body.action==="broker"){if(req.headers.get("x-broker-service")!==key)return respond({error:"Forbidden"},403);return respond(await brokerAction(db,body,{...baseSource,hours:await loadHours()}));}
+    if(body.action==="broker"){if(req.headers.get("x-broker-service")!==key)return respond({error:"Forbidden"},403);return respond(await brokerAction(db,body));}
     if(["payment_info","payment_create","payment_verify"].includes(body.action))return respond(await paymentAction(db,body));
     async function loadHours(){
       const loc=await db.from("booking_location_settings").select("weekly_hours,after_hours_pickup,after_hours_fee,branches!booking_location_settings_location_id_fkey(code)");fail(loc.error);

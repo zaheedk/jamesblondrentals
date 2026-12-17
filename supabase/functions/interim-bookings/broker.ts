@@ -1,47 +1,18 @@
-// Own-system broker replies in RCM agent API v3.2 shape, selected server-side at the shared broker endpoint.
-import { available, quote, servable, timestamp, type Occupancy, type Search, type Source, type Vehicle } from "./engine.ts";
-import { brokerSearch, brokerReference, brokerRepeat, rcmBrokerBooking, bookingResults, collectedBalance, record, records, roundMoney, selectBrokerExtras, normalizedName, type RecordValue } from "../_shared/broker-jb-policy.ts";
-import { interpretRcmStep2, rcmSearchSnapshot } from "../_shared/rcm-availability.ts";
-import { carTemplates, insuranceTemplates, rcmCar, rcmInsurance, rcmOneWay, rcmSeason, rcmStep2Results, type PricedCar } from "../_shared/broker-rcm-shape.ts";
-import { compareBookingCategories } from "../_shared/booking-category-order.ts";
-import { alertRcmStaff, createRcmBooking, jbDailyRate } from "../_shared/rcm-booking.ts";
+// Broker replies in RCM agent API v3.2 shape, selected server-side at the shared broker endpoint.
+// Owner rule (18 Dec 2026): our system supplies only the hire rate. Availability, insurance, kilometre options,
+// extras, fees and the booking itself are RCM's own live answers, passed through unchanged.
+import { brokerSearch, brokerReference, brokerRepeat, brokerRcmSelection, rcmBrokerBooking, bookingResults, collectedBalance, record, records, roundMoney, normalizedName, type RecordValue } from "../_shared/broker-jb-policy.ts";
+import { alertRcmStaff, createRcmBooking, jbDailyRate, rcmCall } from "../_shared/rcm-booking.ts";
+import { applyJbRates } from "../_shared/jb-hire-rate.ts";
 type Db = any;
 const fail = (e: { message: string } | null) => { if (e) throw new Error(e.message); };
 const ok = (base: RecordValue, results: unknown) => ({ ...base, status: "OK", error: "", issues: [], ms: 0, results });
-const types: Record<string, number> = { "Car": 1, "People Mover": 4, "Standard Van": 11, "Jumbo Van": 24, "Truck": 12, "UTE": 10, "TRAILER": 13 };
 async function contracts(db: Db) {
   const r = await db.from("booking_broker_contracts").select("method,response"); fail(r.error);
   const map = Object.fromEntries((r.data || []).map((x: any) => [x.method, x.response]));
   if (!map.step1 || !map.step2 || !map.step3) throw new Error("Broker response templates are not configured");
   return map as Record<string, RecordValue>;
 }
-function categoryIds(step2: RecordValue, step3: RecordValue) {
-  const ids = new Map<string, number>();
-  for (const x of [...records(record(step2.results).availablecars), ...records(record(step3.results).availablecars)]) if (Number(x.vehiclecategoryid) > 0) ids.set(normalizedName(x.vehiclecategory), Number(x.vehiclecategoryid));
-  return ids;
-}
-async function stock(db: Db) {
-  const vs = await db.from("interim_vehicles").select("*"); fail(vs.error);
-  const rows: Occupancy[] = [];
-  for (let offset = 0; ; offset += 1000) { const o = await db.from("interim_occupancies").select("vehicle_id,starts_at,ends_at,pickup_branch,dropoff_branch,active").eq("active", true).order("id").range(offset, offset + 999); fail(o.error); rows.push(...(o.data || [])); if ((o.data?.length || 0) < 1000) break; }
-  return { vehicles: vs.data as Vehicle[], rows };
-}
-function options(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Source, ids: Map<string, number>) {
-  // RCM decides availability: every usable unit is a candidate, units our records show free first.
-  const grouped = new Map<string, { q: ReturnType<typeof quote>; ids: string[]; rcmId: number; free: number; held?: number }>();
-  for (const v of vehicles) {
-    const rcmId = ids.get(normalizedName(v.category));
-    if (!rcmId || /do not rent/i.test(v.category) || (s.group && v.vehicle_type !== s.group) || !servable({ ...v }, { ...s, group: undefined }, rows)) continue;
-    try {
-      let g = grouped.get(v.category);
-      if (!g) { g = { q: quote(v, s, source), ids: [], rcmId, free: 0 }; grouped.set(v.category, g); }
-      if (available(v, s, rows)) g.ids.splice(g.free++, 0, v.id); else if (v.status === "clear") g.ids.splice(g.free + (g.held = (g.held || 0) + 1) - 1, 0, v.id); else g.ids.push(v.id);
-    } catch { /* not online-bookable */ }
-  }
-  return [...grouped.values()].sort((a, b) => compareBookingCategories(a.q.category, b.q.category));
-}
-const priced = (g: { q: any; rcmId: number; ids: string[] }): PricedCar & { count: number } => ({ category: g.q.category, rcmId: g.rcmId, typeId: types[g.q.vehicle_type] || 0, days: g.q.days, daily: g.q.daily_rate, rental: g.q.rental, oneWayFee: g.q.one_way_fee || 0, insurance: g.q.insurance, count: g.ids.length });
-const fees = (q: any) => q.extras.map((x: any) => ({ id: Number(x.id), name: x.name, feedescription: x.name, feegroupname: x.group, fees: x.unit_price, totalfeeamount: x.total, maxquantity: x.max_qty, qtyapply: x.max_qty > 1, type: x.daily ? "Daily" : "Fixed", numberofdays: q.days }));
 async function hash(v: unknown) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(v))); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); }
 // Owner rule (18 Dec 2026): broker bookings live in RCM only. This link log (broker reference <-> RCM number)
 // holds no vehicle and is not a booking; it stops duplicates and proves which broker owns an RCM booking.
@@ -59,7 +30,7 @@ async function owned(db: Db, broker: string, body: RecordValue) {
   const rcm = record(record(r.data.quote).rcm_booking);
   return { ...r.data, own_number: r.data.interim_reservations.booking_number, booking_number: String(rcm.reservationno || r.data.interim_reservations.booking_number), reservationref: String(rcm.reservationref || ""), status: r.data.interim_reservations.status, legacy: true };
 }
-export async function brokerAction(db: Db, input: RecordValue, source: Source) {
+export async function brokerAction(db: Db, input: RecordValue) {
   const brokerId = String(input.broker_id), body = record(input.payload);
   const b = await db.from("agent_brokers").select("id,name,rcm_credential_ref,api_backend,active").eq("id", brokerId).single(); fail(b.error);
   if (!b.data?.active || b.data.api_backend !== "jb") throw new Error("Own-system booking is not enabled");
@@ -79,23 +50,29 @@ export async function brokerAction(db: Db, input: RecordValue, source: Source) {
     return ok(base, bookingResults({ ...row, status: "cancelled" }));
   }
   if (!["step2", "step3", "booking"].includes(method)) return { status: "ERR", error: "Method is not available in the own-system test" };
-  const s = brokerSearch(body, setup) as Search, ids = categoryIds(c.step2, c.step3);
-  const snapshot = method === "step2" || method === "step3" ? rcmSearchSnapshot(s, setup) : null;
-  const { vehicles, rows } = await stock(db);
-  const localGroups = options(vehicles, s, rows, source, ids);
-  const reply = snapshot ? await snapshot : null;
-  const groups = snapshot ? localGroups.filter(g => interpretRcmStep2(reply, g.q.category).result === "available") : localGroups;
-  const carT = carTemplates(c.step2, c.step3), insT = insuranceTemplates(c.step3, c.step2);
-  // Mirror RCM's whole step2 payload: brokers read prices from seasonalrates/insuranceoptions as well as availablecars.
-  if (method === "step2") return ok(base, rcmStep2Results(groups.map(priced), body, setup, s.pickup, s.dropoff, carT, insT));
-  const g = groups.find(x => x.rcmId === Number(body.vehiclecategoryid));
-  if (!g) return { status: "ERR", error: "Vehicle category is not available for these dates" };
-  const q: any = g.q, pc = priced(g);
-  if (method === "step3") return ok(base, { availablecars: [rcmCar(pc, carT, pc.count)], insuranceoptions: rcmInsurance(pc, insT, false), kmcharges: [{ id: 1, name: q.mileage.allowance, totalkmamount: 0, isdefault: true }], optionalfees: fees(q), mandatoryfees: rcmOneWay(pc, false), driverages: setup.driverages, seasonalrates: [rcmSeason(pc)], statetax: 0, taxinclusive: true, taxrate: 0.15 });
-  const ins = q.insurance.find((i: any) => String(i.id) === String(body.insuranceid));
-  if (!ins) return { status: "ERR", error: "Invalid insuranceid" };
-  const extras = selectBrokerExtras(fees(q), body.optionalfees);
-  const money = collectedBalance(body, q.rental, ins.total, extras.total, q.after_hours.total, q.one_way_fee || 0, b.data.rcm_credential_ref);
+  const s = brokerSearch(body, setup);
+  // RCM answers with its own availability, insurance, extras and fees; only the hire rate is replaced with ours.
+  const hire = { vehiclecategorytypeid: Number(body.vehiclecategorytypeid) || 0, pickuplocationid: Number(body.pickuplocationid), dropofflocationid: Number(body.dropofflocationid), pickupdate: body.pickupdate, pickuptime: body.pickuptime, dropoffdate: body.dropoffdate, dropofftime: body.dropofftime ?? body.dropoffTime, ageid: Number(body.ageid) };
+  let reply: RecordValue;
+  try { reply = await rcmCall(method === "step2" ? { ...hire, method: "step2" } : { ...hire, method: "step3", vehiclecategoryid: Number(body.vehiclecategoryid) }, 12000); }
+  catch { return { status: "ERR", error: "Availability could not be confirmed. Please try again shortly." }; }
+  if (String(reply.status).toUpperCase() !== "OK") return { status: "ERR", error: String(reply.error || "Availability could not be confirmed. Please try again shortly.").slice(0, 300) };
+  let results = record(reply.results);
+  try { results = (await applyJbRates(db, results, body.pickupdate)).results; }
+  catch (e) { console.error("broker rate lookup failed", e instanceof Error ? e.message.slice(0, 120) : "error"); return { status: "ERR", error: "Prices could not be confirmed. Please try again shortly." }; }
+  // "Deposit" and "FullPayment" are RCM's website pay-now choices, not extras; the website hides them too.
+  results = { ...results, availablecars: records(results.availablecars).map(car => ({ ...car, agencypaymenttype: 2, agentcommissionrate: 0 })), optionalfees: records(results.optionalfees).filter(f => !["Deposit", "FullPayment"].includes(String(f.name))) };
+  if (method === "step2") return ok(base, results);
+  if (method === "step3") {
+    const car = records(results.availablecars).find(x => String(x.vehiclecategoryid) === String(body.vehiclecategoryid));
+    return car && [1, 2].includes(Number(car.available)) ? ok(base, results) : { status: "ERR", error: "Vehicle category is not available for these dates" };
+  }
+  let sel: ReturnType<typeof brokerRcmSelection>;
+  try { sel = brokerRcmSelection(results, body); }
+  catch (e) { return { status: "ERR", error: e instanceof Error ? e.message : "Invalid booking details" }; }
+  const ins = sel.insurance, extras = sel.extras, category = String(sel.car.vehiclecategory);
+  // Mandatory fees other than the bond and one-way fee (such as after-hours) are owed at the counter unless flagged collected.
+  const money = collectedBalance(body, sel.rental, ins.total, roundMoney(extras.total + (sel.km?.total || 0)), sel.counterFees, sel.oneWay, b.data.rcm_credential_ref);
   const cust = record(body.customer), name = `${String(cust.firstname ?? "").trim()} ${String(cust.lastname ?? "").trim()}`.trim(), email = String(cust.email ?? "").trim().toLowerCase(), phone = String(cust.mobile ?? cust.phone ?? "").trim();
   const ref = brokerReference(body);
   if (!ref) return { status: "ERR", error: "Missing Parameter 'refno', broker booking reference." };
@@ -116,9 +93,12 @@ export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   }
   const linkId = claim.data.id;
   // Owner rule (18 Dec 2026): RCM alone confirms availability and holds the booking, at our rate. An unclear RCM answer is never retried.
-  const remark = [`Broker booking from ${b.data.name}, broker reference ${ref}.`, `Insurance: ${ins.name}`, `Extras: ${extras.selected.map((x: any) => `${x.qty ?? 1} x ${x.name}`).join(", ") || "none"}`, `JB rate sent to RCM: NZ$${Number(q.daily_rate || 0).toFixed(2)}/day x ${q.days} days = rental NZ$${Number(q.rental).toFixed(2)}; total NZ$${Number(money.total).toFixed(2)}; collected by the broker NZ$${roundMoney(money.collected).toFixed(2)}.`].join(" ");
-  const created = await createRcmBooking({ branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, age: s.age, category: q.category, ...(s.dropoff_branch && s.dropoff_branch !== s.branch ? { dropoff_branch: s.dropoff_branch } : {}), dailyrate: jbDailyRate(q.rental, q.days) }, setup, { name, email, phone }, remark);
-  const selectedQuote = { ...q, vehiclecategorytypeid: types[q.vehicle_type] || 0, selected_insurance: ins, selected_extras: extras.selected, extras_total: extras.total, after_hours_total: q.after_hours.total, one_way_fee: q.one_way_fee || 0, dropoff_branch: s.dropoff_branch || s.branch, estimated_total: money.total, branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, source: "broker_api" };
+  const daily = jbDailyRate(sel.rentalBeforeDiscount, sel.days);
+  const remark = [`Broker booking from ${b.data.name}, broker reference ${ref}.`, `Insurance: ${ins.name}`, `Extras: ${extras.selected.map((x: any) => `${x.qty ?? 1} x ${x.name}`).join(", ") || "none"}`, `JB rate sent to RCM: NZ$${Number(daily || 0).toFixed(2)}/day x ${sel.days} days = rental NZ$${sel.rental.toFixed(2)}; total excluding bond NZ$${Number(money.total).toFixed(2)}; collected by the broker NZ$${roundMoney(money.collected).toFixed(2)}.`].join(" ");
+  const created = await createRcmBooking({ branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, age: s.age, category, ...(s.dropoff_branch && s.dropoff_branch !== s.branch ? { dropoff_branch: s.dropoff_branch } : {}), dailyrate: daily }, setup, { name, email, phone }, remark, fetch,
+    { insuranceid: ins.id, extrakmsid: sel.km?.id || 0, optionalfees: extras.selected.map((x: any) => ({ id: Number(x.id), qty: Number(x.qty) })) });
+  const q = { category, days: sel.days, daily_rate: daily, rental: sel.rental };
+  const selectedQuote = { ...q, vehiclecategorytypeid: Number(sel.car.vehiclecategorytypeid) || 0, selected_insurance: ins, selected_km: sel.km, selected_extras: extras.selected.map((x: any) => ({ id: x.id, name: x.name, qty: x.qty, total: x.total })), extras_total: extras.total, after_hours_total: sel.counterFees, one_way_fee: sel.oneWay, bond: sel.bond, dropoff_branch: s.dropoff_branch || s.branch, estimated_total: money.total, branch: s.branch, pickup: s.pickup, dropoff: s.dropoff, source: "broker_api", fees_from: "rcm" };
   if (created.result === "refused") {
     // Nothing exists in RCM, so the broker may try this reference again.
     await db.from("broker_rcm_bookings").delete().eq("id", linkId).eq("status", "pending");

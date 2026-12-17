@@ -3,6 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { alertRcmStaff, rcmCall } from '../_shared/rcm-booking.ts';
+import { applyJbRates } from '../_shared/jb-hire-rate.ts';
 import { REFERENCE, allowedReturnUrl, bookingPayload, claimId, paymentAmount, signToken, verifyToken, type Fields } from '../_shared/rcm-checkout-policy.ts';
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -28,7 +29,14 @@ Deno.serve(async (req: Request) => {
       // Changing an existing reservation is only for the browser that created it.
       if (reference && !(await owns())) return fail('Booking access denied', 403);
       // A booking write is sent once; an unclear answer is reported, never retried.
-      const reply = await rcmCall({ ...payload, method: 'booking' }, 25000);
+      // Owner rule (18 Dec 2026): the hire rate is ours; RCM keeps discounts, fees and totals. Sent only when it differs from RCM's.
+      let dailyrate: number | undefined;
+      try {
+        const hire = Object.fromEntries(['vehiclecategoryid', 'vehiclecategorytypeid', 'pickuplocationid', 'pickupdate', 'pickuptime', 'dropofflocationid', 'dropoffdate', 'dropofftime', 'ageid', 'campaigncode'].filter(k => payload[k] !== undefined && payload[k] !== '').map(k => [k, payload[k]]));
+        const priced = await rcmCall({ ...hire, method: 'step3' }, 10000);
+        if (String(priced.status).toUpperCase() === 'OK' && plain(priced.results)) dailyrate = (await applyJbRates(createClient(url, secret, { auth: { persistSession: false } }), priced.results, payload.pickupdate)).rates.get(Number(payload.vehiclecategoryid))?.daily;
+      } catch (e) { console.error('rcm-checkout rate lookup failed', e instanceof Error ? e.message.slice(0, 120) : 'error'); }
+      const reply = await rcmCall({ ...payload, ...(dailyrate ? { dailyrate } : {}), method: 'booking' }, 25000);
       const created = plain(reply.results) ? String(reply.results.reservationref ?? '') : '';
       return json(String(reply.status).toUpperCase() === 'OK' && REFERENCE.test(created) ? { ...reply, checkout_token: await signToken(secret, created) } : reply);
     }

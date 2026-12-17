@@ -14,6 +14,8 @@ export function bookingPayload(input: unknown): Fields | null {
   if (!plain(input)) return null;
   const out: Fields = {};
   for (const [key, value] of Object.entries(input)) {
+    // Prices are never taken from the browser: RCM prices the booking and only the server adds our hire rate.
+    if (/rate|discount/i.test(key)) continue;
     if (!KEY.test(key) || BLOCKED.has(key.toLowerCase())) { if (key === "method") continue; return null; }
     if (key === "customer") {
       if (!plain(value) || Object.keys(value).length > 40 || !Object.entries(value).every(([k, v]) => KEY.test(k) && scalar(v))) return null;

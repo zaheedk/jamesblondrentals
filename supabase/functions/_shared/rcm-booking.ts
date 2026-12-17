@@ -47,7 +47,9 @@ export function jbDailyRate(rental: unknown, days: unknown): number | null {
   return r > 0 && d > 0 ? Math.round((r / d) * 100) / 100 : null;
 }
 
-export async function createRcmBooking(q: RcmQuery & { dailyrate?: number | null }, setup: RecordValue, customer: RcmCustomer, remark: string, send: typeof fetch = fetch): Promise<RcmBooking> {
+/** Insurance, kilometre option and extras the customer chose, as RCM ids from RCM's own step3 reply. */
+export interface RcmChoice { insuranceid?: number; extrakmsid?: number; optionalfees?: { id: number; qty: number }[] }
+export async function createRcmBooking(q: RcmQuery & { dailyrate?: number | null }, setup: RecordValue, customer: RcmCustomer, remark: string, send: typeof fetch = fetch, choice: RcmChoice = {}): Promise<RcmBooking> {
   const hire = rcmStep2Request(q, setup);
   if (!hire) return { result: "refused", reason: "Branch or driver age has no RCM mapping" };
   let step2: RecordValue;
@@ -58,7 +60,7 @@ export async function createRcmBooking(q: RcmQuery & { dailyrate?: number | null
   // 2 = after-hours "place a request": RCM still takes the booking for staff approval.
   if (![1, 2].includes(Number(car.available))) return { result: "refused", reason: String(car.availablemessage || "RCM shows the category fully booked") };
   const [first, ...rest] = customer.name.trim().split(/\s+/);
-  const payload = { ...hire, method: "booking", vehiclecategoryid: Number(car.vehiclecategoryid ?? car.id), vehiclecategorytypeid: Number(car.vehiclecategorytypeid) || 0, bookingtype: 2, emailoption: 0, transmission: 0, insuranceid: 0, extrakmsid: 0, optionalfees: [], ...(q.dailyrate ? { dailyrate: q.dailyrate } : {}), customer: { firstname: first, lastname: rest.join(" ") || first, email: customer.email, phone: customer.phone, mobile: customer.phone }, remark: remark.slice(0, 1000) };
+  const payload = { ...hire, method: "booking", vehiclecategoryid: Number(car.vehiclecategoryid ?? car.id), vehiclecategorytypeid: Number(car.vehiclecategorytypeid) || 0, bookingtype: 2, emailoption: 0, transmission: 0, insuranceid: choice.insuranceid || 0, extrakmsid: choice.extrakmsid || 0, optionalfees: choice.optionalfees || [], ...(q.dailyrate ? { dailyrate: q.dailyrate } : {}), customer: { firstname: first, lastname: rest.join(" ") || first, email: customer.email, phone: customer.phone, mobile: customer.phone }, remark: remark.slice(0, 1000) };
   let reply: RecordValue;
   try { reply = await rcmCall(payload, 20000, send); } catch (e) { return { result: "unclear", reason: `No answer from RCM to the booking (${e instanceof Error ? e.message : "error"})` }; }
   const results = record(reply.results);

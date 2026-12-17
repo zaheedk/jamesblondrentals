@@ -94,3 +94,27 @@ export function brokerRepeat(prior: RecordValue, requestHash: string): 'replay' 
 export function rcmBrokerBooking(row: RecordValue): RecordValue {
   return { ...row, booking_number: String(row.rcm_reservationno ?? ''), reservationref: String(row.rcm_reservationref ?? '') };
 }
+
+/**
+ * A broker's booking choices checked against RCM's own step3 reply (owner rule, 18 Dec 2026): insurance, kilometre
+ * options, extras and fees are RCM's ids and RCM's amounts; only the hire rate in `results` is ours.
+ */
+export function brokerRcmSelection(results: RecordValue, body: RecordValue) {
+  const car = records(results.availablecars).find(x => String(x.vehiclecategoryid) === String(body.vehiclecategoryid));
+  // 2 = RCM takes the booking for staff approval (after hours).
+  if (!car || ![1, 2].includes(Number(car.available))) throw new Error('Vehicle category is not available for these dates');
+  const ins = records(results.insuranceoptions).find(i => String(i.id) === String(body.insuranceid));
+  if (!ins) throw new Error('Invalid insuranceid');
+  const kmId = String(body.extrakmsid ?? '0'), km = kmId === '0' || kmId === '' ? null : records(results.kmcharges).find(k => String(k.id) === kmId);
+  if (km === undefined) throw new Error('Invalid extrakmsid');
+  const options = records(results.optionalfees).map(o => ({ ...o, maxquantity: o.qtyapply === true ? Number(o.maxquantity) || 99 : 1 }));
+  const extras = selectBrokerExtras(options, body.optionalfees);
+  const mandatory = records(results.mandatoryfees), sum = (rows: RecordValue[]) => roundMoney(rows.reduce((a, r) => a + Number(r.totalfeeamount || 0), 0));
+  const bond = mandatory.filter(f => /bond/i.test(String(f.name))), oneWay = mandatory.filter(f => /one[\s-]*way/i.test(String(f.name)));
+  return {
+    car, days: Number(car.numberofdays) || 0, rental: Number(car.totalrateafterdiscount) || 0, rentalBeforeDiscount: Number(car.totalratebeforediscount) || 0,
+    insurance: { id: Number(ins.id), name: String(ins.name ?? ''), total: Number(ins.totalinsuranceamount) || 0 },
+    km: km ? { id: Number(km.id), name: String(km.description ?? km.mileagedesc ?? ''), total: Number(km.totalamount) || 0 } : null,
+    extras, bond: sum(bond), oneWay: sum(oneWay), counterFees: sum(mandatory.filter(f => !bond.includes(f) && !oneWay.includes(f))),
+  };
+}

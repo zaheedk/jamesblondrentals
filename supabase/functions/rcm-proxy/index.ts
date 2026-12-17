@@ -3,6 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { shouldTryAgentFallback } from './agent-fallback.ts';
 import { accessForMethod, ownsBooking, parseProxyBody } from './access-policy.ts';
 import { officeRole } from '../_shared/customer-access-policy.ts';
+import { applyJbRates } from '../_shared/jb-hire-rate.ts';
 
 const RCM_API_BASE = 'https://apis.rentalcarmanager.com/booking/v3.2';
 const RCM_AGENT_API_BASE = 'https://apis.rentalcarmanager.com/agent/booking/v3.2/';
@@ -120,6 +121,13 @@ Deno.serve(async (req: Request) => {
     let result: any;
     try { result = JSON.parse(text); } catch { return stale ? json(stale) : fail('Invalid booking service response', 502); }
     if (cacheable && result?.status === 'OK') step1Cache = { at: Date.now(), result };
+    // Owner rule (18 Dec 2026): search and vehicle prices show our hire rate; everything else is RCM's reply untouched.
+    if ((method === 'step2' || method === 'step3') && result?.status === 'OK' && result.results && typeof result.results === 'object') {
+      try {
+        const url = Deno.env.get('SUPABASE_URL'), serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+        if (url && serviceKey) result = { ...result, results: (await applyJbRates(createClient(url, serviceKey, { auth: { persistSession: false } }), result.results, body.pickupdate)).results };
+      } catch (e) { console.error('rcm-proxy rate overlay failed', e instanceof Error ? e.message.slice(0, 120) : 'error'); }
+    }
     if (method === 'bookinginfo' && !isOffice && result.status === 'OK') {
       const customers = result.results?.customerinfo;
       if (!Array.isArray(customers) || customers.length !== 1 || typeof customers[0]?.email !== 'string' || customers[0].email.trim().toLowerCase() !== verifiedEmail) return fail('Booking access denied', 403);
