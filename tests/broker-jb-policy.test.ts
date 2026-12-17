@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backendFor, bookingResults, brokerSearch, collectedBalance, localDate, selectBrokerExtras } from '../supabase/functions/_shared/broker-jb-policy';
+import { backendFor, bookingResults, brokerReference, brokerSearch, collectedBalance, localDate, selectBrokerExtras } from '../supabase/functions/_shared/broker-jb-policy';
 
 describe('QEEQ / Zuzuche own-system test', () => {
   it('uses the same endpoint for both server-selected booking providers', () => {
@@ -30,6 +30,17 @@ describe('QEEQ / Zuzuche own-system test', () => {
   it('includes extra fees only with an explicit collection instruction', () => expect(collectedBalance({agentcollected:1,agentcollectedfees:['extras','after_hours']},500,100,25,30)).toEqual({total:655,collected:655,balance:0}));
   it('never assumes a payment has been collected from the broker identity', () => expect(collectedBalance({},500,100,0,0).balance).toBe(600));
   it('rejects ambiguous payment collection flags', () => expect(() => collectedBalance({agentcollected:'yes'},500,100,0,0)).toThrow());
+  it('rejects the supplied payment amount with instructions to use a flag', () => {
+    expect(() => collectedBalance({agentcollected:'720'},600,120,0,0,0,'Zuzuche')).toThrow('use 1 for agent-collected or 0 for not collected; do not send a payment amount');
+    expect(collectedBalance({agentcollected:'1'},600,120,0,0,0,'Zuzuche')).toEqual({total:720,collected:720,balance:0});
+    expect(collectedBalance({agentcollected:'0'},600,120,0,0,0,'Zuzuche')).toEqual({total:720,collected:0,balance:720});
+  });
+  it('accepts the attached RCM agentrefno without changing existing reference precedence', () => {
+    expect(brokerReference({agentrefno:'1000589835'})).toBe('1000589835');
+    expect(brokerReference({refno:'existing',agentrefno:'1000589835'})).toBe('existing');
+    expect(brokerReference({agentreference:' legacy '})).toBe('legacy');
+    expect(brokerReference({})).toBe('');
+  });
   it('prices optional fees at server values times quantity and rejects duplicates', () => {
     const options=[{id:5,totalfeeamount:50,maxquantity:3}];
     expect(selectBrokerExtras(options,[{id:5,qty:2,totalfeeamount:1}]).total).toBe(100);

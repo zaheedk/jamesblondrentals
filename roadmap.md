@@ -1,3 +1,9 @@
+## Zuzuche booking request compatibility — 17 December 2026
+- [x] Identify the attached agentcollected amount ("720") as invalid under the confirmed Boolean collection contract; retain payment-accounting rules and explain the required 1/0 values.
+- [x] Accept the supplied RCM agentrefno alias without changing existing reference precedence, and clarify invalid collection errors.
+- [x] All 25 broker collection/response tests pass, preview build OK, and interim-bookings deployed with the reference alias and clearer validation.
+- [ ] Partner must retry with agentcollected: 1; no live booking was created for this check.
+
 ## Rental agreement number lookup — 17 December 2026
 - [x] Preserve the surname for RCM number lookups and resolve imported booking numbers to their saved RCM reference for verified office staff.
 - [x] Stop disguising service/access errors as a missing booking and require a real agreement reference before opening it.

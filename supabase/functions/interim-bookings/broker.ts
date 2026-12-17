@@ -1,6 +1,6 @@
 // Own-system broker replies in RCM agent API v3.2 shape, selected server-side at the shared broker endpoint.
 import { available, quote, timestamp, type Occupancy, type Search, type Source, type Vehicle } from "./engine.ts";
-import { brokerSearch, bookingResults, collectedBalance, record, records, roundMoney, selectBrokerExtras, normalizedName, type RecordValue } from "../_shared/broker-jb-policy.ts";
+import { brokerSearch, brokerReference, bookingResults, collectedBalance, record, records, roundMoney, selectBrokerExtras, normalizedName, type RecordValue } from "../_shared/broker-jb-policy.ts";
 import { alertUncheckedBooking, checkRcmAvailability, interpretRcmStep2, rcmSearchSnapshot } from "../_shared/rcm-availability.ts";
 import { carTemplates, insuranceTemplates, rcmCar, rcmInsurance, rcmOneWay, rcmSeason, rcmStep2Results, type PricedCar } from "../_shared/broker-rcm-shape.ts";
 import { compareBookingCategories } from "../_shared/booking-category-order.ts";
@@ -79,7 +79,7 @@ export async function brokerAction(db: Db, input: RecordValue, source: Source) {
   const extras = selectBrokerExtras(fees(q), body.optionalfees);
   const money = collectedBalance(body, q.rental, ins.total, extras.total, q.after_hours.total, q.one_way_fee || 0, b.data.rcm_credential_ref);
   const cust = record(body.customer), name = `${String(cust.firstname ?? "").trim()} ${String(cust.lastname ?? "").trim()}`.trim(), email = String(cust.email ?? "").trim().toLowerCase(), phone = String(cust.mobile ?? cust.phone ?? "").trim();
-  const ref = String(body.refno ?? body.agentreference ?? "").trim();
+  const ref = brokerReference(body);
   if (!ref) return { status: "ERR", error: "Missing Parameter 'refno', broker booking reference." };
   const rcm = await checkRcmAvailability({ branch: s.branch, dropoff_branch: s.dropoff_branch, pickup: s.pickup, dropoff: s.dropoff, age: s.age, category: q.category }, setup);
   if (rcm.result === "unavailable") return { status: "ERR", error: "Vehicle category is not available for these dates" };

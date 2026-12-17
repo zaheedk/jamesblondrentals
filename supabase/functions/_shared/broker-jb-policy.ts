@@ -32,7 +32,7 @@ export function collectedBalance(body: RecordValue, rental: number, insurance: n
   const total = roundMoney(rental + insurance + extras + afterHours + oneWay);
   // The authenticated per-booking instruction, not the agency's usual terms, determines collection.
   const flag = body.agentcollected;
-  if (flag !== undefined && ![true,false,0,1,'0','1'].includes(flag as never)) throw new Error('Invalid agentcollected flag');
+  if (flag !== undefined && ![true,false,0,1,'0','1'].includes(flag as never)) throw new Error('Invalid agentcollected flag: use 1 for agent-collected or 0 for not collected; do not send a payment amount');
   const collected = flag === true || flag === 1 || flag === '1';
   const feeCollection = body.agentcollectedfees;
   if (feeCollection !== undefined && !Array.isArray(feeCollection)) throw new Error('Invalid agentcollectedfees');
@@ -42,6 +42,10 @@ export function collectedBalance(body: RecordValue, rental: number, insurance: n
   const agent = normalizedName(authenticatedAgentCode);
   const amount = agent !== 'ecr' && collected ? roundMoney(rental + insurance + (agent === 'zuzuche' ? oneWay : 0) + (kinds.includes('extras') ? extras : 0) + (kinds.includes('after_hours') ? afterHours : 0)) : 0;
   return { total, collected: amount, balance: roundMoney(total - amount) };
+}
+
+export function brokerReference(body: RecordValue): string {
+  return String(body.refno ?? body.agentreference ?? body.agentrefno ?? '').trim();
 }
 
 export function selectBrokerExtras(options: RecordValue[], picked: unknown) {
