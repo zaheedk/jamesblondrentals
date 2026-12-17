@@ -1,3 +1,8 @@
+## Front-desk rental agreement access — 17 December 2026
+- [x] Reuse verified office roles for RCM agreement reads, retaining customer ownership checks and the operation allowlist.
+- [x] Fifteen security tests and the handler test pass (front desk/admin allowed, unrelated customer denied, role-read failure closed); deployed rcm-proxy and confirmed invalid-session reads return 401. Preview build OK.
+- [ ] Real frontdesk account opening of 34057 requires the user’s signed-in session; external Supabase cannot mint a test session.
+
 ## Stop routine staff payment emails — 16 December 2026
 - [x] Disable Windcave and Airwallex/Klarna payment-received staff emails and retries without changing customer confirmations or RCM/refund exception alerts.
 - [x] Five Deno runtime tests and 37 payment/customer-email tests pass; preview build OK. Deployed booking-payments, interim-bookings and airwallex-webhook. No live payment was made; standalone Deno strict checking encounters existing untyped database-query errors, so runtime tests use --no-check as deployed functions do.

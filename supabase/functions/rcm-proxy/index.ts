@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { shouldTryAgentFallback } from './agent-fallback.ts';
 import { accessForMethod, ownsBooking, parseProxyBody } from './access-policy.ts';
+import { officeRole } from '../_shared/customer-access-policy.ts';
 
 const RCM_API_BASE = 'https://apis.rentalcarmanager.com/booking/v3.2';
 const RCM_AGENT_API_BASE = 'https://apis.rentalcarmanager.com/agent/booking/v3.2/';
@@ -35,7 +36,7 @@ Deno.serve(async (req: Request) => {
     if (method === 'step1' || method === 'officetimes') body = { method };
 
     let verifiedEmail: string | null = null;
-    let isAdmin = false;
+    let isOffice = false;
     if (access === 'customer') {
       const authorization = req.headers.get('Authorization');
       if (!authorization?.startsWith('Bearer ')) return fail('Please sign in to view your booking', 401);
@@ -46,8 +47,12 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await admin.auth.getUser(authorization.slice(7));
       const user = data.user;
       if (error || !user) return fail('Please sign in to view your booking', 401);
-      const { data: role } = await admin.from('user_roles').select('role').eq('user_id', user.id).eq('role', 'admin').maybeSingle();
-      isAdmin = role?.role === 'admin';
+      const caller = createClient(url, Deno.env.get('SUPABASE_ANON_KEY') || '', {
+        auth: { persistSession: false }, global: { headers: { Authorization: authorization } },
+      });
+      const { data: roles, error: roleError } = await caller.from('user_roles').select('role').eq('user_id', user.id);
+      if (roleError) return fail('Could not verify permissions', 503);
+      isOffice = officeRole((roles ?? []).map(role => role.role));
       verifiedEmail = user.email_confirmed_at && user.email ? user.email.trim().toLowerCase() : null;
       if (method === 'findbooking') {
         if (!verifiedEmail) return fail('Verified email required', 403);
@@ -57,7 +62,7 @@ Deno.serve(async (req: Request) => {
         const ref = typeof body.reservationref === 'string' ? body.reservationref.trim() : '';
         const number = typeof body.reservationno === 'string' || typeof body.reservationno === 'number' ? String(body.reservationno).trim() : '';
         if ((!ref && !number) || ref.length > 100 || number.length > 30 || (ref && number)) return fail('Invalid booking reference', 400);
-        if (!isAdmin) {
+        if (!isOffice) {
           const columns = 'user_id,customer_email,reservation_reference';
           let query = admin.from('bookings').select(columns);
           query = ref ? query.eq('reservation_reference', ref) : query.eq('booking_reference', number);
@@ -92,7 +97,7 @@ Deno.serve(async (req: Request) => {
     if (!response.ok) return fail('Booking service temporarily unavailable', response.status === 429 ? 429 : 502);
     let result: any;
     try { result = JSON.parse(text); } catch { return fail('Invalid booking service response', 502); }
-    if (method === 'bookinginfo' && !isAdmin && result.status === 'OK') {
+    if (method === 'bookinginfo' && !isOffice && result.status === 'OK') {
       const customers = result.results?.customerinfo;
       if (!Array.isArray(customers) || customers.length !== 1 || typeof customers[0]?.email !== 'string' || customers[0].email.trim().toLowerCase() !== verifiedEmail) return fail('Booking access denied', 403);
     }

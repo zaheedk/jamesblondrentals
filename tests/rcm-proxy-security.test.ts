@@ -1,7 +1,18 @@
 import { describe, expect, test } from 'bun:test';
 import { accessForMethod, ownsBooking, parseProxyBody } from '../supabase/functions/rcm-proxy/access-policy';
+import { officeRole } from '../supabase/functions/_shared/customer-access-policy';
 
 describe('RCM proxy security boundary', () => {
+  test('front-desk and administrator roles may read agreements without customer ownership', () => {
+    expect(officeRole(['moderator'])).toBe(true);
+    expect(officeRole(['admin'])).toBe(true);
+    expect(officeRole(['user', 'moderator'])).toBe(true);
+  });
+  test('customer, location staff labels and absent roles do not grant office access', () => {
+    for (const roles of [[], ['user'], ['location_manager'], ['location_operator'], ['frontdesk']]) {
+      expect(officeRole(roles)).toBe(false);
+    }
+  });
   test('only public browsing operations are anonymous', () => {
     for (const method of ['step1', 'step2', 'step3', 'officetimes']) expect(accessForMethod(method)).toBe('public');
     for (const method of ['bookinginfo', 'findbooking']) expect(accessForMethod(method)).toBe('customer');
