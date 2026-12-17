@@ -50,4 +50,4 @@
 
 - RCM proxy signs server-side, permits public search and verified owner/admin reads, and denies generic writes; restoration uses dedicated validated operations, never reopening the relay.
 - RCM quote access uses hashed expiring fragment credentials, live email scope and a summary whitelist; bare references only request fixed-recipient emails. Financial writes await verified provider contracts.
-- Website and phone bookings run through RCM again: rcm-proxy stays read-only and rcm-checkout is the only browser write path (validated booking, RCM Windcave session, server-side confirmpayment claimed once per transaction), each bound to an HMAC checkout token issued to the browser that created the reservation or opened its emailed quote link; this restores RCM checkout without reopening the relay or letting a browser record a payment.
+- Website and phone bookings use RCM again: rcm-proxy stays read-only; rcm-checkout is the only browser write path (see supabase/functions/AGENTS.md), so the relay is never reopened.
