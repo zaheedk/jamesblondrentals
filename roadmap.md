@@ -1,3 +1,9 @@
+## RCM booking export — 17 December 2026
+- [x] Loaded Booking_Export_1_sep_26_to_17_dec_27.xlsx (1,741 bookings): 123 added, 117 refreshed, fees/payments/totals match the export ($923,912.82); five-digit RCM numbers kept.
+- [x] 24 RCM bookings absent from the export marked cancelled and their vehicle holds released; website availability holds resynced (199 live RCM holds), 55 website bookings hidden behind their RCM copy, 20 of their holds released where RCM uses another vehicle, JB-40071 left unallocated (clash with #34828 on NFF145).
+- [x] Re-read all records after the load: zero differences from the export; temporary loader deleted.
+- [ ] JHP18 is "2 Ton Box (16m³-18m³)" in RCM but "3 Ton Box (16m³-18m³)Tail Lift" in our fleet — awaiting owner decision.
+
 ## Zuzuche booking request compatibility — 17 December 2026
 - [x] Identify the attached agentcollected amount ("720") as invalid under the confirmed Boolean collection contract; retain payment-accounting rules and explain the required 1/0 values.
 - [x] Accept the supplied RCM agentrefno alias without changing existing reference precedence, and clarify invalid collection errors.
