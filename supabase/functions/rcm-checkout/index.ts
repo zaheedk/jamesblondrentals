@@ -3,7 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { alertRcmStaff, rcmCall } from '../_shared/rcm-booking.ts';
-import { REFERENCE, allowedReturnUrl, bookingPayload, claimId, paymentAmount, signToken, verifyToken, type Fields } from './policy.ts';
+import { REFERENCE, allowedReturnUrl, bookingPayload, claimId, paymentAmount, signToken, verifyToken, type Fields } from '../_shared/rcm-checkout-policy.ts';
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const fail = (error: string, status: number) => json({ status: 'ERR', error }, status);

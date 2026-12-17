@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useLocation, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import { rememberCheckoutToken } from "@/lib/api/rcm-api";
+import { saveBookingData } from "@/lib/booking-session";
 import { Loader2, ShieldCheck, CalendarClock, MapPin, Car, Phone } from "lucide-react";
 import PageSEO from "@/components/PageSEO";
 import TrustGuaranteeBanner from "@/components/booking/TrustGuaranteeBanner";
@@ -47,6 +50,9 @@ const money = (n: number) =>
 
 const CompleteBooking = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const [isPaying, setIsPaying] = useState(false);
+  const [canPay, setCanPay] = useState(false);
   const params = useParams();
   const [searchParams] = useSearchParams();
 
@@ -87,7 +93,10 @@ const CompleteBooking = () => {
       }
       const request = await supabase.functions.invoke('rcm-quote-access', { body: { action: 'view', reference: trimmed, token: quoteToken } });
       if (request.error || !request.data) throw new Error('Quote link could not be verified');
-      const response = request.data as RCMBookingInfoResponse;
+      const response = request.data as RCMBookingInfoResponse & { checkout_reference?: string; checkout_token?: string };
+      // Lets this browser pay this one quote through RCM without signing in.
+      rememberCheckoutToken(response.checkout_reference, response.checkout_token);
+      setCanPay(Boolean(response.checkout_reference && response.checkout_token));
 
       const info = response.results?.bookinginfo?.[0];
       const customer = response.results?.customerinfo?.[0];
@@ -112,7 +121,7 @@ const CompleteBooking = () => {
       const balanceDue = Math.max(totalCost - paidToDate, 0);
 
       setQuote({
-        reservationRef: String(info.reservationref || trimmed),
+        reservationRef: String(response.checkout_reference || info.reservationref || trimmed),
         reservationNo: String(info.reservationno || ""),
         vehicleName:
           [info.vehiclemake, info.vehiclemodel].filter(Boolean).join(" ") ||
@@ -162,6 +171,29 @@ const CompleteBooking = () => {
 
 
   const dueNow = quote ? (quote.balanceDue > 0 ? quote.balanceDue : quote.totalCost) : 0;
+  const amountDueNow = paymentChoice === "deposit" ? Math.min(DEPOSIT_AMOUNT, dueNow) : dueNow;
+  const handlePayNow = () => {
+    if (!quote || !canPay) return;
+    setIsPaying(true);
+    try {
+      saveBookingData({
+        vehicleId: quote.reservationRef, vehicleName: quote.vehicleName, vehicleCategoryTypeId: "",
+        pickupLocationId: "", pickupLocationName: quote.pickupLocation, dropoffLocationId: "", dropoffLocationName: quote.dropoffLocation,
+        pickupDate: quote.pickupDate, pickupTime: quote.pickupTime, dropoffDate: quote.dropoffDate, dropoffTime: quote.dropoffTime,
+        ageId: "", basePrice: quote.totalCost, vehicleImage: quote.vehicleImage,
+        paymentAmount: amountDueNow, paymentType: paymentChoice,
+        reservationRef: quote.reservationRef, reservationNo: quote.reservationNo,
+        customerFirstName: quote.firstName, customerLastName: quote.lastName, customerEmail: quote.email,
+        numberofdays: quote.days, dailyrate: quote.dailyRate, totalcost: quote.totalCost,
+        payment: quote.paidToDate, balancedue: quote.balanceDue, totalRateAfterDiscount: quote.totalCost, mandatoryFees: quote.mandatoryFees,
+      });
+      navigate("/payment");
+    } catch (err) {
+      console.error("Failed to start payment:", err);
+      toast.error("We couldn't start the payment. Please try again.");
+      setIsPaying(false);
+    }
+  };
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -331,10 +363,16 @@ const CompleteBooking = () => {
                 </button>
               </div>
 
-              <Button disabled size="lg" className="w-full">Please call to arrange payment</Button>
+              {canPay && dueNow > 0 ? (
+                <Button onClick={handlePayNow} disabled={isPaying} size="lg" className="w-full">
+                  {isPaying ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Opening secure payment</> : `Pay ${money(amountDueNow)} & confirm booking`}
+                </Button>
+              ) : (
+                <Button disabled size="lg" className="w-full">Please call to arrange payment</Button>
+              )}
 
               <p className="text-sm text-muted-foreground flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4" /> Call 0800 525 663 to arrange payment and confirm your booking.
+                <ShieldCheck className="h-4 w-4" /> {canPay && dueNow > 0 ? "Secure card payment via Windcave." : "Call 0800 525 663 to arrange payment and confirm your booking."}
               </p>
 
               <button

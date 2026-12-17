@@ -6,9 +6,13 @@
 import { corsHeaders } from "./cors.ts";
 import { matchingVehicles, normaliseHireDates, oneWayFees, nzDate, perKmCharge, minimumHireRestriction, resolveLocation, sundayClosureError } from "./availability.ts";
 import { callbackSchema } from "./booking-policy.ts";
-import { checkInterimAvailability, checkInterimOrLegacyPhoneBooking, createInterimPhoneQuote, getInterimQuoteOptions } from "./interim-phone-booking.ts";
+// Owner decision (17 Dec 2026): new phone quotes and payment links go through RCM again. The interim tools stay
+// in interim-phone-booking.ts for a future switch back, and existing JB phone bookings are still checked there.
+import { checkInterimOrLegacyPhoneBooking } from "./interim-phone-booking.ts";
+import { createPhoneQuote } from "./phone-booking.ts";
+import { issueQuoteLink, quoteAdmin } from "../_shared/rcm-quote-access.ts";
 import { checkBookingByNumber, findBooking } from "./booking-lookup.ts";
-import { reportBreakdown, requestBookingChange, resendBookingLinks } from "./front-desk.ts";
+import { getQuoteOptions, reportBreakdown, requestBookingChange, resendBookingLinks } from "./front-desk.ts";
 import { sendEmail } from "./phone-booking.ts";
 import { RETURN_POLICY, RETURN_POLICY_PROMPT } from "../_shared/voice-return-policy.ts";
 import { driverAgeOptions, resolveDriverAge } from "./driver-age.ts";
@@ -375,11 +379,11 @@ Deno.serve(async (req) => {
         console.info("voice tool get_business_info succeeded");
         return json({ ...BUSINESS_INFO, current_date_nz: nzDate(), timezone: "Pacific/Auckland" });
       case "check_availability":
-        return json(await checkInterimAvailability(params));
+        return json(await toolCheckAvailability(params));
       case "request_callback":
         return json(await toolRequestCallback(params));
       case "create_phone_quote":
-        return json(await createInterimPhoneQuote(params));
+        return json(await createPhoneQuote(params, rcmCall, getStep1, async (reference, email) => (await issueQuoteLink(quoteAdmin(), reference, email)).url));
       case "check_phone_booking":
         return json(await checkInterimOrLegacyPhoneBooking(params, rcmCall));
       case "check_booking":
@@ -387,7 +391,7 @@ Deno.serve(async (req) => {
       case "find_booking":
         return json(await findBooking(params, rcmCall));
       case "get_quote_options":
-        return json(await getInterimQuoteOptions(params));
+        return json(await getQuoteOptions(params, rcmCall, getStep1));
       case "resend_booking_links":
         return json(await resendBookingLinks(params, rcmCall, sendEmail));
       case "request_booking_change":

@@ -613,6 +613,8 @@
 - [x] Bookings unchanged: our system and RCM are both written when the customer's payment is verified.
 
 ## Back to RCM for new bookings (17 Dec 2026)
-- [ ] Website: search, booking and card payment through RCM (validated rcm-checkout path) — test up to the payment page
-- [ ] Phone assistant (Sarah): new quotes and payment links through RCM again (owner answered yes)
-- [ ] Brokers (ECR, Zuzuche): owner answered — our rates, RCM availability, and the booking created in RCM with our rate
+- [x] Website: search, booking and card payment through RCM (validated rcm-checkout path); tested to the Windcave payment page
+- [x] Phone assistant (Sarah): new quotes and payment links through RCM again; emailed quote links can be paid online
+- [x] Brokers (ECR, Zuzuche): our rates, RCM availability, booking created in RCM with our rate
+- [ ] Staff: delete RCM test quotation 18341 (Test DoNotAction) and earlier test 18317
+- [ ] Not restored: Klarna on the RCM checkout for customers who are not signed in

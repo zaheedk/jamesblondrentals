@@ -2,6 +2,7 @@ import { test, mock } from "bun:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
 mock.module("npm:zod@3.23.8", () => ({ z }));
+mock.module("npm:zod@3.25.76", () => ({ z }));
 const { callbackSchema, quoteSchema, verifiedBooking } = await import("../supabase/functions/voice-agent-tools/booking-policy.ts");
 
 test("callback accepts the corrected spelled-out email", () => {

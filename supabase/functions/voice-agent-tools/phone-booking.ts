@@ -40,7 +40,8 @@ function rentalTotal(response: any) {
   return { info, total };
 }
 
-export async function createPhoneQuote(params: Record<string, unknown>, rcm: RcmCall, step1: () => Promise<any>) {
+/** `secureLink` returns the emailed payment link carrying the customer's one-time credential; without it the bare request-a-link page is sent. */
+export async function createPhoneQuote(params: Record<string, unknown>, rcm: RcmCall, step1: () => Promise<any>, secureLink?: (reference: string, email: string) => Promise<string>) {
   const parsed = quoteSchema.safeParse(params);
   if (!parsed.success) return { error: "Confirm first and last name, valid email, phone, branch, exact vehicle, driver age band, both dates and HH:MM times, and permission to create the quote.", fields: parsed.error.flatten().fieldErrors };
   const p = parsed.data;
@@ -110,7 +111,9 @@ export async function createPhoneQuote(params: Record<string, unknown>, rcm: Rcm
   }
   if (!row.reservation_reference) return { error: "This request needs staff review; do not create a second quote." };
   const { info, total } = rentalTotal(await rcm("bookinginfo", { reservationref: row.reservation_reference }));
-  const paymentUrl = `https://www.jamesblond.co.nz/complete-booking/${encodeURIComponent(row.reservation_reference)}`;
+  // The emailed link carries the secure credential so the customer can pay straight away; a bare link still lets them request one.
+  let paymentUrl = `https://www.jamesblond.co.nz/complete-booking/${encodeURIComponent(row.reservation_reference)}`;
+  if (!row.quote_email_id && secureLink) { try { paymentUrl = await secureLink(row.reservation_reference, p.email); } catch { /* RCM email mismatch or lookup failure: fall back to the request-a-link page */ } }
   if (!row.quote_email_id) {
     const id = await sendEmail(p.email, `Your James Blond Rentals quote ${customerBookingNumber(row.reservation_number)}`, [
       `Hi ${p.first_name},`, "", `Here is the quote we discussed on the phone.`,

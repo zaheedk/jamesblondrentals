@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedReturnUrl, bookingPayload, claimId, paymentAmount, signToken, verifyToken } from "../supabase/functions/rcm-checkout/policy";
+import { allowedReturnUrl, bookingPayload, claimId, paymentAmount, signToken, verifyToken } from "../supabase/functions/_shared/rcm-checkout-policy";
 
 const booking = { method: "booking", vehiclecategoryid: 12, pickupdate: "19/12/2026", bookingtype: 2, optionalfees: [{ id: "7", qty: 1 }], customer: { firstname: "Ann", lastname: "Lee", email: "ann@example.com", mobile: "0211234567" } };
 describe("RCM website checkout policy", () => {

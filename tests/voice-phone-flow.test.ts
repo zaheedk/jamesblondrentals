@@ -3,6 +3,7 @@ import { z } from "zod";
 
 let row: any = null;
 mock.module("npm:zod@3.23.8", () => ({ z }));
+mock.module("npm:zod@3.25.76", () => ({ z }));
 mock.module("npm:@supabase/supabase-js@2", () => ({ createClient: () => ({ from: () => {
   let operation = "read";
   let patch: any;

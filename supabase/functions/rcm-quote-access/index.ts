@@ -2,6 +2,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3.23.8';
 import { issueQuoteLink, quoteAdmin, quoteHash, verifiedQuote } from '../_shared/rcm-quote-access.ts';
 import { publicQuoteSummary } from '../_shared/rcm-quote-policy.ts';
+import { REFERENCE, signToken } from '../_shared/rcm-checkout-policy.ts';
 
 const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('request_link'), reference: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/) }).strict(),
@@ -19,7 +20,13 @@ Deno.serve(async req => {
   if (!parsed.success) return json({ error: 'Invalid request' }, 400);
   try {
     const admin = quoteAdmin(), body = parsed.data;
-    if (body.action === 'view') return json({ status: 'OK', results: publicQuoteSummary(await verifiedQuote(admin, body.reference, body.token)), checkoutAvailable: false });
+    if (body.action === 'view') {
+      const results = await verifiedQuote(admin, body.reference, body.token);
+      // The emailed link already proved the customer's email, so it may pay this one reservation through RCM.
+      const ref = String(results.bookinginfo[0].reservationref || ''), secret = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+      const checkout = secret && REFERENCE.test(ref) ? { checkout_reference: ref, checkout_token: await signToken(secret, ref) } : {};
+      return json({ status: 'OK', results: publicQuoteSummary(results), checkoutAvailable: 'checkout_token' in checkout, ...checkout });
+    }
     const generic = { success: true, message: 'If the reference matches a booking with an email address, a secure link will be sent to that address.' };
     // Limit both the reference and caller; never accept a destination email.
     const ip = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';

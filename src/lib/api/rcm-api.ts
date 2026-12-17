@@ -34,7 +34,7 @@ function checkoutTokens(): Record<string, string> {
     return Object.fromEntries(Object.entries(all).filter(([, token]) => Number(String(token).split('.')[0]) > Date.now()));
   } catch { return {}; }
 }
-function rememberCheckoutToken(reference: unknown, token: unknown) {
+export function rememberCheckoutToken(reference: unknown, token: unknown) {
   if (typeof reference !== 'string' || typeof token !== 'string' || !reference) return;
   try { localStorage.setItem(TOKEN_STORE, JSON.stringify({ ...checkoutTokens(), [reference]: token })); } catch { /* storage unavailable: checkout continues in this page only */ }
 }
