@@ -230,40 +230,23 @@ class RCMApiClient {
         throw new Error(`Invalid API response format - received HTML instead of JSON. Status: ${status} ${statusText}`);
       }
 
+      let jsonResponse: any;
       try {
         // Try to parse as JSON
-        const jsonResponse = JSON.parse(textResponse);
-
-        
-        // Save successful response
-        this.lastRequestDetails.response = jsonResponse;
-        
-        if (!response.ok || jsonResponse.status === "ERR") {
-          console.error('API returned error:', jsonResponse.error);
-          this.lastRequestDetails.error = jsonResponse.error || 'Unknown API error';
-          throw new Error(jsonResponse.error || 'Unknown API error');
-        }
-        
-        // API connection succeeded
-        this.apiConnectionFailed = false;
-        
-        return jsonResponse;
-      } catch (parseError) {
-        console.error('Failed to parse response as JSON:', parseError);
-        
-        // Additional CORS troubleshooting for non-parseable responses
-        console.error('This might be a CORS issue or malformed JSON response');
-        
-        this.lastRequestDetails.error = `Failed to parse response as JSON: ${parseError instanceof Error ? parseError.message : String(parseError)}`;
-        this.lastRequestDetails.response = {
-          raw: textResponse.substring(0, 1000)
-        };
-        
-        // Flag API connection as failed
+        jsonResponse = JSON.parse(textResponse);
+      } catch {
+        this.lastRequestDetails.error = 'Invalid JSON returned by the booking service';
         this.apiConnectionFailed = true;
-        
-        throw new Error(`Failed to parse API response: ${parseError instanceof Error ? parseError.message : String(parseError)}`);
+        throw new Error('The booking service returned an invalid response. Please try again.');
       }
+
+      this.lastRequestDetails.response = jsonResponse;
+      if (!response.ok || jsonResponse.status === "ERR") {
+        this.lastRequestDetails.error = jsonResponse.error || 'Unknown API error';
+        throw new Error(jsonResponse.error || 'Unknown API error');
+      }
+      this.apiConnectionFailed = false;
+      return jsonResponse;
     } catch (error) {
       // Transient outages are retried and handled by callers; warn instead of
       // error so a brief backend blip doesn't surface as a page crash.

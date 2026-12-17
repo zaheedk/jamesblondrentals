@@ -71,7 +71,19 @@ Deno.serve(async (req: Request) => {
           // A live email check below also prevents a forged local booking granting access.
           if (!verifiedEmail) return fail('Verified email required', 403);
         }
-        body = ref ? { method, reservationref: ref } : { method, reservationno: number };
+        // Imported bookings retain the exact RCM reference. Office staff can
+        // use it without relying on RCM's number + surname lookup.
+        let savedRef = '';
+        if (isOffice && number) {
+          const { data: saved, error: savedError } = await admin.from('bookings')
+            .select('reservation_reference').eq('booking_reference', number).limit(2);
+          if (savedError) return fail('Could not resolve booking reference. Please try again.', 503);
+          if (saved?.length === 1) savedRef = saved[0].reservation_reference?.trim() || '';
+        }
+        const lastName = typeof body.lastname === 'string' ? body.lastname.trim() : '';
+        if (lastName.length > 100) return fail('Last name is too long', 400);
+        body = ref || savedRef ? { method, reservationref: ref || savedRef }
+          : { method, reservationno: number, ...(lastName ? { lastname: lastName } : {}) };
       }
     }
 

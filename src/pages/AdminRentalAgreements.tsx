@@ -23,16 +23,20 @@ const AdminRentalAgreements = () => {
     setLoading(true);
     try {
       const response = await rcmApi.getBookingInfoByReservationNo(reservationRef.trim(), lastName.trim() || undefined);
-      if (response.status === "OK" && response.results) {
+      if (response.status === "OK" && response.results?.bookinginfo?.length) {
         const booking = response.results.bookinginfo?.[0];
-        const ref = booking?.reservationref || reservationRef.trim();
-        navigate(`/admin/rental-agreement?ref=${ref}`);
+        const ref = booking?.reservationref;
+        if (!ref) {
+          toast.error("The booking was returned without its rental agreement reference. Please contact the office.");
+          return;
+        }
+        navigate(`/admin/rental-agreement?ref=${encodeURIComponent(ref)}`);
       } else {
         toast.error(response.error || "No booking found with that reference");
       }
     } catch (error) {
       console.error("Error fetching booking info:", error);
-      toast.error("No booking found. Please check the reservation number and last name.");
+      toast.error(error instanceof Error ? error.message : "Unable to fetch the booking. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -62,6 +66,7 @@ const AdminRentalAgreements = () => {
               <div className="flex flex-col gap-4">
                 <Input
                   placeholder="Reservation number..."
+                  aria-label="Reservation number"
                   value={reservationRef}
                   onChange={(e) => setReservationRef(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleFetch()}
@@ -69,6 +74,7 @@ const AdminRentalAgreements = () => {
                 />
                 <Input
                   placeholder="Last name..."
+                  aria-label="Last name"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleFetch()}

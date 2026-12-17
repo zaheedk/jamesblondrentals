@@ -1,3 +1,9 @@
+## Rental agreement number lookup — 17 December 2026
+- [x] Preserve the surname for RCM number lookups and resolve imported booking numbers to their saved RCM reference for verified office staff.
+- [x] Stop disguising service/access errors as a missing booking and require a real agreement reference before opening it.
+- [x] Eight security tests and the handler regression test pass; simulated browser checks cover accurate access errors, empty replies and opening 34057's exact agreement reference. Deployed rcm-proxy; preview build OK.
+- [ ] Real front-desk lookup cannot be exercised here because external Supabase cannot mint that user's session.
+
 ## Front-desk rental agreement access — 17 December 2026
 - [x] Reuse verified office roles for RCM agreement reads, retaining customer ownership checks and the operation allowlist.
 - [x] Fifteen security tests and the handler test pass (front desk/admin allowed, unrelated customer denied, role-read failure closed); deployed rcm-proxy and confirmed invalid-session reads return 401. Preview build OK.

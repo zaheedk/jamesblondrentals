@@ -193,7 +193,7 @@ const RentalAgreement = () => {
       }
     } catch (error) {
       console.error("Error fetching booking info:", error);
-      toast.error("Failed to fetch booking data. Please check the reservation reference.");
+      toast.error(error instanceof Error ? error.message : "Unable to fetch the booking. Please try again.");
     } finally {
       setLoading(false);
     }
