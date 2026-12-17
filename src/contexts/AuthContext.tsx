@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { User, AuthError } from '@supabase/supabase-js';
 import { useToast } from "@/hooks/use-toast";
 import { isBookingHost, BOOKING_DASHBOARD } from '@/lib/booking-host';
+import { identityChanged, resetPersonalQueries } from '@/lib/identity-cache';
 
 type AuthContextType = {
   user: User | null;
@@ -48,7 +49,7 @@ const getRedirectUrl = (): string => {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const previousUserId = useRef<string | undefined>();
+  const previousUserId = useRef<string | null | undefined>();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -72,8 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (previousUserId.current !== session?.user.id) queryClient.clear();
-      previousUserId.current = session?.user.id;
+      if (identityChanged(previousUserId.current, session?.user.id)) resetPersonalQueries(queryClient);
+      previousUserId.current = session?.user.id ?? null;
       setUser(session?.user ?? null);
     });
 
@@ -85,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     try {
       await supabase.auth.signOut();
-      queryClient.clear();
+      resetPersonalQueries(queryClient);
       setUser(null);
     } catch (error) {
       console.error('Error signing out:', error);
