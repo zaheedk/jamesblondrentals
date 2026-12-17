@@ -1,4 +1,5 @@
 import { cleanVehicleName, resolveLocationName, vehicleNameDetail } from "@/lib/booking-display";
+import { chargesFromBooking } from "@/lib/booking-charges";
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -483,8 +484,11 @@ const PaymentSuccess = () => {
 
               const apiMandatoryFeesFromOldField = bookingInfo.mandatoryfees || [];
               const apiExtraFees = apiResponse.results.extrafees || [];
+              // The insurance and extras the customer chose are on the booking itself; the browser's
+              // remembered choices are cleared after payment, so they are only a fallback.
+              const savedCharges = chargesFromBooking(apiExtraFees);
               const apiMandatoryFeesFromExtraFees = apiExtraFees
-                .filter((fee: any) => !fee.isoptionalfee)
+                .filter((fee: any) => !fee.isoptionalfee && !fee.isinsurancefee)
                 .map((fee: any) => ({
                   name: fee.name,
                   amount: fee.totalfeeamount || (typeof fee.fees === "number" ? fee.fees : parseFloat(fee.fees) || 0),
@@ -560,7 +564,8 @@ const PaymentSuccess = () => {
                 sessionData?.basePrice || 
                 0;
 
-              const insurancePrice = typeof bookingInfo.insuranceamount === 'string' ? 
+              const insurancePrice = savedCharges.insurance ? savedCharges.insurance.amount :
+                typeof bookingInfo.insuranceamount === 'string' ? 
                 parseFloat(bookingInfo.insuranceamount) : 
                 bookingInfo.insuranceamount || 
                 sessionData?.insurancePrice || 
@@ -622,9 +627,9 @@ const PaymentSuccess = () => {
                 basePrice: basePrice,
                 reservationRef: bookingReservationRef,
                 vehicleImage: apiVehicleImageUrl || sessionData?.vehicleImage || '',
-                insuranceName: bookingInfo.insuranceoption || sessionData?.insuranceName || '',
+                insuranceName: savedCharges.insurance?.name || bookingInfo.insuranceoption || sessionData?.insuranceName || '',
                 insurancePrice: insurancePrice,
-                selectedExtras: sessionData?.selectedExtras || [],
+                selectedExtras: savedCharges.extras.length > 0 ? savedCharges.extras : (sessionData?.selectedExtras || []),
                 pickupLocationName: pickupLocationFromApi,
                 dropoffLocationName: dropoffLocationFromApi,
                 totalRateAfterDiscount: totalRateAfterDiscount,

@@ -86,7 +86,9 @@ const PaymentSummary = ({
     ? balanceDue
     : calculatedBalanceDue;
 
-  const hasExtras = insurancePrice > 0 || extraKmsPrice > 0 || selectedExtras.length > 0;
+  // A selected insurance is listed even when it is free, so the customer can see which cover they chose.
+  const showInsurance = insurancePrice > 0 || !!insuranceName?.trim();
+  const hasExtras = showInsurance || extraKmsPrice > 0 || selectedExtras.length > 0;
 
   return (
     <Accordion type="single" collapsible className="mb-6 rounded-lg border bg-muted/30 px-4">
@@ -123,10 +125,10 @@ const PaymentSummary = ({
 
             {hasExtras && (
               <div className="border-t border-border mt-2 pt-2">
-                {insurancePrice > 0 && (
-                  <div className="flex justify-between text-sm">
+                {showInsurance && (
+                  <div className="flex justify-between gap-4 text-sm">
                     <span>{insuranceName || 'Insurance'}</span>
-                    <span>{formatCurrency(insurancePrice)}</span>
+                    <span className="shrink-0">{insurancePrice > 0 ? formatCurrency(insurancePrice) : 'Included'}</span>
                   </div>
                 )}
                 {extraKmsPrice > 0 && (
@@ -136,9 +138,9 @@ const PaymentSummary = ({
                   </div>
                 )}
                 {selectedExtras.map((extra, index) => (
-                  <div key={index} className="flex justify-between text-sm">
+                  <div key={index} className="flex justify-between gap-4 text-sm">
                     <span>{extra.name} {extra.quantity > 1 ? `(x${extra.quantity})` : ''}</span>
-                    <span>{formatCurrency(extra.price * extra.quantity)}</span>
+                    <span className="shrink-0">{formatCurrency(extra.price * extra.quantity)}</span>
                   </div>
                 ))}
               </div>
