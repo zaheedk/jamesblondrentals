@@ -82,7 +82,12 @@ export async function syncRcmPayment(db:PaymentDb,attempt:RcmPayment,send:typeof
         (setup.data?.response as any)?.results||{},
         {name:String(r.data.customer_name),email:String(r.data.customer_email),phone:String(r.data.customer_phone)},
         websiteRcmRemark(quote,r.data.reference),
-        send
+        send,
+        {
+          insuranceid:Number(quote.selected_insurance?.id)||0,
+          extrakmsid:Number(quote.selected_km?.id)||0,
+          optionalfees:Array.isArray(quote.selected_extras)?quote.selected_extras.map((extra:any)=>({id:Number(extra.id),qty:Number(extra.qty??1)})):[],
+        }
       );
       if(created.result!=="booked"){
         const failure={result:created.result,reason:created.reason,at:new Date().toISOString()};

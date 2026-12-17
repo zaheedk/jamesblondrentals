@@ -48,3 +48,16 @@ Deno.test("live RCM cancellation reasons use a direct results array",async()=>{
 });
 
 Deno.test("our daily rate is sent to RCM",async()=>{let sent:any;const f=(async(_u:string,i:any)=>{const b=JSON.parse(i.body);if(b.method==="booking")sent=b;return new Response(JSON.stringify(b.method==="booking"?{status:"OK",results:{reservationref:"R",reservationno:"1"}}:step2));}) as typeof fetch;await createRcmBooking({...q,dailyrate:jbDailyRate(214,2)},setup,c,"",f);assertEquals(sent.dailyrate,107);});
+
+Deno.test("one-way route and selected RCM insurance, kilometres and extras are sent with the booking",async()=>{
+  sent.length=0;
+  const routeSetup={locations:[{id:7,location:"Auckland Airport"},{id:9,location:"Christchurch Airport"}],driverages:[{id:9,driverage:21}]};
+  const routeStep2={status:"OK",results:{availablecars:[{vehiclecategory:"Premium Compact SUV",vehiclecategoryid:53,vehiclecategorytypeid:1,available:1}]}};
+  const result=await createRcmBooking({branch:"AAP",dropoff_branch:"CAP",pickup:"2027-01-13T10:30",dropoff:"2027-01-20T10:30",age:26,category:"Premium Compact SUV"},routeSetup,c,"",capture([routeStep2,{status:"OK",results:{reservationref:"R1",reservationno:"18348"}}]),{insuranceid:7,extrakmsid:49,optionalfees:[{id:5,qty:2}]});
+  assertEquals(result.result,"booked");
+  assertEquals(sent[1].pickuplocationid,7);
+  assertEquals(sent[1].dropofflocationid,9);
+  assertEquals(sent[1].insuranceid,7);
+  assertEquals(sent[1].extrakmsid,49);
+  assertEquals(sent[1].optionalfees,[{id:5,qty:2}]);
+});
