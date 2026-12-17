@@ -29,8 +29,8 @@ export async function reconcile(db:PaymentDb,attempt:Attempt) {
   if(intent.status==="REQUIRES_CAPTURE") {
     const held=await db.from("interim_reservations").select("status,starts_at,occupancy_id,vehicle_id").eq("id",attempt.reservation_id).single();check(held.error);
     const occupancy=await db.from("interim_occupancies").select("active").eq("id",held.data.occupancy_id).single();check(occupancy.error);
-    const vehicle=await db.from("interim_vehicles").select("status").eq("id",held.data.vehicle_id).single();check(vehicle.error);
-    if(["cancelled","completed"].includes(held.data.status)||Date.parse(held.data.starts_at)<=Date.now()||!occupancy.data.active||vehicle.data.status!=="clear")throw new Error("Payment authorised but allocation changed; staff review required before capture.");
+    // A vehicle block in our records no longer stops a payment: RCM confirmed the booking's availability.
+    if(["cancelled","completed"].includes(held.data.status)||Date.parse(held.data.starts_at)<=Date.now()||!occupancy.data.active)throw new Error("Payment authorised but allocation changed; staff review required before capture.");
     try {await airwallexRequest("POST",`/api/v1/pa/payment_intents/${attempt.intent_id}/capture`,{request_id:`jb-capture-${attempt.id}`,amount:Number(attempt.amount)});}catch(e){console.error("JB capture requires verification",attempt.id,e instanceof Error?e.message:"Unknown error");}
     intent=await airwallexRequest<PaymentIntent>("GET",`/api/v1/pa/payment_intents/${attempt.intent_id}`);
     if(!matchingIntent(attempt,intent))throw new Error("Captured payment does not match the saved reservation.");

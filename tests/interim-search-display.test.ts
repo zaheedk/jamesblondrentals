@@ -20,8 +20,9 @@ test("unavailable categories remain visible and next date respects the full hire
 test("blocked vehicles stay visible but never receive an invented availability date",()=>{
  const [result]=displaySearchResults([{...v,status:"blocked"}],s,[],source,now);
  expect(result.available).toBe(false);
- expect(result.stock).toBe(0);
- expect(result.next_available_offsets).toEqual([]);
+ // A block in our records no longer rules a unit out: RCM decides.
+ expect(result.stock).toBe(1);
+ expect(result).not.toHaveProperty("next_available_date");
 });
 test("available and unavailable categories appear together without unrelated branch stock",()=>{
  const results=displaySearchResults([v,{...v,id:"blocked",category:"Premium 7-Seater SUV",status:"blocked"},{...v,id:"other",category:"Other",branch:"CAP"}],s,[],source,now);
@@ -43,8 +44,9 @@ test("RCM candidates list every usable unit with the ones our records show free 
  const held={vehicle_id:"held",starts_at:"2026-12-07T09:00:00+13:00",ends_at:"2026-12-09T09:00:00+13:00",pickup_branch:"AKL",dropoff_branch:"AKL",active:true};
  const fleet=[{...v,id:"held"},{...v,id:"free"},{...v,id:"blocked",status:"blocked"},{...v,id:"elsewhere",branch:"CAP"}];
  const {groups}=rcmCandidates(fleet,s,[held],source,now);
- expect(groups.get("Premium Compact")).toMatchObject({ids:["free","held"],free:1});
- expect(servable({...v,status:"blocked"},s,[])).toBe(false);
+ expect(groups.get("Premium Compact")).toMatchObject({ids:["free","held","blocked"],free:1});
+ expect(servable({...v,status:"blocked"},s,[])).toBe(true);
+ expect(rcmCandidates([{...v,id:"blocked",status:"blocked"},{...v,id:"held"}],s,[held],source,now).groups.get("Premium Compact")).toMatchObject({ids:["held","blocked"],free:0});
  // A category whose only unit is held in our records is still a candidate for RCM to decide.
  expect(rcmCandidates([{...v,id:"held"}],s,[held],source,now).groups.get("Premium Compact")).toMatchObject({ids:["held"],free:0});
 });

@@ -69,16 +69,16 @@ export function available(v: Vehicle, s: Search, rows: Occupancy[], now = Date.n
   if ((AIRPORTS.includes(s.branch) || AIRPORTS.includes(returnBranch(s))) && COMMERCIAL.includes(v.vehicle_type)) return false;
   return true;
 }
-/** A clear unit positioned to serve this branch, ignoring our own holds: RCM decides availability, our records only pick the unit. */
+/** A unit of this branch's fleet, ignoring our own holds and blocks: RCM alone decides availability, our records only pick the unit. */
 export function servable(v: Vehicle, s: Search, rows: Occupancy[]) {
-  if (v.status !== "clear" || /do not rent/i.test(v.category) || /do not rent/i.test(v.vehicle_type)) return false;
+  if (/do not rent/i.test(v.category) || /do not rent/i.test(v.vehicle_type)) return false;
   if (s.group && s.group !== "All" && v.vehicle_type !== s.group) return false;
   if ((AIRPORTS.includes(s.branch) || AIRPORTS.includes(returnBranch(s))) && COMMERCIAL.includes(v.vehicle_type)) return false;
   return v.branch === s.branch || rows.some(o => o.active && o.vehicle_id === v.id && o.dropoff_branch === s.branch);
 }
-/** Priced categories with every unit RCM may let us book: units our records show free come first, `free` counts them. */
+/** Priced categories with every unit RCM may let us book: units our records show free come first (`free` counts them), blocked units last. */
 export function rcmCandidates(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Source, now = Date.now()) {
-  const groups = new Map<string, { quote: ReturnType<typeof quote>; ids: string[]; free: number }>(), messages = new Set<string>();
+  const groups = new Map<string, { quote: ReturnType<typeof quote>; ids: string[]; free: number }>(), messages = new Set<string>(), blocked = new Map<string, number>();
   for (const v of vehicles) {
     if (!servable(v, s, rows)) continue;
     let g = groups.get(v.category);
@@ -86,7 +86,7 @@ export function rcmCandidates(vehicles: Vehicle[], s: Search, rows: Occupancy[],
       try { g = { quote: quote(v, s, source, now), ids: [], free: 0 }; groups.set(v.category, g); }
       catch (e) { messages.add(e instanceof Error ? e.message : "Staff verification required."); continue; }
     }
-    if (available(v, s, rows, now)) g.ids.splice(g.free++, 0, v.id); else g.ids.push(v.id);
+    if (available(v, s, rows, now)) g.ids.splice(g.free++, 0, v.id); else if (v.status === "clear") g.ids.splice(g.ids.length - (blocked.get(v.category) || 0), 0, v.id); else { g.ids.push(v.id); blocked.set(v.category, (blocked.get(v.category) || 0) + 1); }
   }
   return { groups, messages };
 }

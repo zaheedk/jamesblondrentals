@@ -158,10 +158,11 @@ Deno.serve(async req=>{
     if(body.action==="search")return respond({temporary:true,reviewed_at:settings.data.source_reviewed_at,results:await withRcm([...groups.values()].map(g=>({...g.quote,count:g.free,stock:g.ids.length})).sort((a,b)=>compareBookingCategories(a.category,b.category))),messages:[...messages],blocked_vehicle_count:vehicles.filter(v=>v.status!=="clear").length});
     if(body.action!=="reserve")return respond({error:"Unknown action"},400);
     const selected=groups.get(String(body.category));if(!selected)throw new Error("That category is no longer available; please search again.");
-    // A fresh RCM answer gates the booking: "available" may displace our own holds, "unavailable" refuses, no answer falls back to our records.
+    // Only a fresh RCM answer gates the booking (owner rule, 17 Dec 2026): our own holds and blocks never refuse it.
     const rcmCheck={...interpretRcmStep2(await rcmSearchP,selected.quote.category),checked_at:new Date().toISOString()};
-    if(rcmCheck.result==="unavailable"||(rcmCheck.result!=="available"&&!selected.free))throw new Error("That category is no longer available; please search again.");
-    const candidates=rcmCheck.result==="available"?selected.ids:selected.ids.slice(0,selected.free);
+    if(rcmCheck.result==="unavailable")throw new Error("That category is no longer available; please search again.");
+    if(rcmCheck.result!=="available")throw new Error("Availability could not be confirmed just now. Please try again in a moment or call us.");
+    const candidates=selected.ids;
     const name=String(body.name||"").trim(),email=String(body.email||"").trim().toLowerCase(),phone=String(body.phone||"").trim();
     if(name.length<2||name.length>120||email.length>254||!/^\S+@\S+\.\S+$/.test(email)||!/^\+?[\d ()-]{8,25}$/.test(phone))throw new Error("Please enter your name, valid email and phone number.");
     if(body.consent!==true || (selected.quote.class2 && body.class2!==true))throw new Error("Please confirm the booking conditions and required licence.");

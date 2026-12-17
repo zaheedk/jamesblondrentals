@@ -27,14 +27,14 @@ async function stock(db: Db) {
 }
 function options(vehicles: Vehicle[], s: Search, rows: Occupancy[], source: Source, ids: Map<string, number>) {
   // RCM decides availability: every usable unit is a candidate, units our records show free first.
-  const grouped = new Map<string, { q: ReturnType<typeof quote>; ids: string[]; rcmId: number; free: number }>();
+  const grouped = new Map<string, { q: ReturnType<typeof quote>; ids: string[]; rcmId: number; free: number; held?: number }>();
   for (const v of vehicles) {
     const rcmId = ids.get(normalizedName(v.category));
     if (!rcmId || /do not rent/i.test(v.category) || (s.group && v.vehicle_type !== s.group) || !servable({ ...v }, { ...s, group: undefined }, rows)) continue;
     try {
       let g = grouped.get(v.category);
       if (!g) { g = { q: quote(v, s, source), ids: [], rcmId, free: 0 }; grouped.set(v.category, g); }
-      if (available(v, s, rows)) g.ids.splice(g.free++, 0, v.id); else g.ids.push(v.id);
+      if (available(v, s, rows)) g.ids.splice(g.free++, 0, v.id); else if (v.status === "clear") g.ids.splice(g.free + (g.held = (g.held || 0) + 1) - 1, 0, v.id); else g.ids.push(v.id);
     } catch { /* not online-bookable */ }
   }
   return [...grouped.values()].sort((a, b) => compareBookingCategories(a.q.category, b.q.category));
