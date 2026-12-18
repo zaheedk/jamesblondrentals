@@ -1,3 +1,8 @@
+## Manual competitor price checks — 18 December 2026
+- [x] Add manual checks for the selected vehicle, every vehicle at its location, and every vehicle at every manageable location.
+- [x] Reuse completed daily searches, retry failed searches only in the requested scope, and enforce staff location access in the collector.
+- [x] Ten scope/pricing tests and simulated staff browser checks pass for all three options and multi-batch completion; build OK and collector deployed. No live rates changed; real staff sign-in unavailable.
+
 ## RCM booking export — 17 December 2026
 - [x] Loaded Booking_Export_1_sep_26_to_17_dec_27.xlsx (1,741 bookings): 123 added, 117 refreshed, fees/payments/totals match the export ($923,912.82); five-digit RCM numbers kept.
 - [x] 24 RCM bookings absent from the export marked cancelled and their vehicle holds released; website availability holds resynced (199 live RCM holds), 55 website bookings hidden behind their RCM copy, 20 of their holds released where RCM uses another vehicle, JB-40071 left unallocated (clash with #34828 on NFF145).

@@ -4,6 +4,15 @@ export interface Season { id: string; start: string; end: string }
 export interface Band { id: string; from: number; to: number }
 export interface Sample { pickup: string; days: number }
 export interface Quote { vehicle_class: string; vehicle: string; supplier: string; total: number; daily_rate: number }
+export interface CollectionWatch { location_id: string; market_code: string; car_group: string }
+export interface CollectionScope { location_id?: string; market?: string; car_group?: string }
+
+/** A manual check may cover one vehicle group, every group at one location, or every permitted location. */
+export function watchInScope(watch: CollectionWatch, scope: CollectionScope): boolean {
+  return (!scope.location_id || watch.location_id === scope.location_id)
+    && (!scope.market || watch.market_code === scope.market)
+    && (scope.car_group === undefined || watch.car_group === scope.car_group);
+}
 
 const DAY = 86400000;
 export const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);

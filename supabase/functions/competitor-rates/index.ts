@@ -3,11 +3,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
-import { comparableOffers, parseOffers, planSamples, searchUrl, type Band, type Sample, type Season } from "../_shared/competitor-rates.ts";
+import { comparableOffers, parseOffers, planSamples, searchUrl, watchInScope, type Band, type Sample, type Season } from "../_shared/competitor-rates.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-// Staff may check one market and car group; the schedule checks them all.
-const Body = z.object({ action: z.literal("collect"), market: z.string().regex(/^[A-Z]{3}$/).optional(), car_group: z.string().regex(/^[a-z]{0,20}$/).optional() }).strict();
+// Staff may check one vehicle group, one location, or every location they manage; the schedule checks them all.
+const Body = z.object({ action: z.literal("collect"), location_id: z.string().uuid().optional(), market: z.string().regex(/^[A-Z]{3}$/).optional(), car_group: z.string().regex(/^[a-z]{0,20}$/).optional() }).strict();
 const BATCH = 6;
 const nzToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Auckland" }).format(new Date());
 // deno-lint-ignore no-explicit-any
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
 
     // Caller: the schedule's vault token, or signed-in staff who may manage rates.
     const cron = req.headers.get("x-cron-token");
-    let staff = false;
+    let staff = false, staffUser = "";
     if (cron) {
       if ((await db.rpc("verify_quote_reminder_cron_token", { _token: cron })).data !== true) return json({ error: "Unauthorized" }, 401);
     } else {
@@ -61,10 +61,19 @@ Deno.serve(async (req) => {
       if (!user) return json({ error: "Unauthorized" }, 401);
       if ((await db.rpc("booking_staff_menu", { _user: user.id, _key: "setup:rate" })).data !== true) return json({ error: "Rate management is outside your staff access" }, 403);
       staff = true;
+      staffUser = user.id;
     }
 
     const today = nzToday();
-    const watches = rows<{ location_id: string; market_code: string; car_group: string; class_match: string[] }[]>(await db.from("competitor_rate_watches").select("location_id,market_code,car_group,class_match").eq("active", true));
+    const allWatches = rows<{ location_id: string; market_code: string; car_group: string; class_match: string[] }[]>(await db.from("competitor_rate_watches").select("location_id,market_code,car_group,class_match").eq("active", true));
+    let watches = allWatches;
+    if (staffUser) {
+      const placeIds = [...new Set(allWatches.map(w => w.location_id))];
+      const allowed = await Promise.all(placeIds.map(async id => (await db.rpc("booking_staff_location", { _user: staffUser, _location: id })).data === true ? id : ""));
+      const places = new Set(allowed.filter(Boolean));
+      watches = allWatches.filter(w => places.has(w.location_id));
+      if (!watches.length) return json({ error: "Rate management is outside your staff access" }, 403);
+    }
     const setup = (kind: string) => db.from("booking_system_setup").select("id,data").eq("kind", kind).eq("active", true);
     const [seasonRows, bandRows] = await Promise.all([setup("season"), setup("rate_band")]);
     const bands: Band[] = rows<{ id: string; data: Record<string, unknown> }[]>(bandRows).map(b => ({ id: b.id, from: Number(b.data.from_day), to: Number(b.data.to_day) }));
@@ -74,18 +83,18 @@ Deno.serve(async (req) => {
     const scope = parsed.data, markets = new Map<string, { market: string; group: string; classes: Set<string>; places: Set<string>; seasons: Season[] }>();
     for (const w of watches) {
       const key = `${w.market_code}|${w.car_group}`, m = markets.get(key) || { market: w.market_code, group: w.car_group, classes: new Set<string>(), places: new Set<string>(), seasons: [] };
-      if ((scope.market && scope.market !== w.market_code) || (scope.car_group !== undefined && scope.car_group !== w.car_group)) continue;
+      if (!watchInScope(w, scope)) continue;
       w.class_match.forEach(c => m.classes.add(c));
       if (!m.places.has(w.location_id)) m.seasons.push(...seasons.filter(s => s.data.location_id === w.location_id && s.data.start_date && s.data.end_date).map(s => ({ id: s.id, start: String(s.data.start_date), end: String(s.data.end_date) })));
       m.places.add(w.location_id);
       markets.set(key, m);
     }
-    // Staff pressing the button get another attempt at anything that failed today.
-    if (staff) {
-      let retry = db.from("competitor_rate_searches").delete().eq("collected_on", today).eq("status", "failed");
-      if (scope.market) retry = retry.eq("market_code", scope.market);
-      if (scope.car_group !== undefined) retry = retry.eq("car_group", scope.car_group);
-      rows(await retry.select("id"));
+    // Staff pressing the button get another attempt at failures in the requested scope only.
+    if (staff && markets.size) {
+      const keys = new Set([...markets.values()].map(m => `${m.market}|${m.group}`));
+      const failed = rows<{ id: string; market_code: string; car_group: string }[]>(await db.from("competitor_rate_searches").select("id,market_code,car_group").eq("collected_on", today).eq("status", "failed"));
+      const retryIds = failed.filter(f => keys.has(`${f.market_code}|${f.car_group}`)).map(f => f.id);
+      if (retryIds.length) rows(await db.from("competitor_rate_searches").delete().in("id", retryIds).select("id"));
     }
     const done = rows<{ market_code: string; car_group: string; pickup_date: string; days: number }[]>(await db.from("competitor_rate_searches").select("market_code,car_group,pickup_date,days").eq("collected_on", today));
     const have = new Set(done.map(d => `${d.market_code}|${d.car_group}|${d.pickup_date}|${d.days}`));

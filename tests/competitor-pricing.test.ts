@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandDays, comparableOffers, parseOffers, planSamples, sampleDate, searchUrl } from "../supabase/functions/_shared/competitor-rates";
+import { bandDays, comparableOffers, parseOffers, planSamples, sampleDate, searchUrl, watchInScope } from "../supabase/functions/_shared/competitor-rates";
 import { adviceChanges, recommendRates, type MarketQuote } from "../src/lib/competitor-pricing";
 
 const bands = [{ id: "d1", name: "Daily", from: 1, to: 1 }, { id: "d2", name: "2 Days", from: 2, to: 2 }, { id: "d3", name: "3-6", from: 3, to: 6 }, { id: "d7", name: "7-14", from: 7, to: 14 }, { id: "d15", name: "15-21", from: 15, to: 21 }, { id: "d22", name: "22+", from: 22, to: 90 }];
@@ -8,6 +8,17 @@ const season = { id: "s", start: "2027-01-10", end: "2027-02-28" };
 const settings = { strategy: "below_median" as const, offset_percent: 5, floor_rate: 45, ceiling_rate: null };
 
 describe("competitor price collection", () => {
+  it("scopes manual checks to one vehicle, one location, or every location", () => {
+    const watches = [
+      { location_id: "akl-city", market_code: "AKL", car_group: "small" },
+      { location_id: "akl-airport", market_code: "AKL", car_group: "small" },
+      { location_id: "chc", market_code: "CHC", car_group: "small" },
+      { location_id: "chc", market_code: "CHC", car_group: "suvs" },
+    ];
+    expect(watches.filter(w => watchInScope(w, { location_id: "chc" }))).toHaveLength(2);
+    expect(watches.filter(w => watchInScope(w, { location_id: "akl-city", market: "AKL", car_group: "small" }))).toEqual([watches[0]]);
+    expect(watches.filter(w => watchInScope(w, {}))).toHaveLength(4);
+  });
   it("prices one hire per band inside each coming season", () => {
     expect(bands.map(bandDays)).toEqual([1, 2, 4, 10, 18, 25]);
     expect(sampleDate(season, 4, "2026-12-18")).toBe("2027-01-24");

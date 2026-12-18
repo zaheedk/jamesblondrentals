@@ -10,7 +10,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { RefreshCw, Save, TrendingDown, TrendingUp, Check } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { RefreshCw, Save, TrendingDown, TrendingUp, Check, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import type { SetupConfigRecord } from '@/lib/booking-system-setup';
 import { searchUrl } from '../../../supabase/functions/_shared/competitor-rates';
@@ -91,17 +92,26 @@ export default function CompetitorRates({ records, locations, categories, staff,
     if (error) return toast.error(error.message);
     toast.success('Pricing rule saved'); setEdit({}); reload();
   };
-  const collect = async () => {
-    setBusy('collect'); setProgress('Checking prices…');
+  const collect = async (scope: 'vehicle' | 'location' | 'all') => {
+    const target = scope === 'vehicle' ? name(watch.category_id, categories) : scope === 'location' ? `all vehicles at ${name(watch.location_id, locations)}` : 'all vehicles at all locations';
+    setBusy(`collect:${scope}`); setProgress(`Checking ${target}…`);
+    let newChecks = 0, leftover = 0;
     try {
-      // Each call prices a few hires; stop when none remain or a call makes no progress.
-      for (let i = 0; i < 12; i++) {
-        const { data: r, error } = await supabase.functions.invoke('competitor-rates', { body: { action: 'collect', market: watch.market_code, car_group: watch.car_group } });
+      const body: Record<string, string> = { action: 'collect' };
+      if (scope !== 'all') body.location_id = watch.location_id;
+      if (scope === 'vehicle') { body.market = watch.market_code; body.car_group = watch.car_group; }
+      // Keep collecting batches until every missing search in the requested scope is done.
+      for (;;) {
+        const { data: r, error } = await supabase.functions.invoke('competitor-rates', { body });
         if (error) throw new Error(error instanceof FunctionsHttpError ? await error.context.text() : error.message);
-        setProgress(`Checked ${r.planned - r.remaining} of ${r.planned} hires…`);
-        if (!r.remaining || !r.checked) break;
+        const planned = Number(r?.planned), remaining = Number(r?.remaining), checked = Number(r?.checked);
+        if (![planned, remaining, checked].every(Number.isFinite)) throw new Error('Unexpected price-check response');
+        newChecks += checked; leftover = remaining;
+        setProgress(`Checked ${planned - remaining} of ${planned} hires…`);
+        if (!remaining || !checked) break;
       }
-      toast.success('Competitor prices updated');
+      if (leftover) toast.error(`${leftover} price checks could not be started. Please try again.`);
+      else toast.success(newChecks ? `Competitor prices updated for ${target}` : 'Competitor prices are already up to date');
     } catch (e) { toast.error('Price check failed: ' + (e as Error).message); }
     setBusy(''); setProgress(''); reload();
   };
@@ -131,7 +141,11 @@ export default function CompetitorRates({ records, locations, categories, staff,
         <Select value={watch.id} onValueChange={choose} disabled={here.length < 2}><SelectTrigger aria-label="Tracked vehicle"><SelectValue /></SelectTrigger><SelectContent>{here.map(w => <SelectItem key={w.id} value={w.id}>{name(w.category_id, categories)}</SelectItem>)}</SelectContent></Select></div>
       <div className="text-sm pb-1.5"><p className="management-filter-label">Competitor prices</p>
         <p>{collectedOn ? <>Last checked {fmtDate(collectedOn)} · {quotes.length} prices for {watch.class_match.join(', ')}</> : 'Not checked yet'}{collectedOn && !fresh && <Badge variant="outline" className="ml-2">Older prices · check again before applying</Badge>}{failedToday > 0 && <Badge variant="outline" className="ml-2">{failedToday} check{failedToday === 1 ? '' : 's'} failed today</Badge>}</p></div>
-      <div className="sm:ml-auto flex items-center gap-3"><span className="text-sm text-muted-foreground" role="status">{progress}</span><Button variant="outline" onClick={collect} disabled={!!busy}><RefreshCw className={`h-4 w-4 mr-2 ${busy === 'collect' ? 'animate-spin' : ''}`} />Check prices now</Button></div>
+      <div className="sm:ml-auto flex items-center gap-3"><span className="text-sm text-muted-foreground" role="status">{progress}</span><DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" disabled={!!busy}><RefreshCw className={`h-4 w-4 mr-2 ${busy.startsWith('collect:') ? 'animate-spin' : ''}`} />Check prices now<ChevronDown className="h-4 w-4 ml-2" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-80">
+        <DropdownMenuItem onSelect={() => collect('vehicle')}>This vehicle</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => collect('location')}>All vehicles at {name(watch.location_id, locations)}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => collect('all')}>All vehicles at all locations</DropdownMenuItem>
+      </DropdownMenuContent></DropdownMenu></div>
     </div>
 
     <div className="border bg-card p-3 flex flex-wrap items-end gap-3 text-sm">
