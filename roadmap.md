@@ -623,3 +623,5 @@
 - [x] Tables, daily schedule and price-reading/recommendation rules (9 tests pass); owner confirmed 5% under the typical price.
 - [x] Price collector deployed; live daily collection found 140 compact-SUV prices across 18 dated searches. Unauthorized callers rejected.
 - [x] Competitor rates screen in System setup: rule save, minimum guardrails, source links, selected rate apply, and older-price lock exercised with simulated staff data; 23 pricing tests pass. No live rates changed.
+- [x] Extended to all cars at West Auckland, Auckland Airport, Hamilton, Christchurch Central and Christchurch Airport (52 tracked vehicle/location pairs); separate location and vehicle pickers; daily check spread over short early-morning batches. Screen exercised with simulated staff data.
+- [ ] First full collection for the new locations completes with the next early-morning run (19 Dec NZ time).
