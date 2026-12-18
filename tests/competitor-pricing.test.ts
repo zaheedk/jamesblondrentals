@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bandDays, comparableOffers, parseOffers, planSamples, sampleDate, searchUrl, watchInScope } from "../supabase/functions/_shared/competitor-rates";
-import { adviceChanges, recommendRates, type MarketQuote } from "../src/lib/competitor-pricing";
+import { adviceChanges, bulkAdviceChanges, recommendRates, type MarketQuote } from "../src/lib/competitor-pricing";
 
 const bands = [{ id: "d1", name: "Daily", from: 1, to: 1 }, { id: "d2", name: "2 Days", from: 2, to: 2 }, { id: "d3", name: "3-6", from: 3, to: 6 }, { id: "d7", name: "7-14", from: 7, to: 14 }, { id: "d15", name: "15-21", from: 15, to: 21 }, { id: "d22", name: "22+", from: 22, to: 90 }];
 const q = (days: number, rates: number[], pickup = "2027-02-01"): MarketQuote[] => rates.map(r => ({ pickup_date: pickup, days, daily_rate: r, supplier: "X", vehicle: "ASX", vehicle_class: "Compact SUV" }));
@@ -70,5 +70,17 @@ describe("recommended rates", () => {
     const current = { d1: { value: 150, revision: 3 }, d3: { value: 76, revision: 1 } };
     expect(adviceChanges("cat", advice, current, () => true)).toEqual([{ category_id: "cat", band_id: "d1", daily_rate: 114, revision: 3 }]);
     expect(adviceChanges("cat", advice, current, () => false)).toEqual([]);
+  });
+  it("applies recommendations to several selected categories in one save list", () => {
+    const advice = recommendRates(season, bands, q(1, [100, 120, 140]), settings);
+    const categories = [
+      { categoryId: "suv", advice, current: { d1: { value: 150, revision: 3 } } },
+      { categoryId: "compact", advice, current: { d1: { value: 130, revision: 7 } } },
+      { categoryId: "wagon", advice, current: { d1: { value: 140, revision: 2 } } },
+    ];
+    expect(bulkAdviceChanges(categories, id => id !== "wagon")).toEqual([
+      { category_id: "suv", band_id: "d1", daily_rate: 114, revision: 3 },
+      { category_id: "compact", band_id: "d1", daily_rate: 114, revision: 7 },
+    ]);
   });
 });

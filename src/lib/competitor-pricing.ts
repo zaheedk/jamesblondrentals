@@ -2,6 +2,13 @@
 // nothing changes on the website until staff apply a recommendation.
 export type Strategy = 'below_median' | 'match_median' | 'below_lowest';
 export type PricingSettings = { strategy: Strategy; offset_percent: number; floor_rate: number; ceiling_rate: number | null };
+export type CompetitorWatch = { id: string; location_id: string; category_id: string; market_code: string; car_group: string; class_match: string[]; strategy: Strategy; offset_percent: number; floor_rate: number; ceiling_rate: number | null };
+export const watchPricingSettings = (watch: CompetitorWatch): PricingSettings => ({
+  strategy: watch.strategy,
+  offset_percent: Number(watch.offset_percent),
+  floor_rate: Number(watch.floor_rate),
+  ceiling_rate: watch.ceiling_rate == null ? null : Number(watch.ceiling_rate),
+});
 export type MarketQuote = { pickup_date: string; days: number; daily_rate: number; supplier: string; vehicle: string; vehicle_class: string };
 export type BandRange = { id: string; name: string; from: number; to: number };
 export type SeasonRange = { id: string; start: string; end: string };
@@ -53,4 +60,10 @@ export type RateChangeRow = { category_id: string; band_id: string; daily_rate: 
 export function adviceChanges(category: string, advice: BandAdvice[], current: Record<string, { value: number | null; revision: number } | undefined>, chosen: (band: string) => boolean): RateChangeRow[] {
   return advice.filter(a => a.recommended != null && chosen(a.band) && current[a.band]?.value !== a.recommended)
     .map(a => ({ category_id: category, band_id: a.band, daily_rate: a.recommended!, revision: current[a.band]?.revision ?? 0 }));
+}
+
+export type CategoryAdvice = { categoryId: string; advice: BandAdvice[]; current: Record<string, { value: number | null; revision: number } | undefined> };
+/** One atomic save list for selected categories, preserving each category and rate revision. */
+export function bulkAdviceChanges(categories: CategoryAdvice[], selected: (category: string) => boolean): RateChangeRow[] {
+  return categories.filter(c => selected(c.categoryId)).flatMap(c => adviceChanges(c.categoryId, c.advice, c.current, () => true));
 }
