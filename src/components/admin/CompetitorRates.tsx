@@ -18,8 +18,8 @@ import { buildRateGrid, manageableLocations, type ManagedStaff } from '@/lib/rat
 import { adviceChanges, recommendRates, strategyLabels, type BandAdvice, type MarketQuote, type Strategy } from '@/lib/competitor-pricing';
 
 type Dir = { id: string; name: string };
-type Watch = { id: string; location_id: string; category_id: string; market_code: string; class_match: string[]; strategy: Strategy; offset_percent: number; floor_rate: number; ceiling_rate: number | null };
-type Search = { market_code: string; collected_on: string; status: string; created_at: string };
+type Watch = { id: string; location_id: string; category_id: string; market_code: string; car_group: string; class_match: string[]; strategy: Strategy; offset_percent: number; floor_rate: number; ceiling_rate: number | null };
+const marketNames: Record<string, string> = { AKL: 'Auckland Airport', CHC: 'Christchurch Airport', HLZ: 'Hamilton Airport' };
 const money = (v: number | null | undefined, digits = 0) => v == null ? '—' : new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
 const fmtDate = (d: unknown) => d ? new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 const nzToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland' }).format(new Date());
@@ -27,22 +27,30 @@ const nzToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auck
 export default function CompetitorRates({ records, locations, categories, staff, onSaved }: { records: SetupConfigRecord[]; locations: Dir[]; categories: Dir[]; staff: ManagedStaff; onSaved: () => void }) {
   const [params, setParams] = useSearchParams();
   const client = useQueryClient();
-  const { data, isLoading, error } = useQuery({ queryKey: ['competitor-rates'], queryFn: async () => {
+  const { data: watchRows, isLoading, error } = useQuery({ queryKey: ['competitor-rates', 'watches'], queryFn: async () => {
     const w = await supabase.from('competitor_rate_watches').select('*').eq('active', true); if (w.error) throw w.error;
-    const s = await supabase.from('competitor_rate_searches').select('market_code,collected_on,status,created_at').order('collected_on', { ascending: false }).order('created_at', { ascending: false }).limit(300); if (s.error) throw s.error;
-    // Each market shows the newest day that found prices.
-    const latest = new Map<string, string>();
-    for (const r of s.data as Search[]) if (r.status === 'done' && !latest.has(r.market_code)) latest.set(r.market_code, r.collected_on);
-    const quotes: (MarketQuote & { market_code: string })[] = [];
-    for (const [market, day] of latest) {
-      const q = await supabase.from('competitor_rate_quotes').select('market_code,pickup_date,days,daily_rate,supplier,vehicle,vehicle_class').eq('market_code', market).eq('collected_on', day).order('pickup_date').order('days').order('daily_rate').limit(1000); if (q.error) throw q.error;
-      quotes.push(...q.data.map(x => ({ ...x, daily_rate: Number(x.daily_rate) })));
-    }
-    return { watches: w.data as unknown as Watch[], searches: s.data as Search[], latest, quotes };
+    return w.data as unknown as Watch[];
   } });
   const allowed = useMemo(() => manageableLocations(locations, staff).map(l => l.id), [locations, staff]);
-  const watches = useMemo(() => (data?.watches || []).filter(w => allowed.includes(w.location_id)), [data, allowed]);
+  const label = (id: string, list: Dir[]) => list.find(x => x.id === id)?.name || 'Unknown';
+  const watches = useMemo(() => (watchRows || []).filter(w => allowed.includes(w.location_id))
+    .sort((a, b) => label(a.location_id, locations).localeCompare(label(b.location_id, locations)) || label(a.category_id, categories).localeCompare(label(b.category_id, categories))), [watchRows, allowed, locations, categories]);
   const watch = watches.find(w => w.id === params.get('cw')) || watches[0];
+  const today = nzToday();
+  // Prices for the chosen vehicle only, from the newest day its market and car group were checked.
+  const market = useQuery({ queryKey: ['competitor-rates', 'market', watch?.market_code, watch?.car_group, watch?.class_match.join('|'), today], enabled: !!watch, queryFn: async () => {
+    const searches = () => supabase.from('competitor_rate_searches').select('collected_on', { count: 'exact' }).eq('market_code', watch.market_code).eq('car_group', watch.car_group);
+    const last = await searches().eq('status', 'done').order('collected_on', { ascending: false }).limit(1); if (last.error) throw last.error;
+    const failed = await searches().eq('collected_on', today).eq('status', 'failed').limit(1); if (failed.error) throw failed.error;
+    const day = last.data[0]?.collected_on as string | undefined, quotes: MarketQuote[] = [];
+    for (let from = 0; day; from += 1000) {
+      const q = await supabase.from('competitor_rate_quotes').select('pickup_date,days,daily_rate,supplier,vehicle,vehicle_class').eq('market_code', watch.market_code).eq('collected_on', day).in('vehicle_class', watch.class_match)
+        .order('pickup_date').order('days').order('daily_rate').order('id').range(from, from + 999); if (q.error) throw q.error;
+      quotes.push(...q.data.map(x => ({ ...x, daily_rate: Number(x.daily_rate) })));
+      if (q.data.length < 1000) break;
+    }
+    return { day, failed: failed.count || 0, quotes };
+  } });
   const [edit, setEdit] = useState<Partial<Record<'strategy' | 'offset_percent' | 'floor_rate' | 'ceiling_rate', string>>>({});
   const [skip, setSkip] = useState<Record<string, boolean>>({});
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -51,13 +59,14 @@ export default function CompetitorRates({ records, locations, categories, staff,
   const [showQuotes, setShowQuotes] = useState(false);
 
   const bands = useMemo(() => records.filter(r => r.kind === 'rate_band' && r.active).map(b => ({ id: b.id, name: b.name, from: Number(b.data.from_day), to: Number(b.data.to_day) })).sort((a, b) => a.from - b.from), [records]);
-  const today = nzToday();
   const seasons = useMemo(() => !watch ? [] : records.filter(r => r.kind === 'season' && r.active && r.data.location_id === watch.location_id && r.data.start_date && String(r.data.end_date) > today).sort((a, b) => String(a.data.start_date).localeCompare(String(b.data.start_date))), [records, watch, today]);
   if (isLoading) return <Skeleton className="h-72 w-full" />;
-  if (error || !data) return <div role="alert" className="management-alert">Competitor prices could not be loaded. {error?.message}</div>;
+  if (error || !watchRows) return <div role="alert" className="management-alert">Competitor prices could not be loaded. {error?.message}</div>;
   if (!watch) return <div role="alert" className="management-alert">No competitor price tracking is set up for your location.</div>;
+  if (market.isLoading) return <Skeleton className="h-72 w-full" />;
+  if (market.error || !market.data) return <div role="alert" className="management-alert">Competitor prices could not be loaded. {(market.error as Error | null)?.message}</div>;
 
-  const name = (id: string, list: Dir[]) => list.find(x => x.id === id)?.name || 'Unknown';
+  const name = label;
   const settings = {
     strategy: (edit.strategy as Strategy) || watch.strategy,
     offset_percent: edit.offset_percent !== undefined ? Number(edit.offset_percent) : Number(watch.offset_percent),
@@ -66,10 +75,11 @@ export default function CompetitorRates({ records, locations, categories, staff,
   };
   const settingsValid = settings.offset_percent >= 0 && settings.offset_percent <= 50 && settings.floor_rate >= 1 && settings.floor_rate <= 100000 && (settings.ceiling_rate == null || (settings.ceiling_rate >= settings.floor_rate && settings.ceiling_rate <= 100000));
   const dirty = Object.keys(edit).length > 0;
-  const fresh = data.latest.get(watch.market_code) === today;
-  const quotes = data.quotes.filter(q => q.market_code === watch.market_code && watch.class_match.some(c => c.toLowerCase() === q.vehicle_class.toLowerCase()));
-  const collectedOn = data.latest.get(watch.market_code);
-  const failedToday = data.searches.filter(s => s.market_code === watch.market_code && s.collected_on === today && s.status === 'failed').length;
+  const { quotes, day: collectedOn, failed: failedToday } = market.data;
+  const fresh = collectedOn === today;
+  const places = locations.filter(l => watches.some(w => w.location_id === l.id));
+  const here = watches.filter(w => w.location_id === watch.location_id);
+  const chooseLocation = (id: string) => { const list = watches.filter(w => w.location_id === id); choose((list.find(w => w.category_id === watch.category_id) || list[0]).id); };
   const choose = (id: string) => { setEdit({}); setSkip({}); setParams(p => { const n = new URLSearchParams(p); n.set('cw', id); return n; }); };
   const reload = () => client.invalidateQueries({ queryKey: ['competitor-rates'] });
 
@@ -86,7 +96,7 @@ export default function CompetitorRates({ records, locations, categories, staff,
     try {
       // Each call prices a few hires; stop when none remain or a call makes no progress.
       for (let i = 0; i < 12; i++) {
-        const { data: r, error } = await supabase.functions.invoke('competitor-rates', { body: { action: 'collect' } });
+        const { data: r, error } = await supabase.functions.invoke('competitor-rates', { body: { action: 'collect', market: watch.market_code, car_group: watch.car_group } });
         if (error) throw new Error(error instanceof FunctionsHttpError ? await error.context.text() : error.message);
         setProgress(`Checked ${r.planned - r.remaining} of ${r.planned} hires…`);
         if (!r.remaining || !r.checked) break;
@@ -115,8 +125,10 @@ export default function CompetitorRates({ records, locations, categories, staff,
 
   return <div className="space-y-4">
     <div className="management-toolbar flex flex-wrap gap-3 items-end">
-      <div className="w-full sm:w-96"><p className="management-filter-label">Location and vehicle</p>
-        <Select value={watch.id} onValueChange={choose} disabled={watches.length < 2}><SelectTrigger aria-label="Tracked location and vehicle"><SelectValue /></SelectTrigger><SelectContent>{watches.map(w => <SelectItem key={w.id} value={w.id}>{name(w.location_id, locations)} · {name(w.category_id, categories)}</SelectItem>)}</SelectContent></Select></div>
+      <div className="w-full sm:w-60"><p className="management-filter-label">Location</p>
+        <Select value={watch.location_id} onValueChange={chooseLocation} disabled={places.length < 2}><SelectTrigger aria-label="Tracked location"><SelectValue /></SelectTrigger><SelectContent>{places.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent></Select></div>
+      <div className="w-full sm:w-60"><p className="management-filter-label">Vehicle</p>
+        <Select value={watch.id} onValueChange={choose} disabled={here.length < 2}><SelectTrigger aria-label="Tracked vehicle"><SelectValue /></SelectTrigger><SelectContent>{here.map(w => <SelectItem key={w.id} value={w.id}>{name(w.category_id, categories)}</SelectItem>)}</SelectContent></Select></div>
       <div className="text-sm pb-1.5"><p className="management-filter-label">Competitor prices</p>
         <p>{collectedOn ? <>Last checked {fmtDate(collectedOn)} · {quotes.length} prices for {watch.class_match.join(', ')}</> : 'Not checked yet'}{collectedOn && !fresh && <Badge variant="outline" className="ml-2">Older prices · check again before applying</Badge>}{failedToday > 0 && <Badge variant="outline" className="ml-2">{failedToday} check{failedToday === 1 ? '' : 's'} failed today</Badge>}</p></div>
       <div className="sm:ml-auto flex items-center gap-3"><span className="text-sm text-muted-foreground" role="status">{progress}</span><Button variant="outline" onClick={collect} disabled={!!busy}><RefreshCw className={`h-4 w-4 mr-2 ${busy === 'collect' ? 'animate-spin' : ''}`} />Check prices now</Button></div>
@@ -152,11 +164,11 @@ export default function CompetitorRates({ records, locations, categories, staff,
     </div>)}
     {collectedOn && !sections.length && <p className="border bg-card py-10 text-center text-sm text-muted-foreground">This location has no current or upcoming seasons to price.</p>}
 
-    <p className="text-xs text-muted-foreground">Source: Rentalcars.com · Christchurch Airport (CHC), age 30, 10am pickup and return. Prices are listed totals divided by days and may include supplier fees. Central uses the airport market as a comparison, not a city pickup quote. Each current and upcoming season is sampled at one hire length per band; these are recommendations, not exact-date quotes.</p>
+    <p className="text-xs text-muted-foreground">Source: Rentalcars.com · {marketNames[watch.market_code] || watch.market_code} ({watch.market_code}), age 30, 10am pickup and return, compared with {watch.class_match.join(', ')}. Prices are listed totals divided by days and may include supplier fees. City branches use the nearest airport market as a comparison, not a city pickup quote. Each current and upcoming season is sampled at one hire length per band; these are recommendations, not exact-date quotes.</p>
     {collectedOn && <div className="border bg-card">
       <button type="button" className="w-full text-left p-3 text-sm font-medium flex justify-between" aria-expanded={showQuotes} onClick={() => setShowQuotes(v => !v)}><span>Competitor prices found ({quotes.length})</span><span className="text-muted-foreground">{showQuotes ? 'Hide' : 'Show'}</span></button>
       {showQuotes && <div className="management-table border-t overflow-x-auto max-h-[28rem]"><table className="w-full text-sm"><thead><tr className="border-b"><th className="text-left">Pickup</th><th className="text-right">Days</th><th className="text-left">Supplier</th><th className="text-left">Vehicle</th><th className="text-right">Per day</th><th className="text-left">Source</th></tr></thead>
-        <tbody>{quotes.map((q, i) => <tr key={i} className="border-b last:border-0"><td>{fmtDate(q.pickup_date)}</td><td className="text-right tabular-nums">{q.days}</td><td>{q.supplier || '—'}</td><td>{q.vehicle || q.vehicle_class}</td><td className="text-right tabular-nums">{money(q.daily_rate, 2)}</td><td><a className="text-primary underline underline-offset-2" href={searchUrl(watch.market_code, 'suvs', { pickup: q.pickup_date, days: q.days })} target="_blank" rel="noopener noreferrer">View search</a></td></tr>)}</tbody></table></div>}
+        <tbody>{quotes.map((q, i) => <tr key={i} className="border-b last:border-0"><td>{fmtDate(q.pickup_date)}</td><td className="text-right tabular-nums">{q.days}</td><td>{q.supplier || '—'}</td><td>{q.vehicle || q.vehicle_class}</td><td className="text-right tabular-nums">{money(q.daily_rate, 2)}</td><td><a className="text-primary underline underline-offset-2" href={searchUrl(watch.market_code, watch.car_group, { pickup: q.pickup_date, days: q.days })} target="_blank" rel="noopener noreferrer">View search</a></td></tr>)}</tbody></table></div>}
     </div>}
 
     <Dialog open={!!pending} onOpenChange={o => { if (!o) setConfirm(null); }}>
