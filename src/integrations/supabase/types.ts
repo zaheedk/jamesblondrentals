@@ -2158,6 +2158,7 @@ export type Database = {
           market_code: string
           pickup_date: string
           search_id: string
+          source: string
           supplier: string
           total: number
           vehicle: string
@@ -2173,6 +2174,7 @@ export type Database = {
           market_code: string
           pickup_date: string
           search_id: string
+          source?: string
           supplier?: string
           total: number
           vehicle?: string
@@ -2187,6 +2189,7 @@ export type Database = {
           market_code?: string
           pickup_date?: string
           search_id?: string
+          source?: string
           supplier?: string
           total?: number
           vehicle?: string
@@ -2214,6 +2217,7 @@ export type Database = {
           market_code: string
           pickup_date: string
           quotes_found: number
+          source: string
           status: string
         }
         ComputedFields: never
@@ -2228,6 +2232,7 @@ export type Database = {
           market_code: string
           pickup_date: string
           quotes_found?: number
+          source?: string
           status?: string
         }
         Update: {
@@ -2241,6 +2246,7 @@ export type Database = {
           market_code?: string
           pickup_date?: string
           quotes_found?: number
+          source?: string
           status?: string
         }
         Relationships: []

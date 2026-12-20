@@ -9,7 +9,7 @@ export const watchPricingSettings = (watch: CompetitorWatch): PricingSettings =>
   floor_rate: Number(watch.floor_rate),
   ceiling_rate: watch.ceiling_rate == null ? null : Number(watch.ceiling_rate),
 });
-export type MarketQuote = { pickup_date: string; days: number; daily_rate: number; supplier: string; vehicle: string; vehicle_class: string };
+export type MarketQuote = { pickup_date: string; days: number; daily_rate: number; supplier: string; vehicle: string; vehicle_class: string; source?: string };
 export type BandRange = { id: string; name: string; from: number; to: number };
 export type SeasonRange = { id: string; start: string; end: string };
 export type BandAdvice = { band: string; count: number; lowest: number | null; median: number | null; recommended: number | null; note: string };

@@ -15,6 +15,9 @@ import { RefreshCw, Save, TrendingDown, TrendingUp, Check, ChevronDown, ListChec
 import { toast } from 'sonner';
 import type { SetupConfigRecord } from '@/lib/booking-system-setup';
 import { searchUrl } from '../../../supabase/functions/_shared/competitor-rates';
+import { COMPARISON_SOURCE, DIRECT_SOURCES, sourceName, sourceSite } from '../../../supabase/functions/_shared/competitor-direct';
+
+const directNames = (market: string) => DIRECT_SOURCES.filter(d => d.depots[market]).map(d => d.name).join(', ').replace(/, ([^,]*)$/, ' and $1');
 import { buildRateGrid, manageableLocations, type ManagedStaff } from '@/lib/rate-grid';
 import { adviceChanges, recommendRates, strategyLabels, type BandAdvice, type CompetitorWatch, type Strategy } from '@/lib/competitor-pricing';
 import { readCompetitorMarket } from '@/lib/competitor-rate-data';
@@ -98,8 +101,11 @@ export default function CompetitorRates({ records, locations, categories, staff,
         const planned = Number(r?.planned), remaining = Number(r?.remaining), checked = Number(r?.checked);
         if (![planned, remaining, checked].every(Number.isFinite)) throw new Error('Unexpected price-check response');
         newChecks += checked; leftover = remaining;
-        setProgress(`Checked ${planned - remaining} of ${planned} hires…`);
-        if (!remaining || !checked) break;
+        const wait = Math.min(120, Math.max(0, Number(r?.wait_seconds) || 0));
+        setProgress(wait ? `Checked ${planned - remaining} of ${planned} hires · pausing ${wait} seconds so the comparison site is not overloaded…` : `Checked ${planned - remaining} of ${planned} hires…`);
+        if (!remaining || (!checked && !wait)) break;
+        // A short gap between batches, or the pause the collector asks for, keeps every source within its limits.
+        await new Promise(resolve => setTimeout(resolve, (wait || 3) * 1000));
       }
       if (leftover) toast.error(`${leftover} price checks could not be started. Please try again.`);
       else toast.success(newChecks ? `Competitor prices updated for ${target}` : 'Competitor prices are already up to date');
@@ -171,11 +177,11 @@ export default function CompetitorRates({ records, locations, categories, staff,
     </div>)}
     {collectedOn && !sections.length && <p className="border bg-card py-10 text-center text-sm text-muted-foreground">This location has no current or upcoming seasons to price.</p>}
 
-    <p className="text-xs text-muted-foreground">Source: Rentalcars.com · {marketNames[watch.market_code] || watch.market_code} ({watch.market_code}), age 30, 10am pickup and return, compared with {watch.class_match.join(', ')}. Prices are listed totals divided by days and may include supplier fees. City branches use the nearest airport market as a comparison, not a city pickup quote. Each current and upcoming season is sampled at one hire length per band; these are recommendations, not exact-date quotes.</p>
+    <p className="text-xs text-muted-foreground">Sources: Rentalcars.com ({marketNames[watch.market_code] || watch.market_code}, {watch.market_code}), compared with {watch.class_match.join(', ')}; and our own check of {directNames(watch.market_code)}, whose vehicles are matched to those classes by model. All quotes are for a 10am pickup and return and are listed totals divided by days, GST included; they may include supplier fees, and Omega’s is its pay-at-counter price. City branches use the nearest airport as a comparison, except Hamilton where competitors’ city branches are used. A supplier listed on both Rentalcars.com and its own site counts twice. Each current and upcoming season is sampled at one hire length per band; these are recommendations, not exact-date quotes.</p>
     {collectedOn && <div className="border bg-card">
       <button type="button" className="w-full text-left p-3 text-sm font-medium flex justify-between" aria-expanded={showQuotes} onClick={() => setShowQuotes(v => !v)}><span>Competitor prices found ({quotes.length})</span><span className="text-muted-foreground">{showQuotes ? 'Hide' : 'Show'}</span></button>
       {showQuotes && <div className="management-table border-t overflow-x-auto max-h-[28rem]"><table className="w-full text-sm"><thead><tr className="border-b"><th className="text-left">Pickup</th><th className="text-right">Days</th><th className="text-left">Supplier</th><th className="text-left">Vehicle</th><th className="text-right">Per day</th><th className="text-left">Source</th></tr></thead>
-        <tbody>{quotes.map((q, i) => <tr key={i} className="border-b last:border-0"><td>{fmtDate(q.pickup_date)}</td><td className="text-right tabular-nums">{q.days}</td><td>{q.supplier || '—'}</td><td>{q.vehicle || q.vehicle_class}</td><td className="text-right tabular-nums">{money(q.daily_rate, 2)}</td><td><a className="text-primary underline underline-offset-2" href={searchUrl(watch.market_code, watch.car_group, { pickup: q.pickup_date, days: q.days })} target="_blank" rel="noopener noreferrer">View search</a></td></tr>)}</tbody></table></div>}
+        <tbody>{quotes.map((q, i) => <tr key={i} className="border-b last:border-0"><td>{fmtDate(q.pickup_date)}</td><td className="text-right tabular-nums">{q.days}</td><td>{q.supplier || '—'}</td><td>{q.vehicle || q.vehicle_class}</td><td className="text-right tabular-nums">{money(q.daily_rate, 2)}</td><td>{q.source && q.source !== COMPARISON_SOURCE ? <a className="text-primary underline underline-offset-2" href={sourceSite(q.source)} target="_blank" rel="noopener noreferrer">{sourceName(q.source)} website</a> : <a className="text-primary underline underline-offset-2" href={searchUrl(watch.market_code, watch.car_group, { pickup: q.pickup_date, days: q.days })} target="_blank" rel="noopener noreferrer">Rentalcars.com search</a>}</td></tr>)}</tbody></table></div>}
     </div>}
 
     <CompetitorBulkApply open={bulkOpen} onOpenChange={setBulkOpen} location={{ id: watch.location_id, name: name(watch.location_id, locations) }} watches={here} records={records} seasons={seasons} bands={bands} categories={categories} onSaved={onSaved} />

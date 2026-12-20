@@ -14,6 +14,15 @@ export function watchInScope(watch: CollectionWatch, scope: CollectionScope): bo
     && (scope.car_group === undefined || watch.car_group === scope.car_group);
 }
 
+/** Pacing for the comparison service: a few pages at a time, a ceiling per minute, and a pause when it says slow down. */
+export const PACING = { wave: 3, perCall: 6, perMinute: 12, pauseSeconds: 90 };
+/** How many comparison pages this call may start, and how long the caller should wait when it may start none. */
+export function collectionBudget(state: { pausedSecondsAgo: number | null; startedLastMinute: number }): { allow: number; waitSeconds: number } {
+  if (state.pausedSecondsAgo != null && state.pausedSecondsAgo < PACING.pauseSeconds) return { allow: 0, waitSeconds: Math.ceil(PACING.pauseSeconds - state.pausedSecondsAgo) };
+  const allow = Math.max(0, Math.min(PACING.perCall, PACING.perMinute - state.startedLastMinute));
+  return { allow, waitSeconds: allow ? 0 : 20 };
+}
+
 const DAY = 86400000;
 export const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 const gap = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY);

@@ -84,3 +84,46 @@ describe("recommended rates", () => {
     ]);
   });
 });
+
+import { collectionBudget, PACING } from "../supabase/functions/_shared/competitor-rates";
+import { classifyVehicle, DIRECT_SOURCES, parseCarcloud, parseOmega } from "../supabase/functions/_shared/competitor-direct";
+
+describe("comparison service pacing", () => {
+  it("starts a few pages, holds at the per-minute ceiling and pauses after a slow-down reply", () => {
+    expect(collectionBudget({ pausedSecondsAgo: null, startedLastMinute: 0 })).toEqual({ allow: PACING.perCall, waitSeconds: 0 });
+    expect(collectionBudget({ pausedSecondsAgo: null, startedLastMinute: PACING.perMinute - 2 }).allow).toBe(2);
+    expect(collectionBudget({ pausedSecondsAgo: null, startedLastMinute: 300 })).toEqual({ allow: 0, waitSeconds: 20 });
+    expect(collectionBudget({ pausedSecondsAgo: 30, startedLastMinute: 0 })).toEqual({ allow: 0, waitSeconds: 60 });
+    expect(collectionBudget({ pausedSecondsAgo: PACING.pauseSeconds, startedLastMinute: 0 }).allow).toBe(PACING.perCall);
+  });
+});
+
+describe("competitors' own websites", () => {
+  const ezi = DIRECT_SOURCES.find(s => s.id === "ezi")!, bargain = DIRECT_SOURCES.find(s => s.id === "bargain")!, omega = DIRECT_SOURCES.find(s => s.id === "omega")!;
+  it("lines competitor vehicles up with the classes we watch", () => {
+    expect(classifyVehicle("Premium Compact Hybrid Suzuki Swift")).toBe("Economy");
+    expect(classifyVehicle("Toyota Corolla Hatch GX Premium Elite Plus")).toBe("Compact");
+    expect(classifyVehicle("Toyota Corolla Stationwagon Premium Elite Wagon")).toBe("Station wagon");
+    expect(classifyVehicle("Toyota Corolla Cross Hybrid 2WD")).toBe("Compact SUV");
+    expect(classifyVehicle("Toyota Yaris Cross Hybrid Compact SUV Hybrid")).toBe("Compact SUV");
+    expect(classifyVehicle("Toyota RAV4 Hybrid AWD", 5)).toBe("Intermediate SUV");
+    expect(classifyVehicle("Mitsubishi Outlander 4WD", 7)).toBe("Full-size SUV");
+    expect(classifyVehicle("Large People Mover Nissan Serena", 7)).toBe("Minivan");
+    expect(classifyVehicle("Touring Nissan Teana")).toBe("Intermediate");
+    expect(classifyVehicle("Toyota Hilux SR PreRunner 4WD Double Cab Ute")).toBe("");
+    expect(classifyVehicle("Minibus 12 seater Toyota Hiace", 12)).toBe("");
+  });
+  it("reads priced cards from the shared Ezi and Bargain booking pages and leaves sold-out cards out", () => {
+    const card = (price: string, title: string, subtitle: string, seats: number, button = "select-vehicle available") =>
+      `<div class="mix small-12 columns cars" data-price="${price}" data-offer="1.1"><h5 class="vehicle__subtitle"> ${subtitle} </h5><p class="vehicle__p"> <strong>${title}</strong> </p><li>${seats} Passengers</li><button class="btn vehicle__button ${button}">Select</button></div>`;
+    const page = '<div class="mix small-12 columns rates-group-header" data-offer="0"></div>' + card("399.28", "Hybrid", "Toyota Prius or similar", 5) + card("0.00", "Toyota Camry", "Toyota Camry or similar", 5, "sold-out") + card("664.00", "Ute Canopy", "Mitsubishi Triton or similar", 5);
+    expect(parseCarcloud(page, 4, bargain)).toEqual([{ vehicle_class: "Compact", vehicle: "Toyota Prius (Hybrid)", supplier: "Bargain Rental Cars", total: 399.28, daily_rate: 99.82 }]);
+    expect(parseCarcloud(card("772", "Toyota RAV4 Hybrid 2WD", "2026 Model |", 5), 4, ezi)[0].vehicle).toBe("Toyota RAV4 Hybrid 2WD");
+    expect(parseCarcloud(card("664", "Ford Puma Mild Hybrid 2WD", "2024 - 2025 Models | Or Similar", 5), 4, ezi)).toEqual([{ vehicle_class: "Compact SUV", vehicle: "Ford Puma Mild Hybrid 2WD", supplier: "Ezi Car Rental", total: 664, daily_rate: 166 }]);
+  });
+  it("reads Omega's listed totals for the requested hire length only", () => {
+    const item = (name: string, price: string, category: string, state: string, days: number) => `{ 'id': '4', 'name': '${name}', 'price': '${price}', 'brand': '(not set)', 'category': '${category}', 'variant': '${state}', 'list': 'Vehicle Selection', 'dimension3': ${days} },`;
+    const page = item("Mazda Demio or Toyota Vitz (1300cc) *Subject to availability", "335.0", "Premium Budget", "Open", 4) + item("Toyota Prius (1800cc)", "420.16", "Intermediate Hybrid", "Closed", 4) + item("Toyota Highlander (3500cc)", "666.0", "Large SUV", "On Request", 4) + item("Mitsubishi ASX 2WD", "300", "Compact SUV", "Open", 3);
+    expect(parseOmega(page, 4, omega).map(o => [o.vehicle_class, o.vehicle, o.total, o.daily_rate])).toEqual([["Economy", "Mazda Demio or Toyota Vitz (1300cc)", 335, 83.75], ["Full-size SUV", "Toyota Highlander (3500cc)", 666, 166.5]]);
+  });
+});
