@@ -87,6 +87,9 @@ Deno.serve(async (req) => {
   const testPhone: string | undefined = body?.testPhone
   if (body.smsStatusId) {
     if (!tnzToken) return json({ error: 'TNZ text messaging not configured' }, 503)
+    // Only texts this reminder job sent can be looked up, never any other message on the TNZ account.
+    const { data: sent } = await admin.from('pickup_activation_reminder_log').select('id').eq('channel', 'sms').eq('provider_id', body.smsStatusId).limit(1)
+    if (!sent?.length) return json({ error: 'Unknown reminder text' }, 404)
     try { return json(await tnzSmsStatus(tnzToken, body.smsStatusId)) }
     catch (e) { return json({ error: String(e) }, 502) }
   }

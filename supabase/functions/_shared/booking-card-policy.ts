@@ -1,3 +1,4 @@
+import { ownSiteUrl } from './own-site-origin.ts'
 import { customerBookingNumber } from './customer-booking-number.ts'
 
 export type CardProvider = 'windcave'
@@ -22,9 +23,7 @@ export function allowedStaffCardReturnOrigin(value: string) {
   try {
     const url = new URL(value)
     if (url.origin !== value.replace(/\/$/, '') || url.username || url.password) return false
-    if (url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname)) return false
-    return ['jamesblond.co.nz', 'www.jamesblond.co.nz', 'localhost', '127.0.0.1'].includes(url.hostname)
-      || url.hostname.endsWith('.lovable.app') || url.hostname.endsWith('.lovableproject.com')
+    return ownSiteUrl(url)
   } catch { return false }
 }
 

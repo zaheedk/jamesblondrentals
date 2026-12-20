@@ -4,7 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { alertRcmStaff, rcmCall } from '../_shared/rcm-booking.ts';
 import { applyJbRates } from '../_shared/jb-hire-rate.ts';
-import { REFERENCE, allowedReturnUrl, bookingPayload, claimId, paymentAmount, signToken, verifyToken, type Fields } from '../_shared/rcm-checkout-policy.ts';
+import { REFERENCE, allowedReturnUrl, bookingPayload, claimId, minimumPayment, paymentAmount, signToken, verifyToken, type Fields } from '../_shared/rcm-checkout-policy.ts';
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const fail = (error: string, status: number) => json({ status: 'ERR', error }, status);
@@ -46,6 +46,11 @@ Deno.serve(async (req: Request) => {
     if (method === 'createdpspayment') {
       const amount = paymentAmount(body.amount), returnurl = allowedReturnUrl(body.returnurl);
       if (amount === null || !returnurl) return fail('Invalid payment request', 400);
+      // The browser picks deposit or full payment, but never less than RCM's saved booking allows.
+      const saved = await rcmCall({ method: 'bookinginfo', reservationref: reference }, 20000);
+      const least = String(saved.status).toUpperCase() === 'OK' ? minimumPayment(saved.results) : null;
+      if (least === null) return fail('Booking total unavailable. Please try again or call us.', 502);
+      if (amount < least - 0.01) return fail('Payment amount is below the amount due', 400);
       return json(await rcmCall({ method, reservationref: reference, amount, returnurl }, 20000));
     }
     const db = createClient(url, secret, { auth: { persistSession: false } });

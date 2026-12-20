@@ -1,11 +1,16 @@
 // Website checkout through RCM (owner decision, 17 Dec 2026). The generic RCM relay stays closed:
 // these are the only writes the browser may ask for, each validated here, and anything about an
 // existing reservation needs the checkout token issued to the browser that created it.
+import { ownSiteUrl } from "./own-site-origin.ts";
+
 export type Fields = Record<string, unknown>;
 
 export const REFERENCE = /^[A-Za-z0-9_-]{6,120}$/;
 const KEY = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
 const BLOCKED = new Set(["apikey", "apisecret", "signature", "method"]);
+// Only the fields our own booking pages send reach RCM; anything else is dropped, so a caller cannot add RCM options we never offer.
+const BOOKING_FIELDS = new Set(["reservationref", "vehiclecategoryid", "vehiclecategorytypeid", "pickuplocationid", "pickupdate", "pickuptime", "dropofflocationid", "dropoffdate", "dropofftime", "ageid", "bookingtype", "insuranceid", "extrakmsid", "campaigncode", "referralid", "foundusid", "remark", "numbertravelling", "flightin", "flightout", "arrivalpoint", "departurepoint", "areaofuseid", "emailoption", "newsletter", "transmission"]);
+const CUSTOMER_FIELDS = new Set(["firstname", "lastname", "email", "phone", "mobile", "dateofbirth", "licenseno", "licenseissued", "licenseexpires", "address", "city", "state", "postcode", "countryid"]);
 const scalar = (v: unknown) => v === null || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.length <= 500);
 const plain = (v: unknown): v is Fields => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -19,13 +24,13 @@ export function bookingPayload(input: unknown): Fields | null {
     if (!KEY.test(key) || BLOCKED.has(key.toLowerCase())) { if (key === "method") continue; return null; }
     if (key === "customer") {
       if (!plain(value) || Object.keys(value).length > 40 || !Object.entries(value).every(([k, v]) => KEY.test(k) && scalar(v))) return null;
-      out.customer = value;
+      out.customer = Object.fromEntries(Object.entries(value).filter(([k]) => CUSTOMER_FIELDS.has(k)));
     } else if (key === "optionalfees") {
       if (!Array.isArray(value) || value.length > 50) return null;
       const fees = value.map(fee => plain(fee) && Object.keys(fee).every(k => k === "id" || k === "qty") && /^\d{1,9}$/.test(String(fee.id)) && Number.isInteger(Number(fee.qty)) && Number(fee.qty) >= 1 && Number(fee.qty) <= 99 ? { id: Number(fee.id), qty: Number(fee.qty) } : null);
       if (fees.includes(null)) return null;
       out.optionalfees = fees;
-    } else if (scalar(value)) out[key] = value;
+    } else if (scalar(value)) { if (BOOKING_FIELDS.has(key)) out[key] = value; }
     else return null;
   }
   if (out.bookingtype !== undefined && ![1, 2].includes(Number(out.bookingtype))) return null;
@@ -34,12 +39,11 @@ export function bookingPayload(input: unknown): Fields | null {
   return out;
 }
 
-const ORIGINS = [/^https:\/\/(www\.)?jamesblond\.co\.nz$/, /^https:\/\/[a-z0-9-]+\.lovable\.app$/, /^https:\/\/[a-z0-9-]+\.lovableproject\.com$/, /^http:\/\/localhost:\d{2,5}$/];
 /** Windcave may only send the customer back to our own payment page. */
 export function allowedReturnUrl(value: unknown): string | null {
   try {
     const url = new URL(String(value));
-    return ORIGINS.some(o => o.test(url.origin)) && url.pathname === "/payment" && !url.search && !url.hash ? url.toString() : null;
+    return ownSiteUrl(url) && url.pathname === "/payment" && !url.search && !url.hash ? url.toString() : null;
   } catch { return null; }
 }
 
@@ -47,6 +51,23 @@ export function allowedReturnUrl(value: unknown): string | null {
 export function paymentAmount(value: unknown): number | null {
   const n = typeof value === "string" && /^\d{1,6}(\.\d{1,2})?$/.test(value.trim()) ? Number(value) : typeof value === "number" ? value : NaN;
   return Number.isFinite(n) && n > 0 && n <= 20000 ? Math.round(n * 100) / 100 : null;
+}
+
+export const DEPOSIT = 50;
+/** Smallest online payment RCM's saved booking allows: the deposit, or what is still owing when that is less.
+ *  The pickup bond is never paid online. Null when RCM's totals cannot be read, so the payment is refused. */
+export function minimumPayment(results: unknown): number | null {
+  if (!plain(results)) return null;
+  const info = Array.isArray(results.bookinginfo) && plain(results.bookinginfo[0]) ? results.bookinginfo[0] : null;
+  if (!info) return null;
+  const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  const totals = [num(info.totalrateafterdiscount), num(info.totalcost)].filter(n => n > 0);
+  if (!totals.length) return null;
+  const bondFee = Array.isArray(results.extrafees) ? results.extrafees.find(f => plain(f) && f.isbondfee === true) : null;
+  const total = Math.max(Math.min(...totals) - (plain(bondFee) ? num(bondFee.fees) : 0), 0);
+  const owing = total - num(info.payment);
+  const due = owing > 0 ? owing : total;
+  return due > 0 ? Math.round(Math.min(DEPOSIT, due) * 100) / 100 : null;
 }
 
 async function hmac(secret: string, text: string) {

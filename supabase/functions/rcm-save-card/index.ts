@@ -5,6 +5,7 @@ import { bookingOwner } from "../_shared/customer-access-policy.ts";
 //   action "start"   -> returns the Windcave secure page URL
 //   action "confirm" -> checks the result and attaches the token to open bookings
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { ownSiteUrl } from '../_shared/own-site-origin.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -102,9 +103,7 @@ Deno.serve(async (req) => {
       if (!openRefs.length) return json({ error: 'You need an upcoming booking before you can save a card.' }, 400)
       let returnUrl: URL
       try { returnUrl = new URL(str(body.returnUrl, 500)) } catch { return json({ error: 'Invalid returnUrl' }, 400) }
-      const okHost = ['jamesblond.co.nz', 'www.jamesblond.co.nz', 'localhost'].includes(returnUrl.hostname) ||
-        returnUrl.hostname.endsWith('.lovable.app') || returnUrl.hostname.endsWith('.lovableproject.com')
-      if (!okHost) return json({ error: 'returnUrl host is not allowed' }, 400)
+      if (!ownSiteUrl(returnUrl)) return json({ error: 'returnUrl host is not allowed' }, 400)
       returnUrl.searchParams.set('card_ref', openRefs[0])
       const r = await rcm({
         method: 'createdpspayment', reservationref: openRefs[0], amount: 0,

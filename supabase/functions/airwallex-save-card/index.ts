@@ -5,6 +5,7 @@
 //   action "confirm" -> reads the verified consent back and stores brand/last4
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { airwallexRequest, corsHeaders, getAirwallexEnv, json, str } from '../_shared/airwallex.ts'
+import { ownSiteUrl } from '../_shared/own-site-origin.ts'
 
 interface Customer { id: string; client_secret?: string }
 interface Consent { id: string; status: string; created_at?: string; payment_method?: { id?: string; card?: Card } }
@@ -40,9 +41,7 @@ Deno.serve(async (req) => {
     if (action === 'start') {
       let returnUrl: URL
       try { returnUrl = new URL(str(body.returnUrl, 500)) } catch { return json({ error: 'Invalid returnUrl' }, 400) }
-      const okHost = ['jamesblond.co.nz', 'www.jamesblond.co.nz', 'localhost'].includes(returnUrl.hostname) ||
-        returnUrl.hostname.endsWith('.lovable.app') || returnUrl.hostname.endsWith('.lovableproject.com')
-      if (!okHost) return json({ error: 'returnUrl host is not allowed' }, 400)
+      if (!ownSiteUrl(returnUrl)) return json({ error: 'returnUrl host is not allowed' }, 400)
 
       let customerId = existing?.provider_customer_id as string | undefined
       if (!customerId) {
