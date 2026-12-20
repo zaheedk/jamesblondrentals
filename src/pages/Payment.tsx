@@ -235,7 +235,16 @@ const Payment = () => {
         let paymentStatus: "Approved" | "Failed" | "Pending" | "Unknown" = "Unknown";
         if (response.results.Status === "Approved") {
           paymentStatus = "Approved";
-          await confirmPayment(response.results);
+          // The server already recorded this payment in RCM (or alerted staff). An approved card payment
+          // must never be shown as failed, or the customer may pay twice.
+          const recorded = (response as { payment_confirmed?: boolean }).payment_confirmed;
+          if (recorded === undefined) {
+            try { await confirmPayment(response.results); } catch (confirmError) { console.error('Payment approved; confirmation check failed', confirmError); }
+          } else if (!recorded) {
+            toast.info("Payment received", {
+              description: "Your payment was approved. Our team is finalising your booking and will be in touch if anything is needed. Please do not pay again.",
+            });
+          }
 
           const updatedBooking = await updateBookingPaymentStatus(
             reservationRefFromResponse,
