@@ -13,6 +13,7 @@ import type {
   RCMStep3Request
 } from '@/lib/api/rcm-api-types';
 import { toast } from 'sonner';
+import { bookingNoticeMessage } from '@/lib/booking-notice-message';
 
 const API_RETRY_CONFIG = {
   retries: 2,
@@ -223,8 +224,8 @@ export function useRcmApi() {
           }
         } catch (error) {
           console.error('Failed to fetch available vehicles:', error);
-          toast.error('API Connection Error', {
-            description: 'Failed to fetch vehicles. Please try again.'
+          toast.error(bookingNoticeMessage(error) ? 'Advance notice required' : 'API Connection Error', {
+            description: bookingNoticeMessage(error) || 'Failed to fetch vehicles. Please try again.'
           });
           throw error;
         }

@@ -26,6 +26,7 @@ import TrustGuaranteeBanner from "@/components/booking/TrustGuaranteeBanner";
 import { format, addDays } from "date-fns";
 import { orderVehicleSearchResults } from "@/lib/vehicle-search-display";
 import { parseSearchDate } from "@/lib/midweek-discount";
+import { bookingNoticeMessage } from "@/lib/booking-notice-message";
 
 interface RcmVehicleWithPricing {
   vehicle: RCMAvailableCar;
@@ -459,8 +460,8 @@ const Vehicles = () => {
         console.error("Error loading cached vehicles data:", e);
       }
       
-      toast.error("Failed to load vehicles", { 
-        description: "Please try another search or contact support."
+      toast.error(bookingNoticeMessage(step2Error) ? "Advance notice required" : "Failed to load vehicles", { 
+        description: bookingNoticeMessage(step2Error) || "Please try another search or contact support."
       });
     }
   }, [step2Data, step2Error, driverAges, location.state]);
@@ -623,6 +624,7 @@ const Vehicles = () => {
   }, [step2Data, step2Error, driverAges]);
 
   const hasApiError = driverAgesError || step2Error;
+  const noticeMessage = bookingNoticeMessage(step2Error);
 
   function getLocationName(locationId: string) {
     const location = locations.find(loc => String(loc.id) === locationId);
@@ -662,7 +664,15 @@ const Vehicles = () => {
             </div>
           </div>
 
-          {hasApiError && !hasAttemptedRefresh && (
+          {noticeMessage && (
+            <Alert className="mt-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Advance notice required</AlertTitle>
+              <AlertDescription>{noticeMessage}</AlertDescription>
+            </Alert>
+          )}
+
+          {hasApiError && !noticeMessage && !hasAttemptedRefresh && (
             <Alert variant="destructive" className="mt-4">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>API Connection Error</AlertTitle>
@@ -673,7 +683,7 @@ const Vehicles = () => {
             </Alert>
           )}
 
-          {hasApiError && hasAttemptedRefresh && (
+          {hasApiError && !noticeMessage && hasAttemptedRefresh && (
             <Alert className="mt-4 bg-yellow-50 border-yellow-200">
               <AlertCircle className="h-4 w-4 text-yellow-500" />
               <AlertTitle>Using cached data</AlertTitle>
@@ -776,7 +786,9 @@ const Vehicles = () => {
             </div>
           ) : filteredVehicles.length === 0 ? (
             <div className="text-center py-12">
-              {minimumHireMessage ? (
+              {noticeMessage ? (
+                <p className="text-gray-600">Please change your pickup time or contact us to check your options.</p>
+              ) : minimumHireMessage ? (
                 <>
                   <h2 className="text-xl font-semibold mb-2">{minimumHireMessage}</h2>
                 </>
