@@ -207,7 +207,7 @@ const Footer = () => {
                 <Link to="/vehicle-hire-hamilton" className="text-muted-foreground hover:text-primary-foreground transition-colors text-sm">Hamilton Car, Van &amp; Truck Hire</Link>
               </li>
               <li>
-                <Link to="/hamilton-van-hire" className="text-gray-300 hover:text-white transition-colors text-sm">Hamilton Van Hire</Link>
+                <Link to="/van-hire-hamilton" className="text-gray-300 hover:text-white transition-colors text-sm">Hamilton Van Hire</Link>
               </li>
               <li>
                 <Link to="/central-christchurch-truck-hire" className="text-gray-300 hover:text-white transition-colors text-sm">Christchurch Truck Hire</Link>

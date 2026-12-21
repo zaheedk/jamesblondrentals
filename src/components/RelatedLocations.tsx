@@ -49,7 +49,7 @@ const MATRIX: Record<CityKey, Partial<Record<VehicleType, { to: string; label?: 
     trailers: { to: "/trailer-hire-christchurch" },
   },
   hamilton: {
-    vans: { to: "/hamilton-van-hire" },
+    vans: { to: "/van-hire-hamilton" },
     trucks: { to: "/hamilton-truck-rentals" },
     minibuses: { to: "/hamilton-minibus-hire" },
     cars: { to: "/hamilton-car-hire" },

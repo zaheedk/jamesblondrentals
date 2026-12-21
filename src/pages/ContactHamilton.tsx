@@ -183,7 +183,7 @@ const ContactHamilton = () => {
               </CardContent>
             </Card>
           </Link>
-          <Link to="/hamilton-van-hire" className="group">
+          <Link to="/van-hire-hamilton" className="group">
             <Card className="h-full transition-colors hover:bg-muted/50">
               <CardContent className="p-6 flex items-center gap-4">
                 <div className="p-3 rounded-full bg-primary/10 text-primary">

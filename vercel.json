@@ -1,6 +1,11 @@
 {
   "redirects": [
     {
+      "source": "/hamilton-van-hire",
+      "destination": "/van-hire-hamilton",
+      "statusCode": 301
+    },
+    {
       "source": "/moving-truck-rental",
       "destination": "/truck-hire",
       "statusCode": 301

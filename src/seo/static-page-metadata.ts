@@ -78,6 +78,24 @@ const overrides: Record<string, Partial<Omit<StaticPageMetadata, 'path'>>> = {
     heading: 'Car, van & truck hire Hamilton',
     body: 'Hamilton car rental, cargo van hire and moving truck hire from James Blond Rentals. Pick up at 17 Bandon Street, Frankton, Hamilton. Search your dates for live availability and prices. Explore our Hamilton car, van and truck pages, one-way hire options and online pre-check-in. Vehicle availability depends on your dates; contact the team about collection arrangements for Hamilton Airport arrivals.',
   },
+  '/van-hire-hamilton': {
+    title: 'Van Hire Hamilton from $95/day | Cargo & Jumbo Vans | James Blond',
+    description: 'Cargo van rental in Hamilton from $95/day. Standard, jumbo and 12-seat vans for trades, couriers and moves. Book online a day ahead, drive on a car licence.',
+    heading: 'Van Hire Hamilton — Cargo, Jumbo and 12-Seat Vans',
+    body: 'Cargo van hire in Hamilton from James Blond Rentals. Pick up at 17 Bandon Street, Frankton. Standard and jumbo cargo vans and 12-seat vans, driven on a standard NZ car licence. Search your dates for live prices; online bookings need at least one day of notice.',
+  },
+  '/car-hire-hamilton': {
+    title: 'Cheap Car Hire Hamilton from $45/day | James Blond Rentals',
+    description: 'Car hire Hamilton from $45 per day. Compare economy, midsize and SUV rates — cheaper weekly and midweek prices, unlimited km options, no hidden fees. Book online.',
+    heading: 'Car Hire Hamilton — Economy Cars, Sedans and SUVs',
+    body: 'Car hire in Hamilton from James Blond Rentals. Pick up at 17 Bandon Street, Frankton. Economy cars, sedans and SUVs with weekly and midweek rates. Search your dates for live prices and availability.',
+  },
+  '/airport': {
+    title: 'Airport Car Rental NZ | Auckland, Wellington & Christchurch',
+    description: 'Convenient airport car, van and truck rental services at Auckland, Wellington and Christchurch airports. Free shuttle service available.',
+    heading: 'Airport Car Rental — Auckland, Wellington and Christchurch',
+    body: 'Airport car, van and truck rental from James Blond Rentals at Auckland, Wellington and Christchurch airports. Choose your airport for shuttle collection, directions and return details, then search your dates for live prices.',
+  },
   '/booking': {
     title: 'Book Your Rental Vehicle | James Blond Rentals',
     description: 'Complete your vehicle booking with James Blond Rentals. Choose from cars, vans, trucks and utes across Auckland, Wellington and Christchurch.',
