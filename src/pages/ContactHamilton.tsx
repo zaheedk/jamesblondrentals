@@ -1,6 +1,7 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Phone, Mail, Facebook, Truck, Caravan, Sofa, Box } from 'lucide-react';
+import { MapPin, Phone, Mail, Facebook, Truck, Caravan, Box } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import ContactForm from '@/components/ContactForm';
 import PageSEO from '@/components/PageSEO';
@@ -11,8 +12,8 @@ const ContactHamilton = () => {
   return (
     <div className="container mx-auto px-4 py-12">
     <PageSEO
-      title="Contact Hamilton – James Blond Rentals"
-      description="Contact our Hamilton branch for car, van and truck rentals. Find our address, phone number, opening hours and directions."
+      title="James Blond Rentals Hamilton | Truck, Van & Car Hire in Frankton"
+      description="Hire trucks, vans, cars and trailers from James Blond Rentals at 17 Bandon Street, Frankton, Hamilton. Open 7 days, same-day pickup subject to availability. Call 0800 525 663."
       canonical="/contact/hamilton"
     />
     <JsonLd
@@ -31,11 +32,6 @@ const ContactHamilton = () => {
           addressRegion: "Hamilton",
           postalCode: "3204",
           addressCountry: "NZ",
-        },
-        geo: {
-          "@type": "GeoCoordinates",
-          latitude: "-37.7833",
-          longitude: "175.2667",
         },
         openingHours: "Mo-Su 08:00-17:00",
         areaServed: {
@@ -94,7 +90,15 @@ const ContactHamilton = () => {
     />
     <JsonLd data={bookingHowTo("https://www.jamesblond.co.nz/contact/hamilton")} />
     <JsonLd data={pickupHowTo({ pageUrl: "https://www.jamesblond.co.nz/contact/hamilton", locationName: "Hamilton", address: "17 Bandon Street, Frankton, Hamilton", isAirport: false })} />
-      <h1 className="text-4xl font-bold mb-8 text-center">Hamilton Branch</h1>
+      <h1 className="text-4xl font-bold mb-4 text-center">James Blond Rentals Hamilton — Frankton Branch</h1>
+      <p className="text-center text-gray-600 mb-8 max-w-2xl mx-auto">
+        Collect at 17 Bandon Street, Frankton. Compare our{' '}
+        <Link to="/truck-hire-hamilton" className="text-primary hover:underline font-medium">truck hire Hamilton</Link>,{' '}
+        <Link to="/van-hire-hamilton" className="text-primary hover:underline font-medium">van hire Hamilton</Link>,{' '}
+        <Link to="/car-hire-hamilton" className="text-primary hover:underline font-medium">car hire Hamilton</Link> and{' '}
+        <Link to="/trailer-hire-hamilton" className="text-primary hover:underline font-medium">trailer hire Hamilton</Link>{' '}
+        options, then check availability for your dates.
+      </p>
 
       <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto mb-12">
         {/* Contact Information */}
@@ -170,7 +174,7 @@ const ContactHamilton = () => {
       {/* Hamilton Services */}
       <div className="max-w-5xl mx-auto mb-12">
         <div className="grid md:grid-cols-2 gap-6">
-          <Link to="/hamilton-truck-rentals-hire" className="group">
+          <Link to="/truck-hire-hamilton" className="group">
             <Card className="h-full transition-colors hover:bg-muted/50">
               <CardContent className="p-6 flex items-center gap-4">
                 <div className="p-3 rounded-full bg-primary/10 text-primary">
@@ -178,7 +182,7 @@ const ContactHamilton = () => {
                 </div>
                 <div>
                   <h3 className="font-semibold group-hover:text-primary transition-colors">Hamilton Truck Rentals</h3>
-                  <p className="text-sm text-gray-600">Moving trucks & commercial hire from $35/hr</p>
+                  <p className="text-sm text-gray-600">Furniture, moving & commercial trucks from $35/hr</p>
                 </div>
               </CardContent>
             </Card>
@@ -196,19 +200,6 @@ const ContactHamilton = () => {
               </CardContent>
             </Card>
           </Link>
-          <Link to="/furniture-truck-hire-hamilton" className="group">
-            <Card className="h-full transition-colors hover:bg-muted/50">
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className="p-3 rounded-full bg-primary/10 text-primary">
-                  <Sofa className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-semibold group-hover:text-primary transition-colors">Furniture Truck Hire</h3>
-                  <p className="text-sm text-gray-600">Tail-lift trucks for Hamilton home & furniture moves</p>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
           <Link to="/trailer-hire-hamilton" className="group">
             <Card className="h-full transition-colors hover:bg-muted/50">
               <CardContent className="p-6 flex items-center gap-4">
@@ -218,19 +209,6 @@ const ContactHamilton = () => {
                 <div>
                   <h3 className="font-semibold group-hover:text-primary transition-colors">Trailer Hire</h3>
                   <p className="text-sm text-gray-600">Cage, luggage & car-transporter trailers in Hamilton</p>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-          <Link to="/moving-truck-hire-hamilton" className="group">
-            <Card className="h-full transition-colors hover:bg-muted/50">
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className="p-3 rounded-full bg-primary/10 text-primary">
-                  <Truck className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-semibold group-hover:text-primary transition-colors">Moving Truck Hire</h3>
-                  <p className="text-sm text-gray-600">Same-day house movers from $35/hr in Hamilton</p>
                 </div>
               </CardContent>
             </Card>
@@ -261,6 +239,7 @@ const ContactHamilton = () => {
           </CardContent>
         </Card>
       </div>
+      <BranchDetails path="/contact/hamilton" />
     </div>
   );
 };

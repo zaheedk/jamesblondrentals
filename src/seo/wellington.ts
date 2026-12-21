@@ -39,6 +39,16 @@ export const wellingtonAliases: Record<string, string> = {
   '/wellington-car-rental': wellingtonCarSEO.path,
   '/wellington-cargo-van-rentals': wellingtonVanSEO.path,
   '/wellington-truck-rentals': '/truck-hire-wellington',
+  // Merged pages: one page per vehicle type in Wellington.
+  '/cargo-van-hire-wellington': wellingtonVanSEO.path,
+  '/moving-van-hire-wellington': wellingtonVanSEO.path,
+  '/small-truck-hire-wellington': '/truck-hire-wellington',
+  '/moving-truck-hire-wellington': '/truck-hire-wellington',
+  '/furniture-truck-hire-wellington': '/truck-hire-wellington',
+  '/wellington-10-12-seat-van-minibus-rental': '/12-seater-van-hire-wellington',
+  '/wellington-minibus-hire': '/12-seater-van-hire-wellington',
+  '/minibus-hire-wellington': '/12-seater-van-hire-wellington',
+  '/wellington-minibus-hire-cbd': '/12-seater-van-hire-wellington',
 };
 
 export function isWellingtonVanArticle(title: string, slug = '') {

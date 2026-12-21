@@ -37,7 +37,7 @@ const MATRIX: Record<CityKey, Partial<Record<VehicleType, { to: string; label?: 
   wellington: {
     vans: { to: "/van-hire-wellington", label: "Van Hire" },
     trucks: { to: "/truck-hire-wellington" },
-    minibuses: { to: "/wellington-minibus-hire" },
+    minibuses: { to: "/12-seater-van-hire-wellington" },
     cars: { to: "/car-rental-wellington-new-zealand" },
     trailers: { to: "/trailer-hire-wellington" },
   },
@@ -50,9 +50,9 @@ const MATRIX: Record<CityKey, Partial<Record<VehicleType, { to: string; label?: 
   },
   hamilton: {
     vans: { to: "/van-hire-hamilton" },
-    trucks: { to: "/hamilton-truck-rentals" },
+    trucks: { to: "/truck-hire-hamilton" },
     minibuses: { to: "/hamilton-minibus-hire" },
-    cars: { to: "/hamilton-car-hire" },
+    cars: { to: "/car-hire-hamilton" },
     trailers: { to: "/trailer-hire-hamilton" },
   },
 };
@@ -72,8 +72,6 @@ const EXTRA_LINKS: Partial<Record<VehicleType, { to: string; label: string }[]>>
   trucks: [
     { to: "/moving-truck-hire", label: "Moving Truck Hire" },
     { to: "/furniture-truck-hire-auckland", label: "Furniture Truck Hire Auckland" },
-    { to: "/moving-truck-hire-hamilton", label: "Moving Truck Hire Hamilton" },
-    { to: "/furniture-truck-hire-hamilton", label: "Furniture Truck Hire Hamilton" },
     { to: aucklandHirePaths.westTrucks, label: "West Auckland Truck Rentals" },
   ],
   minibuses: [

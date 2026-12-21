@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import RelatedLocations from '@/components/RelatedLocations';
 import React from 'react';
 import { Package, ShieldCheck, Truck, Map, ArrowRight } from 'lucide-react';
@@ -103,7 +104,6 @@ const WellingtonCargoVanRentals = () => {
               <p className="text-sm text-gray-600 mb-3">
                 Shifting a flat in Te Aro or a bedroom out of Kelburn? A jumbo van takes a queen bed, sofa, fridge and 10–15 boxes — cheaper than a truck and far easier on Wellington&apos;s narrow streets. Hand trolleys, blankets and straps can be added at checkout.
               </p>
-              <Link to="/moving-van-hire-wellington" className="text-primary hover:underline text-sm font-medium">Moving van hire Wellington</Link>
             </CardContent>
           </Card>
           <Card>
@@ -510,6 +510,7 @@ const WellingtonCargoVanRentals = () => {
         </div>
       </section>
     </div>
+    <BranchDetails path="/van-hire-wellington" structuredData />
     <WellingtonInternalLinks currentPath="/van-hire-wellington" />
     <RelatedLocations vehicleType="vans" currentCity="wellington" title="Van hire in other NZ cities" />
     </>

@@ -5,7 +5,7 @@ const cities = [
   { name: 'West Auckland Truck Hire', to: '/west-auckland-truck-rentals-hire' },
   { name: 'Moving Truck Hire', to: '/moving-truck-hire' },
   { name: 'Auckland Van Hire', to: '/auckland-van-hire' },
-  { name: 'Furniture Truck Hire Hamilton', to: '/furniture-truck-hire-hamilton' },
+  { name: 'Truck Hire Hamilton', to: '/truck-hire-hamilton' },
   { name: 'Full Price Guide', to: '/price-guide' },
 ];
 

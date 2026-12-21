@@ -3,7 +3,7 @@ import SimpleHubPage from './SimpleHubPage';
 const cities = [
   { name: 'Auckland Airport Minibus Hire', to: '/auckland-airport-minibus-rentals-hire' },
   { name: 'Minibus Hire Auckland', to: '/auckland-minibus-hire' },
-  { name: 'Minibus Hire Wellington', to: '/wellington-minibus-hire' },
+  { name: 'Minibus Hire Wellington', to: '/12-seater-van-hire-wellington' },
   { name: 'Minibus Hire Christchurch', to: '/christchurch-minibus-hire' },
 ];
 

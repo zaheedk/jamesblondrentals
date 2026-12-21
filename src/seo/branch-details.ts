@@ -1,0 +1,219 @@
+// One source for branch facts shown on city pages and written into the
+// initial HTML that search engines and AI assistants read.
+export interface BranchFaq {
+  question: string;
+  answer: string;
+}
+
+export interface BranchDetails {
+  key: 'hamilton' | 'wellington';
+  name: string;
+  city: string;
+  street: string;
+  suburb: string;
+  postalCode: string;
+  phoneDisplay: string;
+  telephone: string;
+  /** schema.org days the branch is open */
+  openDays: string[];
+  opens: string;
+  closes: string;
+  hoursText: string;
+  contactPath: string;
+  vehiclePages: { label: string; path: string }[];
+}
+
+const SITE_URL = 'https://www.jamesblond.co.nz';
+const ALL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+export const branches: Record<BranchDetails['key'], BranchDetails> = {
+  hamilton: {
+    key: 'hamilton',
+    name: 'James Blond Rentals Hamilton',
+    city: 'Hamilton',
+    street: '17 Bandon Street',
+    suburb: 'Frankton',
+    postalCode: '3204',
+    phoneDisplay: '0800 525 663',
+    telephone: '+64800525663',
+    openDays: ALL_DAYS,
+    opens: '08:00',
+    closes: '17:00',
+    hoursText: 'Monday to Sunday, 8am to 5pm',
+    contactPath: '/contact/hamilton',
+    vehiclePages: [
+      { label: 'Truck hire Hamilton', path: '/truck-hire-hamilton' },
+      { label: 'Van hire Hamilton', path: '/van-hire-hamilton' },
+      { label: 'Car hire Hamilton', path: '/car-hire-hamilton' },
+      { label: 'Trailer hire Hamilton', path: '/trailer-hire-hamilton' },
+      { label: 'Minibus hire Hamilton', path: '/hamilton-minibus-hire' },
+    ],
+  },
+  wellington: {
+    key: 'wellington',
+    name: 'James Blond Rentals Wellington',
+    city: 'Wellington',
+    street: '24 Abel Smith Street',
+    suburb: 'Te Aro',
+    postalCode: '6011',
+    phoneDisplay: '0800 525 663',
+    telephone: '+64800525663',
+    openDays: ALL_DAYS.slice(0, 6),
+    opens: '08:00',
+    closes: '17:00',
+    hoursText: 'Monday to Saturday, 8am to 5pm (closed Sunday)',
+    contactPath: '/contact/wellington',
+    vehiclePages: [
+      { label: 'Truck hire Wellington', path: '/truck-hire-wellington' },
+      { label: 'Van hire Wellington', path: '/van-hire-wellington' },
+      { label: 'Car hire Wellington', path: '/car-rental-wellington-new-zealand' },
+      { label: '12 seater van and minibus hire Wellington', path: '/12-seater-van-hire-wellington' },
+      { label: 'Trailer hire Wellington', path: '/trailer-hire-wellington' },
+    ],
+  },
+};
+
+type VehicleKind = 'truck' | 'van' | 'car' | 'minibus' | 'trailer' | 'branch';
+
+const branchPages: Record<string, { branch: BranchDetails['key']; kind: VehicleKind }> = {
+  '/vehicle-hire-hamilton': { branch: 'hamilton', kind: 'branch' },
+  '/contact/hamilton': { branch: 'hamilton', kind: 'branch' },
+  '/truck-hire-hamilton': { branch: 'hamilton', kind: 'truck' },
+  '/van-hire-hamilton': { branch: 'hamilton', kind: 'van' },
+  '/car-hire-hamilton': { branch: 'hamilton', kind: 'car' },
+  '/trailer-hire-hamilton': { branch: 'hamilton', kind: 'trailer' },
+  '/hamilton-minibus-hire': { branch: 'hamilton', kind: 'minibus' },
+  '/contact/wellington': { branch: 'wellington', kind: 'branch' },
+  '/truck-hire-wellington': { branch: 'wellington', kind: 'truck' },
+  '/van-hire-wellington': { branch: 'wellington', kind: 'van' },
+  '/car-rental-wellington-new-zealand': { branch: 'wellington', kind: 'car' },
+  '/trailer-hire-wellington': { branch: 'wellington', kind: 'trailer' },
+  '/12-seater-van-hire-wellington': { branch: 'wellington', kind: 'minibus' },
+};
+
+export const branchForPath = (path: string): BranchDetails | undefined => {
+  const page = branchPages[path];
+  return page ? branches[page.branch] : undefined;
+};
+
+export const branchAddress = (branch: BranchDetails) =>
+  `${branch.street}, ${branch.suburb}, ${branch.city} ${branch.postalCode}`;
+
+const kindFaqs = (branch: BranchDetails, kind: VehicleKind): BranchFaq[] => {
+  const city = branch.city;
+  switch (kind) {
+    case 'truck':
+      return [
+        {
+          question: `What licence do I need to hire a truck in ${city}?`,
+          answer: 'All our trucks up to 18m³, including the 16m³ and 18m³ 3-tonne models, can be driven on a standard Class 1 car licence. Only the 19–20m³ truck requires a Class 2 licence.',
+        },
+        {
+          question: `Do you hire furniture and moving trucks in ${city}?`,
+          answer: `Yes. The same ${city} trucks are hired for house moves, furniture pickups and business deliveries, and tail-lift trucks are available. Search your dates online to see which sizes are free.`,
+        },
+        {
+          question: `Is there a midweek discount on truck hire in ${city}?`,
+          answer: 'Eligible trucks and jumbo vans are 50% off the hire rate Monday to Thursday for hires of four hours or more. See the midweek truck and van deal for the vehicles and conditions.',
+        },
+        {
+          question: 'Where do I return a hire truck?',
+          answer: `Trucks and other commercial vehicles are returned to the ${branch.suburb} branch during opening hours.`,
+        },
+      ];
+    case 'van':
+      return [
+        {
+          question: `What licence do I need to hire a van in ${city}?`,
+          answer: 'Cargo vans and jumbo vans are driven on a standard Class 1 car licence.',
+        },
+        {
+          question: `Is there a midweek discount on van hire in ${city}?`,
+          answer: 'Eligible jumbo vans and trucks are 50% off the hire rate Monday to Thursday for hires of four hours or more. See the midweek truck and van deal for the vehicles and conditions.',
+        },
+        {
+          question: 'Where do I return a hire van?',
+          answer: `Cargo vans and other commercial vehicles are returned to the ${branch.suburb} branch during opening hours.`,
+        },
+      ];
+    case 'minibus':
+      return [
+        {
+          question: `How much is 12 seater van or minibus hire in ${city}?`,
+          answer: 'Minibus and 12-seater rates change with demand and season, so they are quoted for your dates rather than published. Schools pay a flat $210 per day for a 12-seater. Search your dates online or call 0800 525 663.',
+        },
+        {
+          question: 'What licence do I need for a 12 seater van?',
+          answer: 'A standard Class 1 car licence, or a valid overseas equivalent.',
+        },
+      ];
+    case 'car':
+      return [
+        {
+          question: `How do I get a price for car hire in ${city}?`,
+          answer: `Search your dates online for live prices and availability at the ${branch.suburb} branch. Economy cars, family cars and SUVs are listed with the price for your hire.`,
+        },
+      ];
+    default:
+      return [];
+  }
+};
+
+export const branchFaqsForPath = (path: string): BranchFaq[] => {
+  const page = branchPages[path];
+  if (!page) return [];
+  const branch = branches[page.branch];
+  const sunday = branch.openDays.includes('Sunday')
+    ? ''
+    : ` The ${branch.city} city branch is closed on Sundays, so there are no Sunday pickups or returns there.`;
+  return [
+    {
+      question: `Where is James Blond Rentals in ${branch.city}?`,
+      answer: `Vehicles are collected from ${branchAddress(branch)}. Phone ${branch.phoneDisplay}.`,
+    },
+    {
+      question: `What are the ${branch.city} branch opening hours?`,
+      answer: `${branch.hoursText}.${sunday}`,
+    },
+    {
+      question: `Can I pick up a vehicle the same day in ${branch.city}?`,
+      answer: 'Yes. Same-day pickup is available, subject to vehicle availability and branch opening hours. Book online to check live availability or call 0800 525 663.',
+    },
+    ...kindFaqs(branch, page.kind),
+    {
+      question: 'What do I need to bring when I collect the vehicle?',
+      answer: "A full, valid driver's licence (in English or with an approved translation) and a credit or debit card for the bond. Prepaid cards are not accepted. Drivers must be at least 21 years old.",
+    },
+  ];
+};
+
+export const branchJsonLd = (path: string): Record<string, unknown> | undefined => {
+  const branch = branchForPath(path);
+  if (!branch) return undefined;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'AutoRental',
+    '@id': `${SITE_URL}${branch.contactPath}#branch`,
+    name: branch.name,
+    url: `${SITE_URL}${path}`,
+    telephone: branch.telephone,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: branch.street,
+      addressLocality: branch.suburb,
+      addressRegion: branch.city,
+      postalCode: branch.postalCode,
+      addressCountry: 'NZ',
+    },
+    openingHoursSpecification: [
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: branch.openDays,
+        opens: branch.opens,
+        closes: branch.closes,
+      },
+    ],
+    areaServed: { '@type': 'City', name: branch.city },
+    parentOrganization: { '@type': 'Organization', name: 'James Blond Rentals', url: SITE_URL },
+  };
+};

@@ -141,7 +141,6 @@ import ChristchurchTruckRentals from "./pages/ChristchurchTruckRentals";
 import SmallTruckHireChristchurch from "./pages/SmallTruckHireChristchurch";
 import HamiltonTruckRentals from "./pages/HamiltonTruckRentals";
 import HamiltonVanHire from "./pages/HamiltonVanHire";
-import FurnitureTruckHireHamilton from "./pages/FurnitureTruckHireHamilton";
 import FurnitureTruckHireAuckland from "./pages/FurnitureTruckHireAuckland";
 import VanHire from "./pages/VanHire";
 import CargoVanHire from "./pages/CargoVanHire";
@@ -150,7 +149,6 @@ import ListYourVehicle from "./pages/ListYourVehicle";
 import RegisterInterestEarn from "./pages/RegisterInterestEarn";
 
 import TrailerHireHamilton from "./pages/TrailerHireHamilton";
-import MovingTruckHireHamilton from "./pages/MovingTruckHireHamilton";
 import TrailerHireAuckland from "./pages/TrailerHireAuckland";
 import TrailerHireWellington from "./pages/TrailerHireWellington";
 import TrailerHireChristchurch from "./pages/TrailerHireChristchurch";
@@ -221,9 +219,6 @@ import WinzQuotes from "./pages/WinzQuotes";
 import CourierOperatorDeals from "./pages/CourierOperatorDeals";
 import AucklandVanHire from "./pages/AucklandVanHire";
 import AucklandMinibusHire from "./pages/AucklandMinibusHire";
-import WellingtonMinibusHire from "./pages/WellingtonMinibusHire";
-import WellingtonMinibusRentals from "./pages/WellingtonMinibusRentals";
-import WellingtonMinibusHireCBD from "./pages/WellingtonMinibusHireCBD";
 import FuelCalculator from "./pages/FuelCalculator";
 import MovingCostCalculatorPage from "./pages/MovingCostCalculator";
 import EmbedMovingCostCalculator from "./pages/EmbedMovingCostCalculator";
@@ -453,7 +448,7 @@ const App = () => {
                 <Route path="/truck-hire-hamilton" element={<HamiltonTruckRentals />} />
                 <Route path="/hamilton-van-hire" element={<Navigate to="/van-hire-hamilton" replace />} />
                 <Route path="/van-hire-hamilton" element={<HamiltonVanHire />} />
-                <Route path="/furniture-truck-hire-hamilton" element={<FurnitureTruckHireHamilton />} />
+                <Route path="/furniture-truck-hire-hamilton" element={<Navigate to="/truck-hire-hamilton" replace />} />
                 <Route path="/furniture-truck-hire-auckland" element={<FurnitureTruckHireAuckland />} />
                 <Route path="/van-hire" element={<VanHire />} />
                 <Route path="/cargo-van-hire" element={<CargoVanHire />} />
@@ -472,7 +467,7 @@ const App = () => {
                 <Route path="/trailer-hire-wellington" element={<TrailerHireWellington />} />
                 <Route path="/trailer-hire-christchurch" element={<TrailerHireChristchurch />} />
                 <Route path="/cheap-trailer-hire" element={<CheapTrailerHire />} />
-                <Route path="/moving-truck-hire-hamilton" element={<MovingTruckHireHamilton />} />
+                <Route path="/moving-truck-hire-hamilton" element={<Navigate to="/truck-hire-hamilton" replace />} />
                 <Route path="/van-hire-christchurch" element={<ChristchurchVanHire />} />
                 {christchurchVanPages.map((p) => (
                   <Route key={p.path} path={p.path} element={<ChristchurchVanSubPage page={p} />} />
@@ -577,10 +572,6 @@ const App = () => {
                 <Route path="/airport-transfer-minibus-hire" element={<MinibusAirportTransfers />} />
                 <Route path="/auckland-minibus-hire" element={<AucklandMinibusHire />} />
                 <Route path="/minibus-hire-auckland" element={<AucklandMinibusHire />} />
-                <Route path="/wellington-10-12-seat-van-minibus-rental" element={<WellingtonMinibusHire />} />
-                <Route path="/wellington-minibus-hire" element={<WellingtonMinibusHire />} />
-                <Route path="/minibus-hire-wellington" element={<WellingtonMinibusRentals />} />
-                <Route path="/wellington-minibus-hire-cbd" element={<WellingtonMinibusHireCBD />} />
                 <Route path="/fuel-calculator" element={<FuelCalculator />} />
                 <Route path="/moving-cost-calculator" element={<MovingCostCalculatorPage />} />
                 <Route path="/embed/moving-cost-calculator" element={<EmbedMovingCostCalculator />} />

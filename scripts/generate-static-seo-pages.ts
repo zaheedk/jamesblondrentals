@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { staticPageMetadata } from '../src/seo/static-page-metadata';
+import { staticBranchBody, staticBranchHead } from '../src/seo/static-branch-html';
 
 const SITE_URL = 'https://www.jamesblond.co.nz';
 const distDir = path.resolve(process.cwd(), 'dist');
@@ -46,7 +47,9 @@ const injectSeo = (html: string, metadata: typeof staticPageMetadata[number]) =>
   output = upsertHeadTag(output, /<meta name="twitter:title" content=".*?"\s*\/>/s, `<meta name="twitter:title" content="${title}" />`);
   output = upsertHeadTag(output, /<meta name="twitter:description" content=".*?"\s*\/>/s, `<meta name="twitter:description" content="${description}" />`);
   output = output.replace('</head>', `    <script type="application/ld+json">${jsonLd.replace(/</g, '\\u003c')}</script>\n  </head>`);
-  output = output.replace('<div id="root"></div>', `<div id="root"><main class="seo-prerender" aria-label="${heading}"><h1>${heading}</h1><p>${body}</p><p><a href="${canonical}">View ${heading} at James Blond Rentals</a></p></main></div>`);
+  output = output.replace('<div id="root"></div>', `<div id="root"><main class="seo-prerender" aria-label="${heading}"><h1>${heading}</h1><p>${body}</p><p><a href="${canonical}">View ${heading} at James Blond Rentals</a></p>${staticBranchBody(metadata.path)}</main></div>`);
+  const branchHead = staticBranchHead(metadata.path);
+  if (branchHead) output = output.replace('</head>', `    ${branchHead}\n  </head>`);
   return output;
 };
 

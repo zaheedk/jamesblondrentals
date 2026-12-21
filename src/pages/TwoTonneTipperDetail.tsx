@@ -160,10 +160,10 @@ const TwoTonneTipperDetail = () => {
           <Link to="/truck-hire" className="text-primary hover:underline">Truck Hire NZ</Link>
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland Truck Hire</Link>
           <Link to="/west-auckland-truck-rentals-hire" className="text-primary hover:underline">West Auckland</Link>
-          <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington Truck Hire</Link>
+          <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington Truck Hire</Link>
           <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch Truck Hire</Link>
           <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">Central Christchurch</Link>
-          <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton Truck Hire</Link>
+          <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton Truck Hire</Link>
         </div>
       </div>
 
@@ -175,7 +175,7 @@ const TwoTonneTipperDetail = () => {
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland Truck Hire</Link>
           <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch Truck Hire</Link>
-          <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton Truck Hire</Link>
+          <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton Truck Hire</Link>
         </div>
       </div>
 
@@ -186,7 +186,7 @@ const TwoTonneTipperDetail = () => {
             <div>
               <h3 className="font-bold text-lg">Where can I hire a tipper truck in New Zealand?</h3>
               <p className="text-gray-700">
-                James Blond Rentals offers 2-tonne tipper trucks for construction and landscaping in <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland</Link>, <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch</Link>, and <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton</Link>. Book online or call your nearest branch.
+                James Blond Rentals offers 2-tonne tipper trucks for construction and landscaping in <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland</Link>, <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch</Link>, and <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton</Link>. Book online or call your nearest branch.
               </p>
             </div>
             <div>
@@ -206,7 +206,7 @@ const TwoTonneTipperDetail = () => {
             <div>
               <h3 className="font-bold text-lg">Do I need a special licence to drive a tipper truck in Hamilton?</h3>
               <p className="text-gray-700">
-                No — our 2-tonne tipper trucks can be driven on a standard car licence in Hamilton and all other NZ locations. All our trucks up to 18m³ — including the 16m³ and 18m³ 3-tonne models — can be driven on a standard Class 1 car licence. Only the 19–20m³ truck requires a Class 2 licence. See our <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton truck hire page</Link> for more details.
+                No — our 2-tonne tipper trucks can be driven on a standard car licence in Hamilton and all other NZ locations. All our trucks up to 18m³ — including the 16m³ and 18m³ 3-tonne models — can be driven on a standard Class 1 car licence. Only the 19–20m³ truck requires a Class 2 licence. See our <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton truck hire page</Link> for more details.
               </p>
             </div>
           </div>
@@ -239,7 +239,7 @@ const TwoTonneTipperDetail = () => {
             <Link to="/christchurch-truck-rentals?truck=2-tonne-tipper#booking">Christchurch Truck Hire</Link>
           </Button>
           <Button asChild className="bg-white text-primary hover:bg-white/90 font-semibold">
-            <Link to="/hamilton-truck-rentals?truck=2-tonne-tipper#booking">Hamilton Truck Hire</Link>
+            <Link to="/truck-hire-hamilton?truck=2-tonne-tipper#booking">Hamilton Truck Hire</Link>
           </Button>
         </div>
         <p className="text-sm opacity-80">

@@ -1,4 +1,5 @@
 
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { MapPin, Phone, Mail, Facebook } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -13,7 +14,7 @@ import { Link } from 'react-router-dom';
 const ContactWellington = () => {
   return (
     <div className="container mx-auto px-4 py-12">
-    <PageSEO title="Contact Wellington – James Blond Rentals" description="Contact our Wellington branch for car, van and truck rentals. Find our address, phone number, opening hours and directions." canonical="/contact/wellington" />
+    <PageSEO title="James Blond Rentals Wellington | Car, Van & Truck Hire in Te Aro" description="Hire cars, vans, trucks and 12 seater minibuses from James Blond Rentals at 24 Abel Smith Street, Te Aro, Wellington. Open Monday to Saturday, 8am–5pm. Call 0800 525 663." canonical="/contact/wellington" />
     <WellingtonBreadcrumb currentLabel="Contact Wellington" />
     <JsonLd
       data={{
@@ -32,11 +33,6 @@ const ContactWellington = () => {
           addressRegion: "Wellington",
           postalCode: "6011",
           addressCountry: "NZ",
-        },
-        geo: {
-          "@type": "GeoCoordinates",
-          latitude: "-41.2335",
-          longitude: "174.9044",
         },
         openingHours: "Mo-Sa 08:00-17:00",
         areaServed: {
@@ -95,12 +91,13 @@ const ContactWellington = () => {
     />
     <JsonLd data={bookingHowTo("https://www.jamesblond.co.nz/contact/wellington")} />
     <JsonLd data={pickupHowTo({ pageUrl: "https://www.jamesblond.co.nz/contact/wellington", locationName: "Wellington", address: "24 Abel Smith Street, Te Aro, Wellington", isAirport: false })} />
-      <h1 className="text-4xl font-bold mb-8 text-center">Wellington Branch</h1>
+      <h1 className="text-4xl font-bold mb-4 text-center">James Blond Rentals Wellington — Te Aro Branch</h1>
       <p className="text-center text-gray-600 mb-8 max-w-2xl mx-auto">
         Collect at 24 Abel Smith Street, Te Aro. Compare our{' '}
         <Link to="/car-rental-wellington-new-zealand" className="text-primary hover:underline font-medium">car hire Wellington</Link>,{' '}
-        <Link to="/van-hire-wellington" className="text-primary hover:underline font-medium">van hire Wellington</Link> and{' '}
-        <Link to="/truck-hire-wellington" className="text-primary hover:underline font-medium">truck hire Wellington</Link>{' '}
+        <Link to="/van-hire-wellington" className="text-primary hover:underline font-medium">van hire Wellington</Link>,{' '}
+        <Link to="/truck-hire-wellington" className="text-primary hover:underline font-medium">truck hire Wellington</Link> and{' '}
+        <Link to="/12-seater-van-hire-wellington" className="text-primary hover:underline font-medium">12 seater minibus hire Wellington</Link>{' '}
         options, then check availability for your dates.
       </p>
 
@@ -199,6 +196,7 @@ const ContactWellington = () => {
           </CardContent>
         </Card>
       </div>
+      <BranchDetails path="/contact/wellington" />
     </div>
   );
 };

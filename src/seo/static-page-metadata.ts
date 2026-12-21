@@ -147,10 +147,10 @@ const overrides: Record<string, Partial<Omit<StaticPageMetadata, 'path'>>> = {
     body: 'Moving truck hire for house moves, furniture pickups and deliveries. Collection locations include Glen Eden in West Auckland, Te Aro in Wellington, Waltham and Harewood in Christchurch, and Frankton in Hamilton. Compare cargo volume, load weight, tail lifts and licence requirements before booking. Same-day hire is subject to availability.',
   },
   '/truck-hire-hamilton': {
-    title: 'Truck Hire Hamilton | Moving Trucks in Frankton | James Blond',
-    description: 'Truck hire in Hamilton with pickup at 17 Bandon Street, Frankton. Compare moving trucks and tail lifts for Waikato house moves and deliveries. Check availability.',
-    heading: 'Truck Hire Hamilton — Moving Truck Rental',
-    body: 'Hire a moving truck from 17 Bandon Street, Frankton, Hamilton for Waikato house moves, furniture pickups and deliveries. Compare 2-tonne and 3-tonne trucks and tail-lift options. Check live availability for your dates and confirm the allocated vehicle’s licence requirement before booking.',
+    title: 'Truck Hire Hamilton | Furniture & Moving Trucks | James Blond',
+    description: 'Furniture and moving truck hire in Hamilton. Collect at 17 Bandon Street, Frankton. Trucks up to 18m³ drive on a car licence. Same-day pickup subject to availability.',
+    heading: 'Truck Hire Hamilton — Furniture and Moving Trucks',
+    body: 'Furniture truck and moving truck hire from 17 Bandon Street, Frankton, Hamilton for Waikato house moves, furniture pickups and deliveries. Compare 12m³, 16m³ and 19m³ trucks and tail-lift options, then check live availability for your dates. All trucks up to 18m³ drive on a standard Class 1 car licence; only the 19–20m³ truck requires Class 2.',
   },
   '/auckland-truck-rentals-hire': {
     title: 'Truck Hire Auckland | Moving Truck Rental Near You | James Blond',
@@ -163,10 +163,10 @@ const overrides: Record<string, Partial<Omit<StaticPageMetadata, 'path'>>> = {
     description: 'Truck hire in West Auckland from $70 (4 hrs) or $125/day. 12m³ to 19m³ moving trucks with tail lifts and a 2T tipper, 50% off midweek. Glen Eden branch near Henderson & New Lynn.',
   },
   '/truck-hire-wellington': {
-    title: 'Truck Hire Wellington | Moving Trucks in Te Aro | James Blond',
-    description: 'Truck hire in Wellington with pickup at 24 Abel Smith Street, Te Aro. Moving trucks and tail lifts for CBD, Hutt Valley and Porirua moves. Check live availability.',
+    title: 'Truck Hire Wellington from $35/hr — Moving Trucks on a Car Licence | James Blond',
+    description: 'Moving truck hire in Wellington from $35/hr. Trucks up to 18m³ drive on a car licence, tail lifts available. Pickup at 24 Abel Smith St, Te Aro, for CBD, Hutt and Porirua moves.',
     heading: 'Truck Hire Wellington — Moving Truck Rental',
-    body: 'Truck hire Wellington with collection at 24 Abel Smith Street, Te Aro. Moving trucks for Wellington CBD, Lower Hutt, Upper Hutt and Porirua moves, with pickup in Te Aro rather than those suburbs. Compare truck sizes, tail lifts and live availability. Confirm the specific 3-tonne vehicle’s licence requirement before booking.',
+    body: 'Truck hire Wellington with collection at 24 Abel Smith Street, Te Aro. Moving trucks, furniture trucks and small trucks for Wellington CBD, Lower Hutt, Upper Hutt and Porirua moves, with pickup in Te Aro rather than those suburbs. Compare truck sizes, tail lifts and live availability. All trucks up to 18m³ drive on a standard Class 1 car licence; only the 19–20m³ truck requires Class 2.',
   },
   '/truck-hire-christchurch': {
     title: 'Truck Hire Christchurch | Moving Trucks Near You | James Blond',
@@ -182,6 +182,36 @@ const overrides: Record<string, Partial<Omit<StaticPageMetadata, 'path'>>> = {
   },
   '/airport/wellington': {
     ...wellingtonAirportSEO,
+  },
+  '/12-seater-van-hire-wellington': {
+    title: '12 Seater Van & Minibus Hire Wellington | 10–12 Seats | James Blond',
+    description: '12 seater van and minibus hire in Wellington CBD. 10 and 12 seat Toyota Hiace and LDV Deliver 9, driven on a car licence. Schools $210/day flat. Collect in Te Aro.',
+    heading: '12 Seater Van and Minibus Hire Wellington',
+    body: '12 seater van hire and minibus hire in Wellington from 24 Abel Smith Street, Te Aro. Choose a 12-seat Toyota Hiace, a premium 12-seat LDV Deliver 9 or a 10-seat Hiace for sports teams, school trips, weddings and group travel. All drive on a standard Class 1 car licence. Rates are quoted for your dates; schools pay a flat $210 per day for a 12-seater.',
+  },
+  '/contact/hamilton': {
+    title: 'James Blond Rentals Hamilton | Truck, Van & Car Hire in Frankton',
+    description: 'Hire trucks, vans, cars and trailers from James Blond Rentals at 17 Bandon Street, Frankton, Hamilton. Open 7 days, same-day pickup subject to availability. Call 0800 525 663.',
+    heading: 'James Blond Rentals Hamilton — Frankton Branch',
+    body: 'James Blond Rentals Hamilton hires trucks, cargo vans, cars, minibuses and trailers from 17 Bandon Street, Frankton, Hamilton 3204. Search your dates online for live prices and availability, or call 0800 525 663.',
+  },
+  '/contact/wellington': {
+    title: 'James Blond Rentals Wellington | Car, Van & Truck Hire in Te Aro',
+    description: 'Hire cars, vans, trucks and 12 seater minibuses from James Blond Rentals at 24 Abel Smith Street, Te Aro, Wellington. Open Monday to Saturday, 8am–5pm. Call 0800 525 663.',
+    heading: 'James Blond Rentals Wellington — Te Aro Branch',
+    body: 'James Blond Rentals Wellington hires cars, cargo vans, trucks, 12 seater minibuses and trailers from 24 Abel Smith Street, Te Aro, Wellington 6011. Search your dates online for live prices and availability, or call 0800 525 663.',
+  },
+  '/trailer-hire-hamilton': {
+    title: 'Trailer Hire Hamilton — Cage, Luggage & Car Transporter Trailers',
+    description: 'Trailer hire in Hamilton from our Frankton branch. Cage trailers, luggage trailers and car transporter trailers — daily and weekly rates, same-day pickup, tow on a standard licence.',
+    heading: 'Trailer Hire Hamilton — Cage, Luggage & Car Transporters',
+    body: 'Trailer hire in Hamilton from James Blond Rentals at 17 Bandon Street, Frankton. Cage trailers, luggage trailers and car transporter trailers with daily and weekly rates. Search your dates for availability.',
+  },
+  '/trailer-hire-wellington': {
+    title: 'Trailer Hire Wellington — Cage, Luggage & Car Transporter Trailers',
+    description: 'Trailer hire in Wellington from $65/day. Cage, luggage and car-transporter trailers with same-day pickup. Tow on a standard NZ car licence.',
+    heading: 'Trailer Hire Wellington — Cage, Luggage & Car Transporters',
+    body: 'Trailer hire in Wellington from James Blond Rentals at 24 Abel Smith Street, Te Aro. Cage, luggage and car-transporter trailers. Search your dates for availability.',
   },
 
   '/auckland-airport-cargo-van-rentals-hire': {
@@ -203,22 +233,6 @@ const overrides: Record<string, Partial<Omit<StaticPageMetadata, 'path'>>> = {
   '/12-seater-van-hire-auckland': {
     title: '12-Seater Van Hire Auckland | James Blond Rentals',
     description: 'Rent a 12-seater van in Auckland for group travel, sports teams and events. Comfortable and easy to drive.',
-  },
-  '/wellington-10-12-seat-van-minibus-rental': {
-    title: '10 & 12 Seat Van Hire Wellington | James Blond Rentals',
-    description: 'Hire 10-seat and 12-seat vans in Wellington for events, sports teams, airport transfers and group transport.',
-  },
-  '/wellington-minibus-hire': {
-    title: 'Minibus Hire Wellington | James Blond Rentals',
-    description: 'Affordable minibus hire in Wellington for groups, events and business travel. 10-seat and 12-seat options available.',
-  },
-  '/minibus-hire-wellington': {
-    title: 'Minibus Rentals Wellington | James Blond Rentals',
-    description: 'Affordable minibus hire in Wellington. 10-seat and 12-seat options for groups, events and family travel.',
-  },
-  '/wellington-minibus-hire-cbd': {
-    title: 'Minibus Hire Wellington CBD | James Blond Rentals',
-    description: 'Convenient minibus hire from our Wellington CBD location. Walk-in pickup for 10 and 12-seat minibuses.',
   },
   '/win': {
     title: 'Win Up to $200 Back on Your Rental | James Blond Rentals',

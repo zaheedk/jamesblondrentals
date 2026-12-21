@@ -6,6 +6,61 @@
       "statusCode": 301
     },
     {
+      "source": "/hamilton-truck-rentals-hire",
+      "destination": "/truck-hire-hamilton",
+      "statusCode": 301
+    },
+    {
+      "source": "/furniture-truck-hire-hamilton",
+      "destination": "/truck-hire-hamilton",
+      "statusCode": 301
+    },
+    {
+      "source": "/moving-truck-hire-hamilton",
+      "destination": "/truck-hire-hamilton",
+      "statusCode": 301
+    },
+    {
+      "source": "/wellington-10-12-seat-van-minibus-rental",
+      "destination": "/12-seater-van-hire-wellington",
+      "statusCode": 301
+    },
+    {
+      "source": "/wellington-minibus-hire",
+      "destination": "/12-seater-van-hire-wellington",
+      "statusCode": 301
+    },
+    {
+      "source": "/minibus-hire-wellington",
+      "destination": "/12-seater-van-hire-wellington",
+      "statusCode": 301
+    },
+    {
+      "source": "/wellington-minibus-hire-cbd",
+      "destination": "/12-seater-van-hire-wellington",
+      "statusCode": 301
+    },
+    {
+      "source": "/moving-truck-hire-wellington",
+      "destination": "/truck-hire-wellington",
+      "statusCode": 301
+    },
+    {
+      "source": "/furniture-truck-hire-wellington",
+      "destination": "/truck-hire-wellington",
+      "statusCode": 301
+    },
+    {
+      "source": "/small-truck-hire-wellington",
+      "destination": "/truck-hire-wellington",
+      "statusCode": 301
+    },
+    {
+      "source": "/moving-van-hire-wellington",
+      "destination": "/van-hire-wellington",
+      "statusCode": 301
+    },
+    {
       "source": "/moving-truck-rental",
       "destination": "/truck-hire",
       "statusCode": 301
@@ -173,7 +228,7 @@
     },
     {
       "source": "/wellington-minibus-rentals",
-      "destination": "/minibus-hire-wellington",
+      "destination": "/12-seater-van-hire-wellington",
       "statusCode": 301
     },
     {

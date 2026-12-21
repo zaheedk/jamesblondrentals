@@ -5,9 +5,13 @@ import { sundayClosureError, isSundayIso, isSundayClosedBranch } from "../supaba
 // Wellington CBD is RCM location 11 and takes no Sunday pickups or drop-offs.
 const WELLINGTON_CBD = { id: 11, location: "Wellington CBD" };
 const WEST_AUCKLAND = { id: 1, location: "West Auckland" };
-// Known Sundays and weekdays (verified against the calendar)
-const SUNDAY = "2026-11-22";
-const MONDAY = "2026-11-23";
+// The next Sunday that is still ahead of today, and the Monday after it,
+// so the checks keep working as the calendar moves on.
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const nextSunday = new Date();
+nextSunday.setDate(nextSunday.getDate() + 7 + ((7 - nextSunday.getDay()) % 7));
+const SUNDAY = iso(nextSunday);
+const MONDAY = iso(new Date(nextSunday.getFullYear(), nextSunday.getMonth(), nextSunday.getDate() + 1));
 
 describe("website date pickers block Sundays at Wellington CBD", () => {
   it("flags Wellington CBD (location 11) as Sunday-closed", () => {

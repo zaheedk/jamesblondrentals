@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import RelatedLocations from '@/components/RelatedLocations';
 
 import React from 'react';
@@ -721,6 +722,7 @@ const WellingtonTruckRentals = () => {
         </div>
       </section>
       </div>
+      <BranchDetails path="/truck-hire-wellington" />
       <WellingtonInternalLinks currentPath="/truck-hire-wellington" />
       <RelatedLocations vehicleType="trucks" currentCity="wellington" title="Truck hire in other NZ cities" />
     </>

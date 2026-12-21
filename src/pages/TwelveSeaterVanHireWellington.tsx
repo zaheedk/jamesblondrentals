@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Phone, Users, MapPin } from 'lucide-react';
@@ -88,7 +89,7 @@ const TwelveSeaterVanHireWellington = () => {
         name: 'Do you also offer 10-seater vans in Wellington?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes — a 10-seat Toyota Hiace ZL is available from the Wellington branch alongside our 12-seat Hiace and LDV Deliver 9. See our Wellington minibus hire page for the full lineup.',
+          text: 'Yes — a 10-seat Toyota Hiace ZL is available from the Wellington branch alongside our 12-seat Hiace and LDV Deliver 9. All three are listed on this page.',
         },
       },
     ],
@@ -97,8 +98,8 @@ const TwelveSeaterVanHireWellington = () => {
   return (
     <div className="bg-background text-foreground">
       <PageSEO
-        title="12 Seater Van Hire Wellington | Toyota Hiace | James Blond"
-        description="12 seater van hire in Wellington — Toyota Hiace and LDV Deliver 9. Automatic, car-licence, tow bar and unlimited kms. Schools $210/day flat."
+        title="12 Seater Van & Minibus Hire Wellington | 10–12 Seats | James Blond"
+        description="12 seater van and minibus hire in Wellington CBD. 10 and 12 seat Toyota Hiace and LDV Deliver 9, driven on a car licence. Schools $210/day flat. Collect in Te Aro."
         canonical="/12-seater-van-hire-wellington"
         ogImage="https://www.jamesblond.co.nz/lovable-uploads/bdd5521d-5fab-4187-8d79-fcf80b3f46db.png"
       />
@@ -116,13 +117,14 @@ const TwelveSeaterVanHireWellington = () => {
                 <span className="italic text-primary"> on a car licence.</span>
               </h1>
               <p className="mt-8 text-lg md:text-xl text-muted-foreground max-w-xl">
-                One van, twelve adults, one bill. Our Wellington 12-seaters are the
-                Toyota Hiace ZX and premium LDV Deliver 9 — automatic, diesel, tow-bar
-                fitted and welcome anywhere in the North Island.
+                Minibus hire for Wellington groups of ten to twelve, collected from 24 Abel
+                Smith Street, Te Aro. Our 12-seaters are the Toyota Hiace ZX and premium LDV
+                Deliver 9 — automatic, diesel and tow-bar fitted — with a 10-seat Hiace for
+                smaller groups.
               </p>
               <p className="mt-4 text-sm text-muted-foreground max-w-xl">
                 See also:{' '}
-                <Link to="/wellington-minibus-hire" className="underline hover:text-primary">Wellington minibus hire</Link>,{' '}
+                <Link to="/car-rental-wellington-new-zealand" className="underline hover:text-primary">car hire Wellington</Link>,{' '}
                 <Link to="/van-hire-wellington" className="underline hover:text-primary">van hire Wellington</Link>{' '}
                 and{' '}
                 <Link to="/truck-hire-wellington" className="underline hover:text-primary">truck hire</Link>.
@@ -294,6 +296,7 @@ const TwelveSeaterVanHireWellington = () => {
           Wellington CBD branch, Te Aro · 10 minutes from Wellington Airport
         </div>
       </section>
+      <BranchDetails path="/12-seater-van-hire-wellington" structuredData />
     </div>
   );
 };

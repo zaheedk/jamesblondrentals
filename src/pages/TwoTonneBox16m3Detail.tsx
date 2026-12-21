@@ -152,7 +152,7 @@ const TwoTonneBox16m3Detail = () => {
             <div>
               <h3 className="font-bold text-lg">Where can I hire a 2-tonne box truck in New Zealand?</h3>
               <p className="text-lg text-gray-700">
-                James Blond Rentals offers 2-tonne box trucks across multiple locations including <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland</Link>, <Link to="/west-auckland-truck-rentals-hire" className="text-primary hover:underline">West Auckland</Link>, <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington</Link>, <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch</Link>, <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">Central Christchurch</Link>, and <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton</Link>. Book online or call your nearest branch.
+                James Blond Rentals offers 2-tonne box trucks across multiple locations including <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland</Link>, <Link to="/west-auckland-truck-rentals-hire" className="text-primary hover:underline">West Auckland</Link>, <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington</Link>, <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch</Link>, <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">Central Christchurch</Link>, and <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton</Link>. Book online or call your nearest branch.
               </p>
             </div>
             <div>
@@ -172,7 +172,7 @@ const TwoTonneBox16m3Detail = () => {
             <div>
               <h3 className="font-bold text-lg">Do I need a special licence to hire a truck in Wellington?</h3>
               <p className="text-lg text-gray-700">
-                No — our 2-tonne box trucks can be driven on a standard car licence in Wellington and all other NZ locations. All our trucks up to 18m³ — including the 16m³ and 18m³ 3-tonne models — can be driven on a standard Class 1 car licence. Only the 19–20m³ truck requires a Class 2 licence. See our <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington truck hire page</Link> for more details.
+                No — our 2-tonne box trucks can be driven on a standard car licence in Wellington and all other NZ locations. All our trucks up to 18m³ — including the 16m³ and 18m³ 3-tonne models — can be driven on a standard Class 1 car licence. Only the 19–20m³ truck requires a Class 2 licence. See our <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington truck hire page</Link> for more details.
               </p>
             </div>
           </div>
@@ -187,10 +187,10 @@ const TwoTonneBox16m3Detail = () => {
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland Truck Hire</Link>
           <Link to="/west-auckland-truck-rentals-hire" className="text-primary hover:underline">West Auckland</Link>
-          <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington Truck Hire</Link>
+          <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington Truck Hire</Link>
           <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch Truck Hire</Link>
           <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">Central Christchurch</Link>
-          <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton Truck Hire</Link>
+          <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton Truck Hire</Link>
         </div>
       </div>
 
@@ -203,10 +203,10 @@ const TwoTonneBox16m3Detail = () => {
           <Link to="/truck-hire" className="text-primary hover:underline">Truck Hire NZ</Link>
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland Truck Hire</Link>
           <Link to="/west-auckland-truck-rentals-hire" className="text-primary hover:underline">West Auckland</Link>
-          <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington Truck Hire</Link>
+          <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington Truck Hire</Link>
           <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch Truck Hire</Link>
           <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">Central Christchurch</Link>
-          <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton Truck Hire</Link>
+          <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton Truck Hire</Link>
         </div>
       </div>
 
@@ -232,7 +232,7 @@ const TwoTonneBox16m3Detail = () => {
             <Link to="/central-christchurch-truck-hire?truck=2-tonne-box-16m3#booking">Central Christchurch</Link>
           </Button>
           <Button asChild className="bg-white text-primary hover:bg-white/90 font-semibold">
-            <Link to="/hamilton-truck-rentals?truck=2-tonne-box-16m3#booking">Hamilton Truck Hire</Link>
+            <Link to="/truck-hire-hamilton?truck=2-tonne-box-16m3#booking">Hamilton Truck Hire</Link>
           </Button>
         </div>
         <p className="text-sm opacity-80">

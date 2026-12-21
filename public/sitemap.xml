@@ -391,11 +391,6 @@
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://www.jamesblond.co.nz/furniture-truck-hire-hamilton</loc>
-    <priority>0.9</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
     <loc>https://www.jamesblond.co.nz/trailer-hire-hamilton</loc>
     <priority>0.9</priority>
     <changefreq>weekly</changefreq>
@@ -481,11 +476,6 @@
     <changefreq>monthly</changefreq>
   </url>
   <url>
-    <loc>https://www.jamesblond.co.nz/moving-truck-hire-hamilton</loc>
-    <priority>0.9</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
     <loc>https://www.jamesblond.co.nz/car-hire-auckland</loc>
     <priority>0.9</priority>
     <changefreq>weekly</changefreq>
@@ -561,11 +551,6 @@
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://www.jamesblond.co.nz/moving-van-hire-wellington</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
     <loc>https://www.jamesblond.co.nz/van-hire-wellington-airport</loc>
     <priority>0.8</priority>
     <changefreq>weekly</changefreq>
@@ -584,21 +569,6 @@
     <loc>https://www.jamesblond.co.nz/van-hire-kapiti-coast</loc>
     <priority>0.8</priority>
     <changefreq>monthly</changefreq>
-  </url>
-  <url>
-    <loc>https://www.jamesblond.co.nz/small-truck-hire-wellington</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://www.jamesblond.co.nz/moving-truck-hire-wellington</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://www.jamesblond.co.nz/furniture-truck-hire-wellington</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
   </url>
   <url>
     <loc>https://www.jamesblond.co.nz/truck-hire-lower-hutt</loc>
@@ -668,26 +638,6 @@
   <url>
     <loc>https://www.jamesblond.co.nz/van-hire-auckland</loc>
     <priority>0.9</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://www.jamesblond.co.nz/wellington-10-12-seat-van-minibus-rental</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://www.jamesblond.co.nz/wellington-minibus-hire</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://www.jamesblond.co.nz/minibus-hire-wellington</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://www.jamesblond.co.nz/wellington-minibus-hire-cbd</loc>
-    <priority>0.8</priority>
     <changefreq>weekly</changefreq>
   </url>
   <url>

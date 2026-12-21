@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import WellingtonInternalLinks from '@/components/WellingtonInternalLinks';
@@ -40,7 +41,7 @@ const fleet = [
     from: 'On request',
     seats: '7–12 seats',
     blurb: 'Seven-seat people movers and 12-seat minibuses for families, sports teams and wedding parties across the Wellington region.',
-    to: '/minibus-hire-wellington',
+    to: '/12-seater-van-hire-wellington',
   },
 ];
 
@@ -348,7 +349,7 @@ const CarRentalWellington = () => {
                 <Link to="/truck-hire-wellington">Truck hire Wellington</Link>
               </Button>
               <Button variant="outline" asChild>
-                <Link to="/minibus-hire-wellington">Minibus hire Wellington</Link>
+                <Link to="/12-seater-van-hire-wellington">Minibus hire Wellington</Link>
               </Button>
             </div>
           </div>
@@ -498,6 +499,7 @@ const CarRentalWellington = () => {
           </div>
         </section>
       </div>
+      <BranchDetails path="/car-rental-wellington-new-zealand" />
       <WellingtonInternalLinks currentPath="/car-rental-wellington-new-zealand" />
     </>
   );

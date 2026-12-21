@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Car, MapPin, Phone, Truck, Package, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,7 @@ const faqs = [
   { question: 'Where can I book car rental in Hamilton?', answer: 'Book Hamilton car rental with James Blond Rentals by choosing Hamilton as your pickup location and entering your dates. Compare live availability and prices online. Our Hamilton branch is at 17 Bandon Street, Frankton — see the branch page for directions and collection details.' },
   { question: 'How much does car hire in Hamilton cost?', answer: 'Car hire prices depend on your travel dates, vehicle category and hire length. Search your dates for a current quote rather than relying on a fixed starting price. Check the kilometre allowance and cover options for the vehicle you select before completing your booking.' },
   { question: 'Can I hire a cargo van in Hamilton for moving furniture?', answer: 'Cargo vans suit furniture collections, boxes, tools and smaller moves around Hamilton. A jumbo van can suit larger loads. Compare the vehicle’s load dimensions and carrying capacity with your items; for a full house move, look at our Hamilton moving trucks instead.' },
-  { question: 'What should I look for when booking truck hire in Hamilton?', answer: 'Consider the size and weight of your load, access at both addresses and whether a tail lift would help. Our Hamilton truck hire page explains the vehicle options. Check live availability for your dates and confirm the licence requirement for the particular truck before booking.' },
+  { question: 'What should I look for when booking truck hire in Hamilton?', answer: 'Consider the size and weight of your load, access at both addresses and whether a tail lift would help. Our Hamilton truck hire page explains the vehicle options. Check live availability for your dates. Trucks up to 18m³ drive on a car licence; only the 19–20m³ truck requires Class 2.' },
   { question: 'Can I drive a hire van or moving truck on a car licence?', answer: 'Yes — all our vans and trucks up to 18m³ (including the 16m³ and 18m³ 3-tonne models) can be driven on a full Class 1 car licence. Only the 19–20m³ truck requires a Class 2 licence. Call 0800 525 663 if you are unsure which vehicle suits your load.' },
   { question: 'Do you offer weekly car, van and truck hire in Hamilton?', answer: 'Enter your full hire period in the booking search to compare prices and availability for a week or longer. Rates vary with dates and vehicle type. For an ongoing business hire or a longer rental, contact the team to discuss your requirements.' },
   { question: 'Can I arrange car rental for a Hamilton Airport arrival?', answer: 'This page’s booking search is for our Hamilton branch in Frankton, not an airport pickup location. If you are flying into Hamilton Airport, contact us before booking to confirm collection arrangements. Do not assume airport delivery or a shuttle is included.' },
@@ -98,9 +99,10 @@ const HamiltonHire = () => (
         </Accordion>
       </div>
       <div className="mt-12 flex flex-wrap gap-x-6 gap-y-3 border-t border-border pt-8">
-        {[['/moving-truck-hire-hamilton', 'Hamilton moving trucks'], ['/furniture-truck-hire-hamilton', 'Furniture truck hire'], ['/hamilton-minibus-hire', 'Hamilton minibus hire'], ['/one-way-car-hire/hamilton-to-auckland', 'Hamilton to Auckland car hire']].map(([to, label]) => <Link key={to} to={to} className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline">{label}<ArrowRight className="h-4 w-4" /></Link>)}
+        {[['/truck-hire-hamilton', 'Hamilton moving and furniture trucks'], ['/hamilton-minibus-hire', 'Hamilton minibus hire'], ['/one-way-car-hire/hamilton-to-auckland', 'Hamilton to Auckland car hire']].map(([to, label]) => <Link key={to} to={to} className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline">{label}<ArrowRight className="h-4 w-4" /></Link>)}
       </div>
     </section>
+    <BranchDetails path="/vehicle-hire-hamilton" structuredData />
   </main>
 );
 

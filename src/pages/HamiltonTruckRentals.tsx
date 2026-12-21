@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import TruckHireLocations from '@/components/TruckHireLocations';
 import RelatedLocations from '@/components/RelatedLocations';
@@ -46,7 +47,7 @@ const trucks = [
     img: '/lovable-uploads/e4f29c45-82c9-460d-a508-4abd64ca9dd4.png',
     blurb:
       'Our largest mover. Family homes, country relocations and commercial moves from Hamilton to Auckland, Tauranga or Wellington — all in a single load.',
-    spec: '4800 × 2100 × 2100 mm · Licence varies by vehicle — confirm with branch',
+    spec: '4800 × 2100 × 2100 mm · Class 2 licence required',
   },
 ];
 
@@ -81,6 +82,14 @@ const faqJsonLd = {
       },
       {
         '@type': 'Question',
+        name: 'Which furniture truck do I need for a Hamilton house move?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'For a one-bedroom apartment a 2-tonne 12 m³ truck is usually enough. For a two- or three-bedroom Hamilton home choose the 16 m³, and for larger moves the 19 m³ truck with tail lift, which needs a Class 2 licence.',
+        },
+      },
+      {
+        '@type': 'Question',
         name: 'Can I hire a truck in Hamilton on short notice?',
         acceptedAnswer: {
           '@type': 'Answer',
@@ -92,7 +101,7 @@ const faqJsonLd = {
         name: 'Where can I pick up my Hamilton truck rental?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Trucks are collected from our Hamilton branch, with easy access to State Highway 1 and State Highway 3 for moves across the Waikato.',
+          text: 'Trucks are collected from our Hamilton branch at 17 Bandon Street, Frankton, with easy access to State Highway 1 and State Highway 3 for moves across the Waikato.',
         },
       },
       {
@@ -125,8 +134,8 @@ const faqJsonLd = {
   return (
     <div className="bg-background text-foreground">
       <PageSEO
-        title="Truck Hire Hamilton | Moving Trucks in Frankton | James Blond"
-        description="Truck hire in Hamilton with pickup at 17 Bandon Street, Frankton. Compare moving trucks and tail lifts for Waikato house moves and deliveries. Check availability."
+        title="Truck Hire Hamilton | Furniture & Moving Trucks | James Blond"
+        description="Furniture and moving truck hire in Hamilton. Collect at 17 Bandon Street, Frankton. Trucks up to 18m³ drive on a car licence. Same-day pickup subject to availability."
         canonical="/truck-hire-hamilton"
       />
       <JsonLd data={faqJsonLd} />
@@ -144,9 +153,9 @@ const faqJsonLd = {
                 <span className="italic text-primary"> made simple.</span>
               </h1>
               <p className="mt-8 text-lg md:text-xl text-muted-foreground max-w-xl">
-                Moving across town or out to the coast? James Blond gives the Waikato a quietly
-                excellent fleet of moving trucks — booked online, picked up in minutes,
-                priced by the hour.
+                Furniture and moving trucks for Hamilton and Waikato house moves, collected from
+                17 Bandon Street, Frankton. Every truck up to 18m³ drives on a car licence —
+                booked online, picked up in minutes, priced by the hour.
               </p>
               <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
                 <Button asChild size="lg" className="rounded-full px-7">
@@ -465,6 +474,7 @@ const faqJsonLd = {
           ))}
         </div>
       </section>
+      <BranchDetails path="/truck-hire-hamilton" structuredData />
       <RelatedLocations vehicleType="trucks" currentCity="hamilton" title="More hire options in Hamilton" />
     </div>
   );

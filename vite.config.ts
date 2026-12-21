@@ -7,6 +7,7 @@ import { componentTagger } from "lovable-tagger";
 import type { ConfigEnv, UserConfig, ViteDevServer } from 'vite';
 import { sitemapRoutes } from './src/sitemap-routes';
 import { staticPageMetadata } from './src/seo/static-page-metadata';
+import { staticBranchBody, staticBranchHead } from './src/seo/static-branch-html';
 
 const SITE_URL = 'https://www.jamesblond.co.nz';
 
@@ -35,7 +36,9 @@ const injectStaticSeo = (html: string, pathname: string) => {
   output = upsertHeadTag(output, /<title>.*?<\/title>/s, `<title>${title}</title>`);
   output = upsertHeadTag(output, /<meta name="description" content=".*?"\s*\/>/s, `<meta name="description" content="${description}" />`);
   output = upsertHeadTag(output, /<link rel="canonical" href=".*?"\s*\/>/s, `<link rel="canonical" href="${canonical}" />`);
-  output = output.replace('<div id="root"></div>', `<div id="root"><main class="seo-prerender" aria-label="${heading}"><h1>${heading}</h1><p>${body}</p></main></div>`);
+  const branchHead = staticBranchHead(metadata.path);
+  if (branchHead) output = output.replace('</head>', `    ${branchHead}\n  </head>`);
+  output = output.replace('<div id="root"></div>', `<div id="root"><main class="seo-prerender" aria-label="${heading}"><h1>${heading}</h1><p>${body}</p>${staticBranchBody(metadata.path)}</main></div>`);
   return output;
 };
 

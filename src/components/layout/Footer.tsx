@@ -177,7 +177,7 @@ const Footer = () => {
                 <Link to="/truck-hire-wellington" className="text-gray-300 hover:text-white transition-colors text-sm">Wellington Truck Rentals</Link>
               </li>
               <li>
-                <Link to="/minibus-hire-wellington" className="text-gray-300 hover:text-white transition-colors text-sm">Wellington Minibus Rentals</Link>
+                <Link to="/12-seater-van-hire-wellington" className="text-gray-300 hover:text-white transition-colors text-sm">Wellington Minibus Rentals</Link>
               </li>
               <li>
                 <Link to="/fuel-calculator" className="text-gray-300 hover:text-white transition-colors text-sm">Fuel & Trip Calculator</Link>
@@ -201,7 +201,7 @@ const Footer = () => {
                 <Link to="/auckland-airport-minibus-rentals-hire" className="text-gray-300 hover:text-white transition-colors text-sm">Auckland Airport Minibus Rentals</Link>
               </li>
               <li>
-                <Link to="/hamilton-truck-rentals-hire" className="text-gray-300 hover:text-white transition-colors text-sm">Hamilton Truck Rentals</Link>
+                <Link to="/truck-hire-hamilton" className="text-gray-300 hover:text-white transition-colors text-sm">Hamilton Truck Rentals</Link>
               </li>
               <li>
                 <Link to="/vehicle-hire-hamilton" className="text-muted-foreground hover:text-primary-foreground transition-colors text-sm">Hamilton Car, Van &amp; Truck Hire</Link>
