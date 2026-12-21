@@ -80,9 +80,9 @@ const overrides: Record<string, Partial<Omit<StaticPageMetadata, 'path'>>> = {
   },
   '/van-hire-hamilton': {
     title: 'Van Hire Hamilton from $95/day | Cargo & Jumbo Vans | James Blond',
-    description: 'Cargo van rental in Hamilton from $95/day. Standard, jumbo and 12-seat vans for trades, couriers and moves. Book online a day ahead, drive on a car licence.',
+    description: 'Cargo van rental in Hamilton from $95/day. Standard, jumbo and 12-seat vans for trades, couriers and moves. Same-day pickup available. Drive on a car licence.',
     heading: 'Van Hire Hamilton — Cargo, Jumbo and 12-Seat Vans',
-    body: 'Cargo van hire in Hamilton from James Blond Rentals. Pick up at 17 Bandon Street, Frankton. Standard and jumbo cargo vans and 12-seat vans, driven on a standard NZ car licence. Search your dates for live prices; online bookings need at least one day of notice.',
+    body: 'Cargo van hire in Hamilton from James Blond Rentals. Pick up at 17 Bandon Street, Frankton. Standard and jumbo cargo vans and 12-seat vans, driven on a standard NZ car licence. Search your dates for live prices. Same-day pickup is available in Hamilton and at all James Blond branches, subject to vehicle availability and branch opening hours.',
   },
   '/car-hire-hamilton': {
     title: 'Cheap Car Hire Hamilton from $45/day | James Blond Rentals',

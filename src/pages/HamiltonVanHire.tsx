@@ -84,7 +84,7 @@ const HamiltonVanHire = () => {
         name: 'Can I hire a van in Hamilton at short notice?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Next-day van hire is regularly available in Hamilton, especially Tuesday to Thursday. Online bookings need at least one day\'s notice; for a same-day van, call 0800 525 663 and we will check what is on the yard.',
+          text: 'Yes. Same-day van pickup is available in Hamilton and at all James Blond branches, subject to vehicle availability and branch opening hours. Book online to check live availability or call 0800 525 663 for help.',
         },
       },
       {
@@ -126,7 +126,7 @@ const HamiltonVanHire = () => {
     <div className="bg-background text-foreground">
       <PageSEO
         title="Van Hire Hamilton from $95/day | Cargo & Jumbo Vans | James Blond"
-        description="Cargo van rental in Hamilton from $95/day. Standard, jumbo and 12-seat vans for trades, couriers and moves. Book online a day ahead, drive on a car licence."
+        description="Cargo van rental in Hamilton from $95/day. Standard, jumbo and 12-seat vans for trades, couriers and moves. Same-day pickup available. Drive on a car licence."
         canonical="/van-hire-hamilton"
       />
       <JsonLd data={faqJsonLd} />
