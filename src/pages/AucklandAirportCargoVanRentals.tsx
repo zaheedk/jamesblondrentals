@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 
 import React from 'react';
 import { Package, ShieldCheck, Truck, Map, ArrowRight } from 'lucide-react';
@@ -412,6 +413,7 @@ const AucklandAirportCargoVanRentals = () => {
           </Button>
         </div>
       </section>
+      <BranchDetails path="/auckland-airport-cargo-van-rentals-hire" />
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 
 import React from 'react';
 import TruckHireLocations from '@/components/TruckHireLocations';
@@ -532,6 +533,7 @@ const WestAucklandTruckRentals = () => {
           </Button>
         </div>
       </section>
+      <BranchDetails path="/west-auckland-truck-rentals-hire" />
     </div>
   );
 };

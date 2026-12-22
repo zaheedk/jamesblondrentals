@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Car, MapPin, Phone, Package, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -98,6 +99,7 @@ const EastAucklandHire = () => (
         {[['/car-hire-auckland', 'Auckland car hire'], ['/van-hire-auckland', 'Auckland van hire'], ['/west-auckland-truck-rentals-hire', 'West Auckland truck hire']].map(([to, label]) => <Link key={to} to={to} className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline">{label}<ArrowRight className="h-4 w-4" /></Link>)}
       </div>
     </section>
+    <BranchDetails path="/car-van-hire-east-auckland" />
   </main>
 );
 

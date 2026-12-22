@@ -102,7 +102,6 @@ export const sitemapRoutes: SitemapRoute[] = [
   { path: '/list-your-vehicle', priority: 0.8, changefreq: 'monthly' },
   { path: '/earn-from-your-van-or-truck', priority: 0.7, changefreq: 'monthly' },
 
-  { path: '/furniture-truck-hire-auckland', priority: 0.9, changefreq: 'weekly' },
   { path: '/van-hire-christchurch', priority: 0.9, changefreq: 'weekly' },
   // Christchurch / Canterbury van hire — long-tail satellites
   { path: '/moving-van-hire-christchurch', priority: 0.85, changefreq: 'weekly' },

@@ -71,7 +71,7 @@ const EXTRA_LINKS: Partial<Record<VehicleType, { to: string; label: string }[]>>
   ],
   trucks: [
     { to: "/moving-truck-hire", label: "Moving Truck Hire" },
-    { to: "/furniture-truck-hire-auckland", label: "Furniture Truck Hire Auckland" },
+    { to: aucklandHirePaths.trucks, label: "Truck Hire Auckland" },
     { to: aucklandHirePaths.westTrucks, label: "West Auckland Truck Rentals" },
   ],
   minibuses: [

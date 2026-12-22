@@ -86,6 +86,11 @@
       "statusCode": 301
     },
     {
+      "source": "/furniture-truck-hire-auckland",
+      "destination": "/auckland-truck-rentals-hire",
+      "statusCode": 301
+    },
+    {
       "source": "/moving-truck-rental",
       "destination": "/truck-hire",
       "statusCode": 301

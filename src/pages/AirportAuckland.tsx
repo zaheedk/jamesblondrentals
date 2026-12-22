@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { MapIcon, Navigation } from 'lucide-react';
 import FuelStationsMap from '../components/FuelStationsMap';
@@ -227,6 +228,7 @@ const AirportAuckland = () => (
         </Button>
       </div>
     </section>
+    <BranchDetails path="/airport/auckland" />
   </div>
 );
 

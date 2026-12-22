@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Mail, Facebook } from 'lucide-react';
@@ -188,6 +189,7 @@ const ContactMtWellington = () => {
           </CardContent>
         </Card>
       </div>
+      <BranchDetails path="/contact/mt-wellington" />
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import PageSEO from '@/components/PageSEO';
 import { aucklandAirportCarSEO, aucklandAirportCarSearchDefaults } from '@/seo/auckland';
@@ -517,6 +518,7 @@ const AucklandAirportCarRentals = () => {
         </div>
       </section>
     </div>
+      <BranchDetails path="/auckland-airport-car-rentals" />
     </>
   );
 };

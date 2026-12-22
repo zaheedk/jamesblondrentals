@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { MapPin, Phone, Mail, Facebook } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -184,6 +185,7 @@ const ContactAuckland = () => {
           </CardContent>
         </Card>
       </div>
+      <BranchDetails path="/contact/auckland" />
     </div>
   );
 };

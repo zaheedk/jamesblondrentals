@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
@@ -433,6 +434,7 @@ const AucklandAirportMinibusRentals = () => {
         </div>
       </section>
      </div>
+      <BranchDetails path="/auckland-airport-minibus-rentals-hire" />
     </>
   );
 };

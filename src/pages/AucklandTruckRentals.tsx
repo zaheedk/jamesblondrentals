@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import RelatedLocations from '@/components/RelatedLocations';
 
 import React from 'react';
@@ -499,9 +500,9 @@ const AucklandTruckRentals = () => {
                 Buying a couch, fridge or bed off Marketplace across town? A tail-lift truck means one person can
                 load heavy furniture without a ramp or a second pair of hands.
               </p>
-              <Link to="/furniture-truck-hire-auckland" className="text-primary hover:underline font-medium">
-                → Furniture truck hire Auckland
-              </Link>
+              <a href="#booking" className="text-primary hover:underline font-medium">
+                → Check furniture truck availability
+              </a>
             </CardContent>
           </Card>
           <Card>
@@ -544,6 +545,7 @@ const AucklandTruckRentals = () => {
         </div>
       </section>
       <RelatedLocations vehicleType="trucks" currentCity="auckland" title="More hire options in Auckland" />
+      <BranchDetails path="/auckland-truck-rentals-hire" />
     </div>
   );
 };

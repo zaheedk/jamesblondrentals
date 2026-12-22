@@ -157,7 +157,7 @@ const CostOfMovingHouseNZ = () => (
       <h3>Wellington</h3>
       <p>
         Hilly streets and tight parking make Wellington moves slightly slower — but shorter distances keep costs
-        moderate. See <Link to="/wellington-truck-rentals">Wellington truck hire</Link> or
+        moderate. See <Link to="/truck-hire-wellington">Wellington truck hire</Link> or
         <Link to="/trailer-hire-wellington"> Wellington trailer hire</Link>.
       </p>
 
@@ -188,7 +188,7 @@ const CostOfMovingHouseNZ = () => (
         <Link to="/booking">→ Book a moving truck</Link><br />
         <Link to="/fleet/trucks">→ Browse the truck fleet</Link><br />
         <Link to="/moving-truck-hire-auckland">→ Auckland moving truck hire</Link><br />
-        <Link to="/wellington-truck-rentals">→ Wellington truck hire</Link><br />
+        <Link to="/truck-hire-wellington">→ Wellington truck hire</Link><br />
         <Link to="/truck-hire-christchurch">→ Christchurch truck hire</Link>
       </p>
     </div>

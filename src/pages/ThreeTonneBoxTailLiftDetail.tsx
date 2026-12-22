@@ -164,9 +164,9 @@ const ThreeTonneBoxTailLiftDetail = () => {
         </p>
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland Truck Hire</Link>
-          <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington Truck Hire</Link>
+          <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington Truck Hire</Link>
           <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch Truck Hire</Link>
-          <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton Truck Hire</Link>
+          <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton Truck Hire</Link>
         </div>
       </div>
 
@@ -177,7 +177,7 @@ const ThreeTonneBoxTailLiftDetail = () => {
             <div>
               <h3 className="font-bold text-lg">Where can I hire a 3-tonne truck with tail lift in New Zealand?</h3>
               <p className="text-gray-700">
-                James Blond Rentals offers 3-tonne box trucks with tail lifts in major centres including <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland</Link>, <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington</Link>, <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch</Link>, and <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton</Link>. Book online or call your nearest branch.
+                James Blond Rentals offers 3-tonne box trucks with tail lifts in major centres including <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland</Link>, <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington</Link>, <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch</Link>, and <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton</Link>. Book online or call your nearest branch.
               </p>
             </div>
             <div>
@@ -191,7 +191,7 @@ const ThreeTonneBoxTailLiftDetail = () => {
             <div>
               <h3 className="font-bold text-lg">Is a 3-tonne truck suitable for commercial moves in Wellington?</h3>
               <p className="text-gray-700">
-                Yes, the 3-tonne box truck with tail lift is perfect for commercial relocations, freight transport, and large deliveries in <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington</Link>. The 18m³ capacity and hydraulic tail lift make heavy loading easy.
+                Yes, the 3-tonne box truck with tail lift is perfect for commercial relocations, freight transport, and large deliveries in <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington</Link>. The 18m³ capacity and hydraulic tail lift make heavy loading easy.
               </p>
             </div>
             <div>
@@ -213,9 +213,9 @@ const ThreeTonneBoxTailLiftDetail = () => {
           <Link to="/truck-hire" className="text-primary hover:underline">Truck Hire NZ</Link>
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland Truck Hire</Link>
           <Link to="/west-auckland-truck-rentals-hire" className="text-primary hover:underline">West Auckland</Link>
-          <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington Truck Hire</Link>
+          <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington Truck Hire</Link>
           <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch Truck Hire</Link>
-          <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton Truck Hire</Link>
+          <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton Truck Hire</Link>
         </div>
       </div>
 

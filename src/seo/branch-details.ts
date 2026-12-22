@@ -6,12 +6,13 @@ export interface BranchFaq {
 }
 
 export interface BranchDetails {
-  key: 'hamilton' | 'wellington' | 'christchurchCentral' | 'christchurchAirport';
+  key: 'hamilton' | 'wellington' | 'christchurchCentral' | 'christchurchAirport' | 'aucklandWest' | 'aucklandAirport' | 'aucklandEast';
   name: string;
   city: string;
   street: string;
   suburb: string;
-  postalCode: string;
+  /** Left out where the website does not publish one. */
+  postalCode?: string;
   phoneDisplay: string;
   telephone: string;
   /** schema.org days the branch is open */
@@ -27,6 +28,16 @@ export interface BranchDetails {
 
 const SITE_URL = 'https://www.jamesblond.co.nz';
 const ALL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+const aucklandPages = [
+  { label: 'Truck hire Auckland', path: '/auckland-truck-rentals-hire' },
+  { label: 'Van hire Auckland', path: '/van-hire-auckland' },
+  { label: 'Car hire Auckland', path: '/car-hire-auckland' },
+  { label: 'Auckland Airport car rental', path: '/auckland-airport-car-rentals' },
+  { label: 'Car and van hire East Auckland', path: '/car-van-hire-east-auckland' },
+  { label: 'Minibus hire Auckland', path: '/auckland-minibus-hire' },
+  { label: 'Trailer hire Auckland', path: '/trailer-hire-auckland' },
+];
 
 export const branches: Record<BranchDetails['key'], BranchDetails> = {
   hamilton: {
@@ -121,6 +132,68 @@ export const branches: Record<BranchDetails['key'], BranchDetails> = {
     ],
     otherBranchNote: 'Christchurch also has a central city branch at 515 Moorhouse Avenue, Waltham. Choose your pickup branch when you search.',
   },
+  aucklandWest: {
+    key: 'aucklandWest',
+    name: 'James Blond Rentals West Auckland',
+    city: 'Auckland',
+    street: '4004 Great North Road',
+    suburb: 'Glen Eden',
+    postalCode: '0602',
+    phoneDisplay: '0800 525 663',
+    telephone: '+64800525663',
+    openDays: ALL_DAYS,
+    opens: '08:00',
+    closes: '17:00',
+    hoursText: 'Monday to Sunday, 8am to 5pm',
+    contactPath: '/contact/auckland',
+    vehiclePages: [
+      ...aucklandPages,
+      { label: 'Auckland Airport branch', path: '/contact/auckland-airport' },
+      { label: 'Mt Wellington branch', path: '/contact/mt-wellington' },
+    ],
+    otherBranchNote: 'Auckland also has branches at 203 Kirkbride Road, Māngere, near Auckland Airport, and 6C McLennan Road, Mt Wellington, which hires cars and vans only. Choose your pickup branch when you search.',
+  },
+  aucklandAirport: {
+    key: 'aucklandAirport',
+    name: 'James Blond Rentals Auckland Airport',
+    city: 'Auckland',
+    street: '203 Kirkbride Road',
+    suburb: 'Māngere',
+    postalCode: '2022',
+    phoneDisplay: '0800 525 663',
+    telephone: '+64800525663',
+    openDays: ALL_DAYS,
+    opens: '08:00',
+    closes: '17:00',
+    hoursText: 'Monday to Sunday, 8am to 5pm',
+    contactPath: '/contact/auckland-airport',
+    vehiclePages: [
+      ...aucklandPages,
+      { label: 'West Auckland branch', path: '/contact/auckland' },
+      { label: 'Mt Wellington branch', path: '/contact/mt-wellington' },
+    ],
+    otherBranchNote: 'Auckland also has branches at 4004 Great North Road, Glen Eden, and 6C McLennan Road, Mt Wellington. Choose your pickup branch when you search.',
+  },
+  aucklandEast: {
+    key: 'aucklandEast',
+    name: 'James Blond Rentals East Auckland',
+    city: 'Auckland',
+    street: '6C McLennan Road',
+    suburb: 'Mt Wellington',
+    phoneDisplay: '0800 525 663',
+    telephone: '+64800525663',
+    openDays: ALL_DAYS,
+    opens: '08:00',
+    closes: '17:00',
+    hoursText: 'Monday to Sunday, 8am to 5pm',
+    contactPath: '/contact/mt-wellington',
+    vehiclePages: [
+      ...aucklandPages,
+      { label: 'West Auckland branch', path: '/contact/auckland' },
+      { label: 'Auckland Airport branch', path: '/contact/auckland-airport' },
+    ],
+    otherBranchNote: 'This branch hires cars and vans only; trucks are collected from 4004 Great North Road, Glen Eden. Auckland also has a branch at 203 Kirkbride Road, Māngere, near Auckland Airport.',
+  },
 };
 
 type VehicleKind = 'truck' | 'van' | 'car' | 'minibus' | 'trailer' | 'branch';
@@ -147,6 +220,22 @@ const branchPages: Record<string, { branch: BranchDetails['key']; kind: VehicleK
   '/contact/christchurch': { branch: 'christchurchAirport', kind: 'branch' },
   '/airport/christchurch': { branch: 'christchurchAirport', kind: 'branch' },
   '/car-hire-christchurch': { branch: 'christchurchAirport', kind: 'car' },
+  '/contact/auckland': { branch: 'aucklandWest', kind: 'branch' },
+  '/auckland-truck-rentals-hire': { branch: 'aucklandWest', kind: 'truck' },
+  '/west-auckland-truck-rentals-hire': { branch: 'aucklandWest', kind: 'truck' },
+  '/van-hire-auckland': { branch: 'aucklandWest', kind: 'van' },
+  '/west-auckland-van-hire': { branch: 'aucklandWest', kind: 'van' },
+  '/west-auckland-cargo-van-rentals-hire': { branch: 'aucklandWest', kind: 'van' },
+  '/car-hire-auckland': { branch: 'aucklandWest', kind: 'car' },
+  '/west-auckland-car-hire': { branch: 'aucklandWest', kind: 'car' },
+  '/contact/auckland-airport': { branch: 'aucklandAirport', kind: 'branch' },
+  '/airport/auckland': { branch: 'aucklandAirport', kind: 'branch' },
+  '/auckland-airport-car-rentals': { branch: 'aucklandAirport', kind: 'car' },
+  // Commercial vehicles return to city branches, so this page carries no return answer.
+  '/auckland-airport-cargo-van-rentals-hire': { branch: 'aucklandAirport', kind: 'branch' },
+  '/auckland-airport-minibus-rentals-hire': { branch: 'aucklandAirport', kind: 'minibus' },
+  '/contact/mt-wellington': { branch: 'aucklandEast', kind: 'branch' },
+  '/car-van-hire-east-auckland': { branch: 'aucklandEast', kind: 'branch' },
 };
 
 export const branchForPath = (path: string): BranchDetails | undefined => {
@@ -155,7 +244,7 @@ export const branchForPath = (path: string): BranchDetails | undefined => {
 };
 
 export const branchAddress = (branch: BranchDetails) =>
-  `${branch.street}, ${branch.suburb}, ${branch.city} ${branch.postalCode}`;
+  `${branch.street}, ${branch.suburb}, ${branch.city}${branch.postalCode ? ` ${branch.postalCode}` : ''}`;
 
 const kindFaqs = (branch: BranchDetails, kind: VehicleKind): BranchFaq[] => {
   const city = branch.city;

@@ -36,6 +36,12 @@ const injectStaticSeo = (html: string, pathname: string) => {
   output = upsertHeadTag(output, /<title>.*?<\/title>/s, `<title>${title}</title>`);
   output = upsertHeadTag(output, /<meta name="description" content=".*?"\s*\/>/s, `<meta name="description" content="${description}" />`);
   output = upsertHeadTag(output, /<link rel="canonical" href=".*?"\s*\/>/s, `<link rel="canonical" href="${canonical}" />`);
+  // Share tags must name the same page as the canonical link, or previews and crawlers see the homepage.
+  output = upsertHeadTag(output, /<meta property="og:title" content=".*?"\s*\/>/s, `<meta property="og:title" content="${title}" />`);
+  output = upsertHeadTag(output, /<meta property="og:description" content=".*?"\s*\/>/s, `<meta property="og:description" content="${description}" />`);
+  output = upsertHeadTag(output, /<meta property="og:url" content=".*?"\s*\/>/s, `<meta property="og:url" content="${canonical}" />`);
+  output = upsertHeadTag(output, /<meta name="twitter:title" content=".*?"\s*\/>/s, `<meta name="twitter:title" content="${title}" />`);
+  output = upsertHeadTag(output, /<meta name="twitter:description" content=".*?"\s*\/>/s, `<meta name="twitter:description" content="${description}" />`);
   const branchHead = staticBranchHead(metadata.path);
   if (branchHead) output = output.replace('</head>', `    ${branchHead}\n  </head>`);
   output = output.replace('<div id="root"></div>', `<div id="root"><main class="seo-prerender" aria-label="${heading}"><h1>${heading}</h1><p>${body}</p>${staticBranchBody(metadata.path)}</main></div>`);

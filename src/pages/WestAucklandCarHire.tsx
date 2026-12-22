@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Phone, MapPin } from 'lucide-react';
@@ -309,6 +310,7 @@ const WestAucklandCarHire = () => {
           ))}
         </dl>
       </section>
+      <BranchDetails path="/west-auckland-car-hire" />
     </div>
   );
 };

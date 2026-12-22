@@ -28,6 +28,7 @@ describe('merged Hamilton, Wellington and Christchurch pages', () => {
     '/central-christchurch-van-hire': '/van-hire-christchurch',
     '/christchurch-minibus-hire': '/12-seater-van-hire-christchurch',
     '/central-christchurch-car-hire': '/car-hire-christchurch',
+    '/furniture-truck-hire-auckland': '/auckland-truck-rentals-hire',
   };
 
   it('forwards every merged address permanently to a page that is still listed', () => {
@@ -80,6 +81,19 @@ describe('branch details', () => {
     const airport = branchJsonLd('/airport/christchurch')!;
     expect((airport.address as { streetAddress: string }).streetAddress).toBe('25 Logistics Drive');
     expect((airport.openingHoursSpecification as { dayOfWeek: string[] }[])[0].dayOfWeek).toHaveLength(7);
+  });
+
+  it('gives each Auckland branch its own address and keeps trucks out of Mt Wellington', () => {
+    const west = staticBranchBody('/auckland-truck-rentals-hire');
+    expect(west).toContain('4004 Great North Road, Glen Eden, Auckland 0602');
+    expect(west).toContain('Only the 19–20m³ truck requires a Class 2 licence');
+    expect(staticBranchBody('/auckland-airport-car-rentals')).toContain('203 Kirkbride Road, Māngere, Auckland 2022');
+    const east = staticBranchBody('/car-van-hire-east-auckland');
+    expect(east).toContain('6C McLennan Road, Mt Wellington, Auckland.');
+    expect(east).toContain('cars and vans only');
+    expect(east).not.toMatch(/truck hire in Auckland\?/);
+    // Commercial vehicles are never returned to an airport branch.
+    expect(staticBranchBody('/auckland-airport-cargo-van-rentals-hire')).not.toContain('returned to the Māngere branch');
   });
 
   it('adds nothing to pages without a branch', () => {

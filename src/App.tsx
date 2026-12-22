@@ -140,7 +140,6 @@ import WellingtonTruckRentals from "./pages/WellingtonTruckRentals";
 import ChristchurchTruckRentals from "./pages/ChristchurchTruckRentals";
 import HamiltonTruckRentals from "./pages/HamiltonTruckRentals";
 import HamiltonVanHire from "./pages/HamiltonVanHire";
-import FurnitureTruckHireAuckland from "./pages/FurnitureTruckHireAuckland";
 import VanHire from "./pages/VanHire";
 import CargoVanHire from "./pages/CargoVanHire";
 import CargoVanHireAuckland from "./pages/CargoVanHireAuckland";
@@ -444,7 +443,7 @@ const App = () => {
                 <Route path="/hamilton-van-hire" element={<Navigate to="/van-hire-hamilton" replace />} />
                 <Route path="/van-hire-hamilton" element={<HamiltonVanHire />} />
                 <Route path="/furniture-truck-hire-hamilton" element={<Navigate to="/truck-hire-hamilton" replace />} />
-                <Route path="/furniture-truck-hire-auckland" element={<FurnitureTruckHireAuckland />} />
+                <Route path="/furniture-truck-hire-auckland" element={<Navigate to="/auckland-truck-rentals-hire" replace />} />
                 <Route path="/van-hire" element={<VanHire />} />
                 <Route path="/cargo-van-hire" element={<CargoVanHire />} />
                 <Route path="/cargo-van-hire-auckland" element={<CargoVanHireAuckland />} />
