@@ -67,7 +67,7 @@
     "jspdf": "^4.2.1",
     "jszip": "^3.10.2",
     "lucide-react": "^0.462.0",
-    "mammoth": "^1.11.0",
+    "mammoth": "1.12.3",
     "moment": "2.31.0",
     "next-themes": "^0.3.0",
     "papaparse": "5.7.1",
