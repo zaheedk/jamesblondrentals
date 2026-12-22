@@ -4,7 +4,7 @@ const cities = [
   { name: 'Auckland Airport Minibus Hire', to: '/auckland-airport-minibus-rentals-hire' },
   { name: 'Minibus Hire Auckland', to: '/auckland-minibus-hire' },
   { name: 'Minibus Hire Wellington', to: '/12-seater-van-hire-wellington' },
-  { name: 'Minibus Hire Christchurch', to: '/christchurch-minibus-hire' },
+  { name: 'Minibus Hire Christchurch', to: '/12-seater-van-hire-christchurch' },
 ];
 
 const localBusiness = {

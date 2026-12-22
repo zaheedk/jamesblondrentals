@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import RelatedLocations from '@/components/RelatedLocations';
 import { Link } from 'react-router-dom';
@@ -573,6 +574,7 @@ const ChristchurchVanHire = () => {
           </div>
         </div>
       </section>
+      <BranchDetails path="/van-hire-christchurch" />
       <RelatedLocations vehicleType="vans" currentCity="christchurch" title="More hire options in Christchurch" />
     </div>
   );

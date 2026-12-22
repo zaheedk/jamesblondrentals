@@ -86,7 +86,7 @@ const ChristchurchAkaroaDayTrip = () => (
       </p>
       <p>
         From Christchurch Airport add roughly 15&nbsp;minutes. From our
-        {' '}<Link to="/central-christchurch-car-hire">central Christchurch branch on Moorhouse Ave</Link>{' '}
+        {' '}<Link to="/contact/christchurch-central">central Christchurch branch on Moorhouse Ave</Link>{' '}
         you're on SH75 within five minutes of pickup.
       </p>
 

@@ -10,7 +10,7 @@ const vercel = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'vercel.js
 };
 const forward = (source: string) => vercel.redirects.find((r) => r.source === source);
 
-describe('merged Hamilton and Wellington pages', () => {
+describe('merged Hamilton, Wellington and Christchurch pages', () => {
   const merged: Record<string, string> = {
     '/hamilton-truck-rentals-hire': '/truck-hire-hamilton',
     '/furniture-truck-hire-hamilton': '/truck-hire-hamilton',
@@ -23,6 +23,11 @@ describe('merged Hamilton and Wellington pages', () => {
     '/furniture-truck-hire-wellington': '/truck-hire-wellington',
     '/small-truck-hire-wellington': '/truck-hire-wellington',
     '/moving-van-hire-wellington': '/van-hire-wellington',
+    '/small-truck-hire-christchurch': '/truck-hire-christchurch',
+    '/central-christchurch-truck-hire': '/truck-hire-christchurch',
+    '/central-christchurch-van-hire': '/van-hire-christchurch',
+    '/christchurch-minibus-hire': '/12-seater-van-hire-christchurch',
+    '/central-christchurch-car-hire': '/car-hire-christchurch',
   };
 
   it('forwards every merged address permanently to a page that is still listed', () => {
@@ -65,6 +70,16 @@ describe('branch details', () => {
   it('quotes the school minibus rate and the midweek discount as the owner set them', () => {
     expect(staticBranchBody('/12-seater-van-hire-wellington')).toContain('flat $210 per day');
     expect(staticBranchBody('/truck-hire-hamilton')).toContain('50% off the hire rate Monday to Thursday for hires of four hours or more');
+  });
+
+  it('gives each Christchurch page its own branch address and names the other branch', () => {
+    const central = staticBranchBody('/truck-hire-christchurch');
+    expect(central).toContain('515 Moorhouse Avenue, Waltham, Christchurch 8011');
+    expect(central).toContain('25 Logistics Drive, Harewood');
+    expect(central).toContain('Only the 19–20m³ truck requires a Class 2 licence');
+    const airport = branchJsonLd('/airport/christchurch')!;
+    expect((airport.address as { streetAddress: string }).streetAddress).toBe('25 Logistics Drive');
+    expect((airport.openingHoursSpecification as { dayOfWeek: string[] }[])[0].dayOfWeek).toHaveLength(7);
   });
 
   it('adds nothing to pages without a branch', () => {

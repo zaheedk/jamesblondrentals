@@ -93,7 +93,7 @@ const FleetMinibuses = () => {
         <span className="text-gray-600">Local minibus &amp; 12-seater hire:</span>
         <Link to="/auckland-minibus-hire" className="text-primary hover:underline">Auckland</Link>
         <span className="text-gray-400">·</span>
-        <Link to="/christchurch-minibus-hire" className="text-primary hover:underline">Christchurch minibus</Link>
+        <Link to="/12-seater-van-hire-christchurch" className="text-primary hover:underline">Christchurch minibus</Link>
         <span className="text-gray-400">·</span>
         <Link to="/12-seater-van-hire-christchurch" className="text-primary hover:underline">Christchurch 12-seater</Link>
         <span className="text-gray-400">·</span>

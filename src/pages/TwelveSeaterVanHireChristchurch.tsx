@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Phone, Users, MapPin } from 'lucide-react';
@@ -115,7 +116,6 @@ const TwelveSeaterVanHireChristchurch = () => {
               </p>
               <p className="mt-4 text-sm text-muted-foreground max-w-xl">
                 See also:{' '}
-                <Link to="/christchurch-minibus-hire" className="underline hover:text-primary">Christchurch minibus hire</Link>,{' '}
                 <Link to="/van-hire-christchurch" className="underline hover:text-primary">van hire Christchurch</Link>{' '}
                 and{' '}
                 <Link to="/truck-hire-christchurch" className="underline hover:text-primary">truck hire</Link>.
@@ -285,6 +285,7 @@ const TwelveSeaterVanHireChristchurch = () => {
           515 Moorhouse Avenue, Waltham, Christchurch 8011
         </div>
       </section>
+      <BranchDetails path="/12-seater-van-hire-christchurch" />
     </div>
   );
 };

@@ -169,10 +169,40 @@ const overrides: Record<string, Partial<Omit<StaticPageMetadata, 'path'>>> = {
     body: 'Truck hire Wellington with collection at 24 Abel Smith Street, Te Aro. Moving trucks, furniture trucks and small trucks for Wellington CBD, Lower Hutt, Upper Hutt and Porirua moves, with pickup in Te Aro rather than those suburbs. Compare truck sizes, tail lifts and live availability. All trucks up to 18m³ drive on a standard Class 1 car licence; only the 19–20m³ truck requires Class 2.',
   },
   '/truck-hire-christchurch': {
-    title: 'Truck Hire Christchurch | Moving Trucks Near You | James Blond',
-    description: 'Truck hire in Christchurch with collection in Waltham or Harewood. Compare moving trucks and tail lifts for house moves and deliveries. Check your dates online.',
+    title: 'Truck Hire Christchurch from $35/hr — Moving & Furniture Trucks | James Blond',
+    description: 'Moving truck and furniture truck hire in Christchurch from $35/hr. Trucks up to 18m³ drive on a car licence, tail lifts available. Same-day pickup in Waltham or Harewood.',
     heading: 'Truck Hire Christchurch — Moving Truck Rental',
-    body: 'Truck hire Christchurch with collection at 515 Moorhouse Avenue, Waltham, or 25 Logistics Drive, Harewood. Moving trucks and tail lifts for Christchurch house moves and Canterbury deliveries. Compare 2-tonne and 3-tonne vehicles and check availability for your dates. Confirm the specific vehicle’s licence requirement before booking.',
+    body: 'Truck hire Christchurch with collection at 515 Moorhouse Avenue, Waltham, or 25 Logistics Drive, Harewood. Moving trucks and tail lifts for Christchurch house moves and Canterbury deliveries. Compare 2-tonne and 3-tonne vehicles and check availability for your dates. All trucks up to 18m³ drive on a standard Class 1 car licence; only the 19–20m³ truck requires Class 2.',
+  },
+  '/van-hire-christchurch': {
+    title: 'Cheap Van Hire Christchurch — Prices From $95/Day, No Hidden Fees',
+    description: 'Cheap van hire prices in Christchurch from $95/day. Standard, jumbo and 12-seat vans for trades, couriers and moves. No hidden fees, same-day pickup — compare rates and book online.',
+    heading: 'Van Hire Christchurch — Cargo and Jumbo Vans',
+    body: 'Van hire Christchurch from $95/day with collection at 515 Moorhouse Avenue, Waltham. Standard and jumbo cargo vans for trades, couriers, deliveries and house moves across Christchurch and Canterbury, all driven on a standard car licence. Search your dates for live prices and availability.',
+  },
+  '/car-hire-christchurch': {
+    title: 'Car Hire Christchurch | Cheap Car Rental from $45/day | James Blond',
+    description: 'Car hire in Christchurch from $45/day. Two pickup locations — city (Moorhouse Ave) and Christchurch Airport. Economy cars, SUVs and AWD for South Island road trips. No hidden fees.',
+    heading: 'Car Hire Christchurch — City and Airport Pickup',
+    body: 'Car hire Christchurch from $45/day with two pickup locations: Christchurch Airport at 25 Logistics Drive, Harewood, and Christchurch Central at 515 Moorhouse Avenue, Waltham. Economy cars, family cars, SUVs and AWD vehicles for South Island road trips. Search your dates for live prices and availability.',
+  },
+  '/12-seater-van-hire-christchurch': {
+    title: '12 Seater Van Hire Christchurch — Minibus Rental on a Car Licence',
+    description: '12 seater van hire in Christchurch for sports teams, weddings, ski trips and airport shuttles. Automatic minibus on a car licence. Rates quoted for your dates; schools $210/day.',
+    heading: '12 Seater Van and Minibus Hire Christchurch',
+    body: '12 seater van and minibus hire in Christchurch, collected from 515 Moorhouse Avenue, Waltham. Automatic 12-seat vans driven on a standard car licence, for teams, schools, tours and family groups. Rates are quoted for your dates; schools pay a flat $210 per day.',
+  },
+  '/contact/christchurch-central': {
+    title: 'James Blond Rentals Christchurch Central | Truck, Van & Car Hire in Waltham',
+    description: 'James Blond Rentals Christchurch Central, 515 Moorhouse Avenue, Waltham. Truck, van, car and 12-seater hire. Open 7 days, 8am to 5pm. Phone 0800 525 663.',
+    heading: 'James Blond Rentals Christchurch Central — 515 Moorhouse Avenue',
+    body: 'James Blond Rentals Christchurch Central is at 515 Moorhouse Avenue, Waltham, Christchurch 8011. Truck, van, car, trailer and 12-seater hire, open Monday to Sunday, 8am to 5pm. Phone 0800 525 663 or search your dates online.',
+  },
+  '/contact/christchurch': {
+    title: 'James Blond Rentals Christchurch Airport | Car Hire at 25 Logistics Drive',
+    description: 'James Blond Rentals Christchurch Airport, 25 Logistics Drive, Harewood. Car and SUV hire with airport shuttle. Open 7 days, 8am to 5pm. Phone 0800 525 663.',
+    heading: 'James Blond Rentals Christchurch Airport — 25 Logistics Drive',
+    body: 'James Blond Rentals Christchurch Airport is at 25 Logistics Drive, Harewood, Christchurch 8544, minutes from the terminal with a shuttle to and from the airport. Open Monday to Sunday, 8am to 5pm. Phone 0800 525 663 or search your dates online.',
   },
   '/van-hire-wellington': {
     ...wellingtonVanSEO,

@@ -164,7 +164,7 @@ const ThreeTonneBox19m3Detail = () => {
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland Truck Hire</Link>
           <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington Truck Hire</Link>
-          <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch Truck Hire</Link>
+          <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch Truck Hire</Link>
           <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton Truck Hire</Link>
         </div>
       </div>
@@ -176,7 +176,7 @@ const ThreeTonneBox19m3Detail = () => {
             <div>
               <h3 className="font-bold text-lg">Where can I hire a 3-tonne truck with tail lift in New Zealand?</h3>
               <p className="text-gray-700">
-                James Blond Rentals offers 3-tonne box trucks with tail lifts in major centres including <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland</Link>, <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington</Link>, <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch</Link>, and <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton</Link>. Book online or call your nearest branch.
+                James Blond Rentals offers 3-tonne box trucks with tail lifts in major centres including <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland</Link>, <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington</Link>, <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch</Link>, and <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton</Link>. Book online or call your nearest branch.
               </p>
             </div>
             <div>
@@ -196,7 +196,7 @@ const ThreeTonneBox19m3Detail = () => {
             <div>
               <h3 className="font-bold text-lg">Can I hire a 3-tonne truck for business deliveries in Christchurch?</h3>
               <p className="text-gray-700">
-                Absolutely. Our 3-tonne trucks are popular with businesses for inventory transport, distribution, and large-scale deliveries in <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch</Link> and <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">central Christchurch</Link>. Book online or call for corporate rates.
+                Absolutely. Our 3-tonne trucks are popular with businesses for inventory transport, distribution, and large-scale deliveries in <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch</Link>. Book online or call for corporate rates.
               </p>
             </div>
           </div>
@@ -213,8 +213,7 @@ const ThreeTonneBox19m3Detail = () => {
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland Truck Hire</Link>
           <Link to="/west-auckland-truck-rentals-hire" className="text-primary hover:underline">West Auckland</Link>
           <Link to="/wellington-truck-rentals" className="text-primary hover:underline">Wellington Truck Hire</Link>
-          <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch Truck Hire</Link>
-          <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">Central Christchurch</Link>
+          <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch Truck Hire</Link>
           <Link to="/hamilton-truck-rentals" className="text-primary hover:underline">Hamilton Truck Hire</Link>
         </div>
       </div>
@@ -245,7 +244,7 @@ const ThreeTonneBox19m3Detail = () => {
             <Link to="/wellington-truck-rentals?truck=3-tonne-box-19m3#booking">Wellington Truck Hire</Link>
           </Button>
           <Button asChild className="bg-white text-primary hover:bg-white/90 font-semibold">
-            <Link to="/christchurch-truck-rentals?truck=3-tonne-box-19m3#booking">Christchurch Truck Hire</Link>
+            <Link to="/truck-hire-christchurch?truck=3-tonne-box-19m3#booking">Christchurch Truck Hire</Link>
           </Button>
           <Button asChild className="bg-white text-primary hover:bg-white/90 font-semibold">
             <Link to="/hamilton-truck-rentals?truck=3-tonne-box-19m3#booking">Hamilton Truck Hire</Link>

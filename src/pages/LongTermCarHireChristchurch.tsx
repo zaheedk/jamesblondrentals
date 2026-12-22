@@ -100,7 +100,7 @@ const LongTermCarHireChristchurch = () => {
                 Shorter trip?{' '}
                 <Link to="/car-hire-christchurch" className="underline hover:text-primary font-medium">See daily car hire in Christchurch</Link>
                 {' '}or{' '}
-                <Link to="/central-christchurch-car-hire" className="underline hover:text-primary font-medium">our central branch</Link>.
+                <Link to="/car-hire-christchurch" className="underline hover:text-primary font-medium">our central branch</Link>.
               </p>
               <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
                 <Button asChild size="lg" className="rounded-full px-7">

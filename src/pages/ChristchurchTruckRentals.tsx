@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import RelatedLocations from '@/components/RelatedLocations';
 
 import React from 'react';
@@ -757,12 +758,10 @@ const ChristchurchTruckRentals = () => {
           <div>
             <h3 className="font-bold mb-3">Christchurch branches & fleets</h3>
             <ul className="space-y-2">
-              <li><Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">Central Christchurch truck hire (Moorhouse Ave)</Link></li>
+              <li><Link to="/contact/christchurch-central" className="text-primary hover:underline">Central Christchurch branch (Moorhouse Ave)</Link></li>
               <li><Link to="/airport/christchurch" className="text-primary hover:underline">Christchurch Airport branch (Harewood)</Link></li>
               <li><Link to="/car-hire-christchurch" className="text-primary hover:underline">Car hire Christchurch</Link></li>
               <li><Link to="/van-hire-christchurch" className="text-primary hover:underline">Van hire Christchurch</Link></li>
-              <li><Link to="/central-christchurch-van-hire" className="text-primary hover:underline">Central Christchurch van hire</Link></li>
-              <li><Link to="/central-christchurch-car-hire" className="text-primary hover:underline">Central Christchurch car hire</Link></li>
             </ul>
           </div>
           <div>
@@ -779,6 +778,7 @@ const ChristchurchTruckRentals = () => {
         </div>
       </section>
       </div>
+      <BranchDetails path="/truck-hire-christchurch" />
       <RelatedLocations vehicleType="trucks" currentCity="christchurch" title="More hire options in Christchurch" />
     </>
   );

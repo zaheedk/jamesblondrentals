@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 const locations = [
   { city: 'auckland', name: 'West Auckland', address: '4004 Great North Road, Glen Eden, Auckland', area: 'Henderson, New Lynn, Avondale and Te Atatū', to: '/west-auckland-truck-rentals-hire', contact: '/contact/auckland' },
   { city: 'wellington', name: 'Wellington', address: '24 Abel Smith Street, Te Aro, Wellington', area: 'Wellington CBD, Lower Hutt, Upper Hutt and Porirua — collection in Te Aro', to: '/truck-hire-wellington', contact: '/contact/wellington' },
-  { city: 'christchurch', name: 'Central Christchurch', address: '515 Moorhouse Avenue, Waltham, Christchurch', area: 'Christchurch CBD, Addington, Sydenham and Riccarton', to: '/central-christchurch-truck-hire', contact: '/contact/christchurch-central' },
+  { city: 'christchurch', name: 'Central Christchurch', address: '515 Moorhouse Avenue, Waltham, Christchurch', area: 'Christchurch CBD, Addington, Sydenham and Riccarton', to: '/truck-hire-christchurch', contact: '/contact/christchurch-central' },
   { city: 'christchurch', name: 'Christchurch Airport', address: '25 Logistics Drive, Harewood, Christchurch', area: 'Harewood, Papanui, Belfast, Rolleston and Rangiora', to: '/truck-hire-christchurch', contact: '/contact/christchurch' },
   { city: 'hamilton', name: 'Hamilton', address: '17 Bandon Street, Frankton, Hamilton', area: 'Frankton, Hamilton East, Chartwell and Rototuna', to: '/truck-hire-hamilton', contact: '/contact/hamilton' },
 ];

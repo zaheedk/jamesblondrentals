@@ -286,7 +286,7 @@ const Index = () => {
                   { label: 'Truck hire Christchurch', to: '/truck-hire-christchurch' },
                   { label: 'Van hire Christchurch', to: '/van-hire-christchurch' },
                   { label: 'Car hire Christchurch', to: '/car-hire-christchurch' },
-                  { label: 'Christchurch CBD hire', to: '/central-christchurch-car-hire' },
+                  { label: 'Christchurch CBD hire', to: '/contact/christchurch-central' },
                 ],
               },
               {

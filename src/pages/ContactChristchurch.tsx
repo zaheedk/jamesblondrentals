@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 
 import React from 'react';
 import { Link } from 'react-router-dom';
@@ -12,7 +13,7 @@ import { bookingHowTo, pickupHowTo } from '@/seo/howToJsonLd';
 const ContactChristchurch = () => {
   return (
     <div className="container mx-auto px-4 py-12">
-    <PageSEO title="Contact Christchurch – James Blond Rentals" description="Contact our Christchurch branch for car, van and truck rentals. Find our address, phone number, opening hours and directions." canonical="/contact/christchurch" />
+    <PageSEO title="James Blond Rentals Christchurch Airport | Car Hire at 25 Logistics Drive" description="James Blond Rentals Christchurch Airport, 25 Logistics Drive, Harewood. Car and SUV hire with airport shuttle. Open 7 days, 8am to 5pm. Phone 0800 525 663." canonical="/contact/christchurch" />
     <JsonLd
       data={{
         "@context": "https://schema.org",
@@ -192,6 +193,7 @@ const ContactChristchurch = () => {
           </CardContent>
         </Card>
       </div>
+      <BranchDetails path="/contact/christchurch" />
     </div>
   );
 };

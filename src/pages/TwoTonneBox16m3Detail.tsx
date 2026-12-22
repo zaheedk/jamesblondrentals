@@ -152,7 +152,7 @@ const TwoTonneBox16m3Detail = () => {
             <div>
               <h3 className="font-bold text-lg">Where can I hire a 2-tonne box truck in New Zealand?</h3>
               <p className="text-lg text-gray-700">
-                James Blond Rentals offers 2-tonne box trucks across multiple locations including <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland</Link>, <Link to="/west-auckland-truck-rentals-hire" className="text-primary hover:underline">West Auckland</Link>, <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington</Link>, <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch</Link>, <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">Central Christchurch</Link>, and <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton</Link>. Book online or call your nearest branch.
+                James Blond Rentals offers 2-tonne box trucks across multiple locations including <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland</Link>, <Link to="/west-auckland-truck-rentals-hire" className="text-primary hover:underline">West Auckland</Link>, <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington</Link>, <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch</Link>, and <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton</Link>. Book online or call your nearest branch.
               </p>
             </div>
             <div>
@@ -166,7 +166,7 @@ const TwoTonneBox16m3Detail = () => {
             <div>
               <h3 className="font-bold text-lg">Can I pick up a truck in Christchurch city centre?</h3>
               <p className="text-lg text-gray-700">
-                Yes, we offer convenient <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">central Christchurch truck hire</Link> as well as wider <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch</Link>. Same-day pickup is often available when you book in advance.
+                Yes, we offer convenient <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch truck hire</Link> from our central Moorhouse Avenue branch. Same-day pickup is often available when you book in advance.
               </p>
             </div>
             <div>
@@ -188,8 +188,7 @@ const TwoTonneBox16m3Detail = () => {
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland Truck Hire</Link>
           <Link to="/west-auckland-truck-rentals-hire" className="text-primary hover:underline">West Auckland</Link>
           <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington Truck Hire</Link>
-          <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch Truck Hire</Link>
-          <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">Central Christchurch</Link>
+          <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch Truck Hire</Link>
           <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton Truck Hire</Link>
         </div>
       </div>
@@ -204,8 +203,7 @@ const TwoTonneBox16m3Detail = () => {
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland Truck Hire</Link>
           <Link to="/west-auckland-truck-rentals-hire" className="text-primary hover:underline">West Auckland</Link>
           <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington Truck Hire</Link>
-          <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch Truck Hire</Link>
-          <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">Central Christchurch</Link>
+          <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch Truck Hire</Link>
           <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton Truck Hire</Link>
         </div>
       </div>
@@ -226,10 +224,7 @@ const TwoTonneBox16m3Detail = () => {
             <Link to="/wellington-truck-rentals?truck=2-tonne-box-16m3#booking">Wellington Truck Hire</Link>
           </Button>
           <Button asChild className="bg-white text-primary hover:bg-white/90 font-semibold">
-            <Link to="/christchurch-truck-rentals?truck=2-tonne-box-16m3#booking">Christchurch Truck Hire</Link>
-          </Button>
-          <Button asChild className="bg-white text-primary hover:bg-white/90 font-semibold">
-            <Link to="/central-christchurch-truck-hire?truck=2-tonne-box-16m3#booking">Central Christchurch</Link>
+            <Link to="/truck-hire-christchurch?truck=2-tonne-box-16m3#booking">Christchurch Truck Hire</Link>
           </Button>
           <Button asChild className="bg-white text-primary hover:bg-white/90 font-semibold">
             <Link to="/truck-hire-hamilton?truck=2-tonne-box-16m3#booking">Hamilton Truck Hire</Link>

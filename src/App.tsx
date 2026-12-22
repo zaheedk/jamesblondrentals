@@ -138,7 +138,6 @@ import MovingTruckHire from "./pages/MovingTruckHire";
 import TruckHire from "./pages/TruckHire";
 import WellingtonTruckRentals from "./pages/WellingtonTruckRentals";
 import ChristchurchTruckRentals from "./pages/ChristchurchTruckRentals";
-import SmallTruckHireChristchurch from "./pages/SmallTruckHireChristchurch";
 import HamiltonTruckRentals from "./pages/HamiltonTruckRentals";
 import HamiltonVanHire from "./pages/HamiltonVanHire";
 import FurnitureTruckHireAuckland from "./pages/FurnitureTruckHireAuckland";
@@ -161,9 +160,6 @@ import CarHireChristchurchAirportFromAustralia from "./pages/CarHireChristchurch
 import CarRentalChristchurchAirport from "./pages/CarRentalChristchurchAirport";
 import CarHireNewZealandFromUK from "./pages/CarHireNewZealandFromUK";
 import CarHireChristchurchFromUK from "./pages/CarHireChristchurchFromUK";
-import CentralChristchurchTruckHire from "./pages/CentralChristchurchTruckHire";
-import CentralChristchurchVanHire from "./pages/CentralChristchurchVanHire";
-import ChristchurchMinibusHire from "./pages/ChristchurchMinibusHire";
 import TwelveSeaterVanHireChristchurch from "./pages/TwelveSeaterVanHireChristchurch";
 import TwelveSeaterVanHireWellington from "./pages/TwelveSeaterVanHireWellington";
 import FourteenSeaterVanHireAuckland from "./pages/FourteenSeaterVanHireAuckland";
@@ -172,7 +168,6 @@ import ChristchurchVanHire from "./pages/ChristchurchVanHire";
 import AucklandVanHireHub from "./pages/AucklandVanHireHub";
 import ChristchurchVanSubPage from "./pages/ChristchurchVanSubPage";
 import { christchurchVanPages } from "./lib/christchurch-van-pages";
-import CentralChristchurchCarHire from "./pages/CentralChristchurchCarHire";
 import WestAucklandCarHire from "./pages/WestAucklandCarHire";
 import LongTermCarHireAuckland from "./pages/LongTermCarHireAuckland";
 import LongTermCarHireChristchurch from "./pages/LongTermCarHireChristchurch";
@@ -443,7 +438,7 @@ const App = () => {
                 <Route path="/one-way-van-hire/:slug" element={<OneWayCommercialRoutePage variant="van" />} />
                 <Route path="/truck-hire-wellington" element={<WellingtonTruckRentals />} />
                 <Route path="/truck-hire-christchurch" element={<ChristchurchTruckRentals />} />
-                <Route path="/small-truck-hire-christchurch" element={<SmallTruckHireChristchurch />} />
+                <Route path="/small-truck-hire-christchurch" element={<Navigate to="/truck-hire-christchurch" replace />} />
                 <Route path="/hamilton-truck-rentals-hire" element={<Navigate to="/truck-hire-hamilton" replace />} />
                 <Route path="/truck-hire-hamilton" element={<HamiltonTruckRentals />} />
                 <Route path="/hamilton-van-hire" element={<Navigate to="/van-hire-hamilton" replace />} />
@@ -485,13 +480,13 @@ const App = () => {
                 <Route path="/tipper-truck-hire" element={<TipperTruckHire />} />
                 <Route path="/tautliner-hire" element={<TautlinerHire />} />
                 <Route path="/moving-truck-rental" element={<Navigate to="/truck-hire" replace />} />
-                <Route path="/central-christchurch-truck-hire" element={<CentralChristchurchTruckHire />} />
-                <Route path="/central-christchurch-van-hire" element={<CentralChristchurchVanHire />} />
-                <Route path="/central-christchurch-car-hire" element={<CentralChristchurchCarHire />} />
+                <Route path="/central-christchurch-truck-hire" element={<Navigate to="/truck-hire-christchurch" replace />} />
+                <Route path="/central-christchurch-van-hire" element={<Navigate to="/van-hire-christchurch" replace />} />
+                <Route path="/central-christchurch-car-hire" element={<Navigate to="/car-hire-christchurch" replace />} />
                 <Route path="/west-auckland-car-hire" element={<WestAucklandCarHire />} />
                 <Route path="/long-term-car-hire-auckland" element={<LongTermCarHireAuckland />} />
                 <Route path="/long-term-car-hire-christchurch" element={<LongTermCarHireChristchurch />} />
-                <Route path="/christchurch-minibus-hire" element={<ChristchurchMinibusHire />} />
+                <Route path="/christchurch-minibus-hire" element={<Navigate to="/12-seater-van-hire-christchurch" replace />} />
                 <Route path="/12-seater-van-hire-christchurch" element={<TwelveSeaterVanHireChristchurch />} />
                 <Route path="/hamilton-minibus-hire" element={<HamiltonMinibusHire />} />
                 <Route path="/van-hire-wellington" element={<WellingtonCargoVanRentals />} />

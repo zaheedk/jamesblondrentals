@@ -6,7 +6,7 @@ export interface BranchFaq {
 }
 
 export interface BranchDetails {
-  key: 'hamilton' | 'wellington';
+  key: 'hamilton' | 'wellington' | 'christchurchCentral' | 'christchurchAirport';
   name: string;
   city: string;
   street: string;
@@ -21,6 +21,8 @@ export interface BranchDetails {
   hoursText: string;
   contactPath: string;
   vehiclePages: { label: string; path: string }[];
+  /** Added to the address answer in cities with more than one branch. */
+  otherBranchNote?: string;
 }
 
 const SITE_URL = 'https://www.jamesblond.co.nz';
@@ -71,6 +73,54 @@ export const branches: Record<BranchDetails['key'], BranchDetails> = {
       { label: 'Trailer hire Wellington', path: '/trailer-hire-wellington' },
     ],
   },
+  christchurchCentral: {
+    key: 'christchurchCentral',
+    name: 'James Blond Rentals Christchurch Central',
+    city: 'Christchurch',
+    street: '515 Moorhouse Avenue',
+    suburb: 'Waltham',
+    postalCode: '8011',
+    phoneDisplay: '0800 525 663',
+    telephone: '+64800525663',
+    openDays: ALL_DAYS,
+    opens: '08:00',
+    closes: '17:00',
+    hoursText: 'Monday to Sunday, 8am to 5pm',
+    contactPath: '/contact/christchurch-central',
+    vehiclePages: [
+      { label: 'Truck hire Christchurch', path: '/truck-hire-christchurch' },
+      { label: 'Van hire Christchurch', path: '/van-hire-christchurch' },
+      { label: 'Car hire Christchurch', path: '/car-hire-christchurch' },
+      { label: '12 seater van and minibus hire Christchurch', path: '/12-seater-van-hire-christchurch' },
+      { label: 'Trailer hire Christchurch', path: '/trailer-hire-christchurch' },
+      { label: 'Christchurch Airport branch', path: '/airport/christchurch' },
+    ],
+    otherBranchNote: 'Christchurch also has an airport branch at 25 Logistics Drive, Harewood. Choose your pickup branch when you search.',
+  },
+  christchurchAirport: {
+    key: 'christchurchAirport',
+    name: 'James Blond Rentals Christchurch Airport',
+    city: 'Christchurch',
+    street: '25 Logistics Drive',
+    suburb: 'Harewood',
+    postalCode: '8544',
+    phoneDisplay: '0800 525 663',
+    telephone: '+64800525663',
+    openDays: ALL_DAYS,
+    opens: '08:00',
+    closes: '17:00',
+    hoursText: 'Monday to Sunday, 8am to 5pm',
+    contactPath: '/contact/christchurch',
+    vehiclePages: [
+      { label: 'Truck hire Christchurch', path: '/truck-hire-christchurch' },
+      { label: 'Van hire Christchurch', path: '/van-hire-christchurch' },
+      { label: 'Car hire Christchurch', path: '/car-hire-christchurch' },
+      { label: '12 seater van and minibus hire Christchurch', path: '/12-seater-van-hire-christchurch' },
+      { label: 'Trailer hire Christchurch', path: '/trailer-hire-christchurch' },
+      { label: 'Christchurch Central branch', path: '/contact/christchurch-central' },
+    ],
+    otherBranchNote: 'Christchurch also has a central city branch at 515 Moorhouse Avenue, Waltham. Choose your pickup branch when you search.',
+  },
 };
 
 type VehicleKind = 'truck' | 'van' | 'car' | 'minibus' | 'trailer' | 'branch';
@@ -89,6 +139,14 @@ const branchPages: Record<string, { branch: BranchDetails['key']; kind: VehicleK
   '/car-rental-wellington-new-zealand': { branch: 'wellington', kind: 'car' },
   '/trailer-hire-wellington': { branch: 'wellington', kind: 'trailer' },
   '/12-seater-van-hire-wellington': { branch: 'wellington', kind: 'minibus' },
+  '/contact/christchurch-central': { branch: 'christchurchCentral', kind: 'branch' },
+  '/truck-hire-christchurch': { branch: 'christchurchCentral', kind: 'truck' },
+  '/van-hire-christchurch': { branch: 'christchurchCentral', kind: 'van' },
+  '/trailer-hire-christchurch': { branch: 'christchurchCentral', kind: 'trailer' },
+  '/12-seater-van-hire-christchurch': { branch: 'christchurchCentral', kind: 'minibus' },
+  '/contact/christchurch': { branch: 'christchurchAirport', kind: 'branch' },
+  '/airport/christchurch': { branch: 'christchurchAirport', kind: 'branch' },
+  '/car-hire-christchurch': { branch: 'christchurchAirport', kind: 'car' },
 };
 
 export const branchForPath = (path: string): BranchDetails | undefined => {
@@ -169,7 +227,7 @@ export const branchFaqsForPath = (path: string): BranchFaq[] => {
   return [
     {
       question: `Where is James Blond Rentals in ${branch.city}?`,
-      answer: `Vehicles are collected from ${branchAddress(branch)}. Phone ${branch.phoneDisplay}.`,
+      answer: `Vehicles are collected from ${branchAddress(branch)}. Phone ${branch.phoneDisplay}.${branch.otherBranchNote ? ` ${branch.otherBranchNote}` : ''}`,
     },
     {
       question: `What are the ${branch.city} branch opening hours?`,

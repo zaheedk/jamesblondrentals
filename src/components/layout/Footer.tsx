@@ -210,16 +210,13 @@ const Footer = () => {
                 <Link to="/van-hire-hamilton" className="text-gray-300 hover:text-white transition-colors text-sm">Hamilton Van Hire</Link>
               </li>
               <li>
-                <Link to="/central-christchurch-truck-hire" className="text-gray-300 hover:text-white transition-colors text-sm">Christchurch Truck Hire</Link>
+                <Link to="/truck-hire-christchurch" className="text-gray-300 hover:text-white transition-colors text-sm">Christchurch Truck Hire</Link>
               </li>
               <li>
-                <Link to="/central-christchurch-van-hire" className="text-gray-300 hover:text-white transition-colors text-sm">Christchurch Van Hire</Link>
+                <Link to="/van-hire-christchurch" className="text-gray-300 hover:text-white transition-colors text-sm">Christchurch Van Hire</Link>
               </li>
               <li>
-                <Link to="/central-christchurch-car-hire" className="text-gray-300 hover:text-white transition-colors text-sm">Christchurch Car Hire</Link>
-              </li>
-              <li>
-                <Link to="/car-hire-christchurch" className="text-gray-300 hover:text-white transition-colors text-sm">Car Hire Christchurch (all locations)</Link>
+                <Link to="/car-hire-christchurch" className="text-gray-300 hover:text-white transition-colors text-sm">Christchurch Car Hire</Link>
               </li>
             </ul>
           </div>
@@ -232,10 +229,7 @@ const Footer = () => {
             <Link to="/car-hire-christchurch" className="text-gray-300 hover:text-white transition-colors text-sm">Car Hire Christchurch</Link>
             <Link to="/truck-hire-christchurch" className="text-gray-300 hover:text-white transition-colors text-sm">Truck Hire Christchurch</Link>
             <Link to="/van-hire-christchurch" className="text-gray-300 hover:text-white transition-colors text-sm">Van Hire Christchurch</Link>
-            <Link to="/central-christchurch-car-hire" className="text-gray-300 hover:text-white transition-colors text-sm">Central Christchurch Car Hire</Link>
             <Link to="/long-term-car-hire-christchurch" className="text-gray-300 hover:text-white transition-colors text-sm">Long Term Car Hire Christchurch</Link>
-            <Link to="/central-christchurch-truck-hire" className="text-gray-300 hover:text-white transition-colors text-sm">Central Christchurch Truck Hire</Link>
-            <Link to="/central-christchurch-van-hire" className="text-gray-300 hover:text-white transition-colors text-sm">Central Christchurch Van Hire</Link>
             <Link to="/airport/christchurch" className="text-gray-300 hover:text-white transition-colors text-sm">Christchurch Airport Branch</Link>
             <Link to="/contact/christchurch" className="text-gray-300 hover:text-white transition-colors text-sm">Contact Christchurch Airport</Link>
             <Link to="/contact/christchurch-central" className="text-gray-300 hover:text-white transition-colors text-sm">Contact Central Christchurch</Link>

@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Phone, MapPin, Car, Plane, Snowflake, Route } from 'lucide-react';
@@ -220,7 +221,7 @@ const ChristchurchCarHire = () => {
             </div>
             <h2 className="font-serif text-2xl md:text-3xl mb-3">Central Christchurch — 515 Moorhouse Ave</h2>
             <p className="text-muted-foreground">Five minutes from Cathedral Square, the Bus Interchange and Hagley Park. Free parking while you complete paperwork.</p>
-            <Link to="/central-christchurch-car-hire" className="mt-5 inline-flex items-center gap-2 text-sm font-medium border-b border-foreground pb-1 hover:text-primary hover:border-primary">
+            <Link to="/contact/christchurch-central" className="mt-5 inline-flex items-center gap-2 text-sm font-medium border-b border-foreground pb-1 hover:text-primary hover:border-primary">
               City branch details <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -315,8 +316,8 @@ const ChristchurchCarHire = () => {
         <h2 className="font-serif text-3xl md:text-4xl mb-8">Van and truck hire from the same team</h2>
         <div className="grid md:grid-cols-3 gap-6">
           {[
-            { to: '/central-christchurch-van-hire', label: 'Christchurch Van Hire', d: 'Cargo vans for moves, deliveries and courier work.' },
-            { to: '/central-christchurch-truck-hire', label: 'Christchurch Truck Hire', d: '2-tonne and 3-tonne moving trucks with tail-lift options.' },
+            { to: '/van-hire-christchurch', label: 'Christchurch Van Hire', d: 'Cargo vans for moves, deliveries and courier work.' },
+            { to: '/truck-hire-christchurch', label: 'Christchurch Truck Hire', d: '2-tonne and 3-tonne moving trucks with tail-lift options.' },
             { to: '/one-way-car-hire', label: 'One-Way Car Hire NZ', d: 'Drive Christchurch → Queenstown, Nelson, Picton or the North Island.' },
           ].map((r) => (
             <Link key={r.to} to={r.to} className="p-6 border border-border rounded-2xl hover:border-primary hover:bg-primary/5 transition-colors">
@@ -362,6 +363,7 @@ const ChristchurchCarHire = () => {
           ))}
         </dl>
       </section>
+      <BranchDetails path="/car-hire-christchurch" />
     </div>
   );
 };

@@ -294,7 +294,7 @@ const CarRentalChristchurchAirport = () => {
             <Link to="/car-hire-christchurch" className="underline hover:text-primary">Christchurch car hire</Link>
             <Link to="/van-hire-christchurch" className="underline hover:text-primary">Van hire Christchurch</Link>
             <Link to="/one-way-car-hire" className="underline hover:text-primary">One-way hire</Link>
-            <Link to="/christchurch-minibus-hire" className="underline hover:text-primary">Minibus hire (quote on request)</Link>
+            <Link to="/12-seater-van-hire-christchurch" className="underline hover:text-primary">Minibus hire (quote on request)</Link>
           </div>
         </div>
       </section>

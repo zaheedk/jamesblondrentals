@@ -42,10 +42,10 @@ const MATRIX: Record<CityKey, Partial<Record<VehicleType, { to: string; label?: 
     trailers: { to: "/trailer-hire-wellington" },
   },
   christchurch: {
-    vans: { to: "/christchurch-van-hire" },
-    trucks: { to: "/christchurch-truck-rentals" },
-    minibuses: { to: "/christchurch-minibus-hire" },
-    cars: { to: "/christchurch-car-hire" },
+    vans: { to: "/van-hire-christchurch" },
+    trucks: { to: "/truck-hire-christchurch" },
+    minibuses: { to: "/12-seater-van-hire-christchurch" },
+    cars: { to: "/car-hire-christchurch" },
     trailers: { to: "/trailer-hire-christchurch" },
   },
   hamilton: {

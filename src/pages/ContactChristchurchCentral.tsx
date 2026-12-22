@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 
 import React from 'react';
 import { Link } from 'react-router-dom';
@@ -12,7 +13,7 @@ import { bookingHowTo, pickupHowTo } from '@/seo/howToJsonLd';
 const ContactChristchurchCentral = () => {
   return (
     <div className="container mx-auto px-4 py-12">
-    <PageSEO title="Contact Christchurch Central – James Blond Rentals" description="Contact our Christchurch Central branch for convenient city vehicle hire. Address, phone and opening hours available." canonical="/contact/christchurch-central" />
+    <PageSEO title="James Blond Rentals Christchurch Central | Truck, Van & Car Hire in Waltham" description="James Blond Rentals Christchurch Central, 515 Moorhouse Avenue, Waltham. Truck, van, car and 12-seater hire. Open 7 days, 8am to 5pm. Phone 0800 525 663." canonical="/contact/christchurch-central" />
     <JsonLd
       data={{
         "@context": "https://schema.org",
@@ -193,6 +194,7 @@ const ContactChristchurchCentral = () => {
           </CardContent>
         </Card>
       </div>
+      <BranchDetails path="/contact/christchurch-central" />
     </div>
   );
 };

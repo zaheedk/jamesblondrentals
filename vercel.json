@@ -61,6 +61,31 @@
       "statusCode": 301
     },
     {
+      "source": "/small-truck-hire-christchurch",
+      "destination": "/truck-hire-christchurch",
+      "statusCode": 301
+    },
+    {
+      "source": "/central-christchurch-truck-hire",
+      "destination": "/truck-hire-christchurch",
+      "statusCode": 301
+    },
+    {
+      "source": "/central-christchurch-van-hire",
+      "destination": "/van-hire-christchurch",
+      "statusCode": 301
+    },
+    {
+      "source": "/christchurch-minibus-hire",
+      "destination": "/12-seater-van-hire-christchurch",
+      "statusCode": 301
+    },
+    {
+      "source": "/central-christchurch-car-hire",
+      "destination": "/car-hire-christchurch",
+      "statusCode": 301
+    },
+    {
       "source": "/moving-truck-rental",
       "destination": "/truck-hire",
       "statusCode": 301

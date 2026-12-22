@@ -261,7 +261,7 @@ const CarHireChristchurchFromUK = () => (
               A 7-seat SUV or a 10 to 12-seat minibus keeps everyone together. Child and booster
               seats can be added at booking.
             </p>
-            <Link to="/christchurch-minibus-hire" className="text-primary hover:underline text-sm font-medium">
+            <Link to="/12-seater-van-hire-christchurch" className="text-primary hover:underline text-sm font-medium">
               → Christchurch minibus hire
             </Link>
           </CardContent>
@@ -315,7 +315,7 @@ const CarHireChristchurchFromUK = () => (
           { to: '/car-hire-christchurch', label: 'Christchurch car hire (local rates)' },
           { to: '/airport/christchurch', label: 'Christchurch Airport pickup' },
           { to: '/car-hire-new-zealand-from-uk', label: 'NZ car hire from the UK' },
-          { to: '/christchurch-van-hire', label: 'Christchurch van hire' },
+          { to: '/van-hire-christchurch', label: 'Christchurch van hire' },
           { to: '/price-guide', label: 'Price guide' },
           { to: '/contact/christchurch', label: 'Contact our Christchurch branch' },
         ].map((l) => (

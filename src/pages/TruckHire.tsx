@@ -17,7 +17,6 @@ const cityLinks = [
   { name: 'West Auckland', path: '/west-auckland-truck-rentals-hire', blurb: 'Collect in Glen Eden for furniture and house moves around Henderson, Te Atatū and Westgate.' },
   { name: 'Wellington', path: '/truck-hire-wellington', blurb: 'CBD-friendly truck sizes for inner-city apartments, Hutt Valley and Porirua moves.' },
   { name: 'Christchurch', path: '/truck-hire-christchurch', blurb: 'Affordable furniture and moving trucks across greater Christchurch.' },
-  { name: 'Central Christchurch', path: '/central-christchurch-truck-hire', blurb: 'Inner-city CBD branch, easy pickup for short urban moves.' },
   { name: 'Hamilton', path: '/truck-hire-hamilton', blurb: 'Waikato truck hire for residential, commercial and trade jobs.' },
 ];
 

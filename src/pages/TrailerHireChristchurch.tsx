@@ -2,7 +2,7 @@ import SimpleHubPage from './SimpleHubPage';
 
 const cities = [
   { name: 'Christchurch Truck Hire', to: '/truck-hire-christchurch' },
-  { name: 'Christchurch Van Hire', to: '/christchurch-van-hire' },
+  { name: 'Christchurch Van Hire', to: '/van-hire-christchurch' },
   { name: 'Christchurch Car Hire', to: '/car-hire-christchurch' },
   { name: 'Contact Christchurch', to: '/contact/christchurch' },
   { name: 'Cheap Trailer Hire NZ', to: '/cheap-trailer-hire' },

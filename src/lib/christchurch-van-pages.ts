@@ -122,16 +122,16 @@ export const christchurchVanPages: ChristchurchVanPage[] = [
   {
     slug: '12-seater-van-hire-christchurch',
     path: '/12-seater-van-hire-christchurch',
-    metaTitle: '12 Seater Van Hire Christchurch — Minibus Rental from $149/day',
+    metaTitle: '12 Seater Van Hire Christchurch — Minibus Rental on a Car Licence',
     metaDescription:
-      '12 seater van hire in Christchurch for sports teams, weddings, ski trips and airport shuttles. Automatic minibus, car licence, from $149/day.',
+      '12 seater van hire in Christchurch for sports teams, weddings, ski trips and airport shuttles. Automatic minibus on a car licence. Rates quoted for your dates; schools $210/day.',
     eyebrow: 'Christchurch · 12-Seat Minibus',
     h1: '12 Seater Van Hire in Christchurch',
     intro:
       'Twelve seats, twelve seatbelts, air-con and boot space behind row four. Our 12-seat minibus is the easy answer for Christchurch sports teams, ski trips to Mt Hutt, wedding shuttles and airport runs.',
     heroImage: minibus,
     heroAlt: '12 seater van for hire in Christchurch',
-    fromPrice: '$149',
+    fromPrice: 'Quote',
     recommendedVanSlug: '/fleet/minibus/12-seat-minibus',
     recommendedVanName: '12-Seat Minibus',
     locationName: 'Christchurch',

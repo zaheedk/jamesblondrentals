@@ -260,7 +260,7 @@ const CarHireChristchurchAirportFromAustralia = () => (
         {[
           ['Couples', 'A Premium Compact or Midsize is economical on fuel and easy to park in towns.', '/fleet/cars'],
           ['Families & ski trips', 'A Premium SUV or 7-Seater SUV gives room for luggage, ski gear and kids, plus AWD options for winter roads.', '/fleet/cars'],
-          ['Groups of 8–12', 'Our 8-seaters and 10–12 seat minibuses keep everyone together. Quotes on request.', '/christchurch-minibus-hire'],
+          ['Groups of 8–12', 'Our 8-seaters and 10–12 seat minibuses keep everyone together. Quotes on request.', '/12-seater-van-hire-christchurch'],
         ].map(([t, b, to]) => (
           <Card key={t}><CardContent className="p-6">
             <h3 className="font-semibold text-lg mb-2">{t}</h3>

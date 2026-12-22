@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { ArrowRight, Phone, MapPin, Truck, GraduationCap } from 'lucide-react';
@@ -118,8 +119,8 @@ const ChristchurchVanSubPage = ({ page: pageProp }: Props) => {
           <div className="relative w-full max-w-md">
             <img src={page.heroImage} alt={page.heroAlt} className="w-full aspect-square object-cover rounded-3xl shadow-2xl" loading="eager" />
             <div className="absolute -bottom-5 -left-5 bg-primary text-primary-foreground px-5 py-3 rounded-xl shadow-xl">
-              <p className="text-[10px] uppercase tracking-widest opacity-80">From</p>
-              <p className="font-extrabold text-2xl leading-none">{page.fromPrice} / day</p>
+              <p className="text-[10px] uppercase tracking-widest opacity-80">{page.fromPrice === 'Quote' ? 'Price' : 'From'}</p>
+              <p className="font-extrabold text-2xl leading-none">{page.fromPrice === 'Quote' ? 'Quoted for your dates' : `${page.fromPrice} / day`}</p>
             </div>
           </div>
         </div>
@@ -205,6 +206,7 @@ const ChristchurchVanSubPage = ({ page: pageProp }: Props) => {
           </div>
         </div>
       </section>
+      <BranchDetails path={page.path} />
     </div>
   );
 };

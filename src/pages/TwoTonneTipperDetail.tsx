@@ -161,8 +161,7 @@ const TwoTonneTipperDetail = () => {
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland Truck Hire</Link>
           <Link to="/west-auckland-truck-rentals-hire" className="text-primary hover:underline">West Auckland</Link>
           <Link to="/truck-hire-wellington" className="text-primary hover:underline">Wellington Truck Hire</Link>
-          <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch Truck Hire</Link>
-          <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">Central Christchurch</Link>
+          <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch Truck Hire</Link>
           <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton Truck Hire</Link>
         </div>
       </div>
@@ -174,7 +173,7 @@ const TwoTonneTipperDetail = () => {
         </p>
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland Truck Hire</Link>
-          <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch Truck Hire</Link>
+          <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch Truck Hire</Link>
           <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton Truck Hire</Link>
         </div>
       </div>
@@ -186,7 +185,7 @@ const TwoTonneTipperDetail = () => {
             <div>
               <h3 className="font-bold text-lg">Where can I hire a tipper truck in New Zealand?</h3>
               <p className="text-gray-700">
-                James Blond Rentals offers 2-tonne tipper trucks for construction and landscaping in <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland</Link>, <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch</Link>, and <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton</Link>. Book online or call your nearest branch.
+                James Blond Rentals offers 2-tonne tipper trucks for construction and landscaping in <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">Auckland</Link>, <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch</Link>, and <Link to="/truck-hire-hamilton" className="text-primary hover:underline">Hamilton</Link>. Book online or call your nearest branch.
               </p>
             </div>
             <div>
@@ -200,7 +199,7 @@ const TwoTonneTipperDetail = () => {
             <div>
               <h3 className="font-bold text-lg">Can I hire a tipper truck for rubbish removal in Christchurch?</h3>
               <p className="text-gray-700">
-                Absolutely. Our 2-tonne tipper is popular for construction debris and garden waste removal in <Link to="/christchurch-truck-rentals" className="text-primary hover:underline">Christchurch</Link> and <Link to="/central-christchurch-truck-hire" className="text-primary hover:underline">central Christchurch</Link>. Book online for same-day or next-day hire.
+                Absolutely. Our 2-tonne tipper is popular for construction debris and garden waste removal in <Link to="/truck-hire-christchurch" className="text-primary hover:underline">Christchurch</Link>. Book online for same-day or next-day hire.
               </p>
             </div>
             <div>
@@ -236,7 +235,7 @@ const TwoTonneTipperDetail = () => {
             <Link to="/auckland-truck-rentals-hire?truck=2-tonne-tipper#booking">Auckland Truck Hire</Link>
           </Button>
           <Button asChild className="bg-white text-primary hover:bg-white/90 font-semibold">
-            <Link to="/christchurch-truck-rentals?truck=2-tonne-tipper#booking">Christchurch Truck Hire</Link>
+            <Link to="/truck-hire-christchurch?truck=2-tonne-tipper#booking">Christchurch Truck Hire</Link>
           </Button>
           <Button asChild className="bg-white text-primary hover:bg-white/90 font-semibold">
             <Link to="/truck-hire-hamilton?truck=2-tonne-tipper#booking">Hamilton Truck Hire</Link>
