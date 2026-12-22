@@ -52,7 +52,7 @@ const faqData = [
     question: "Can I return after hours?",
     answer: (
       <>
-        No, we do not offer after hours pickup and drop-off. All vehicles must be collected and returned during our business hours.
+        After-hours pickup and drop-off are available only at airport locations, by prior arrangement. City branches operate during opening hours only. Commercial vehicles must return to a city branch during opening hours.
       </>
     ),
   },
@@ -410,7 +410,7 @@ const FAQ = () => (
           { q: "Can I use my overseas licence?", a: "Yes, provided the licence is in English or accompanied by an acceptable translation or IDP. All drivers must comply with NZTA requirements." },
           { q: "Is there a security bond or deposit?", a: "Yes, a bond is required. The amount varies by vehicle and insurance option and can be held on a credit card or paid by debit card." },
           { q: "Is there a mileage limit?", a: "Cars and standard vans come with unlimited mileage. Commercial vehicles such as trucks and trailers have a per-kilometre mileage charge." },
-          { q: "Can I return after hours?", a: "No, after-hours pickup and drop-off are not offered. All vehicles must be collected and returned during business hours." },
+          { q: "Can I return after hours?", a: "After-hours pickup and drop-off are available only at airport locations, by prior arrangement. City branches operate during opening hours only. Commercial vehicles must return to a city branch during opening hours." },
           { q: "Do I need to refuel before returning?", a: "Yes, vehicles must be refuelled to the same level as supplied or refuelling charges may apply." },
           { q: "Can I add extra drivers?", a: "Yes, at no extra cost. Additional drivers must meet age and licensing conditions and be registered at pick-up." },
           { q: "What is your cancellation policy?", a: "Contact us as soon as possible to cancel or change a booking. Cancellations less than 24 hours in advance may incur charges." },

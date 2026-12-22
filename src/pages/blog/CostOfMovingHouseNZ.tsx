@@ -187,7 +187,7 @@ const CostOfMovingHouseNZ = () => (
       <p>
         <Link to="/booking">→ Book a moving truck</Link><br />
         <Link to="/fleet/trucks">→ Browse the truck fleet</Link><br />
-        <Link to="/moving-truck-hire-auckland">→ Auckland moving truck hire</Link><br />
+        <Link to="/auckland-truck-rentals-hire">→ Auckland moving truck hire</Link><br />
         <Link to="/truck-hire-wellington">→ Wellington truck hire</Link><br />
         <Link to="/truck-hire-christchurch">→ Christchurch truck hire</Link>
       </p>

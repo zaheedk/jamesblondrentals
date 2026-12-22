@@ -13,7 +13,7 @@ Score lever left on the account.
 - `/hamilton-minibus-hire`
 - `/furniture-truck-hire-hamilton`
 - `/moving-truck-hire-hamilton`
-- `/moving-truck-hire-auckland`
+- `/auckland-truck-rentals-hire` (now includes the former moving-truck page)
 - `/van-hire-hamilton`, `/truck-hire-hamilton`
 - `/west-auckland-van-hire`, `/west-auckland-truck-rentals-hire`
 - `/central-christchurch-{car,van,truck}-hire`
@@ -34,7 +34,7 @@ Only the deltas vs v1 are shown. Keep everything else from v1 as-is.
 | Van Hire – Hamilton | `/van-hire-hamilton` |
 | Cargo Van – Auckland Airport | `/auckland-airport-cargo-van-rentals-hire` |
 | Cargo Van – Central / South / West Auckland | `/central-auckland-cargo-van-rentals-hire`, `/south-auckland-cargo-van-rentals-hire`, `/west-auckland-cargo-van-rentals-hire` |
-| Truck Hire – Auckland (moving) | `/moving-truck-hire-auckland` |
+| Truck Hire – Auckland (moving) | `/auckland-truck-rentals-hire` |
 | Truck Hire – Wellington | `/truck-hire-wellington` |
 | Truck Hire – Christchurch | `/truck-hire-christchurch` |
 | Truck Hire – Hamilton | `/truck-hire-hamilton` |
@@ -79,7 +79,7 @@ All actions in v1 §2 are still valid — nothing has been done at the account l
 Do these in the same pass as the LP repointing:
 
 - Pause broad `+van`, `+moving +trailer +rental`, `+hireace +near +me`, `+handy +rentals`, `+car +rental +cost`
-- Convert `+moving +truck +hire` → phrase `"moving truck hire"` → `/moving-truck-hire-auckland` (**LP now exists**)
+- Convert `+moving +truck +hire` → phrase `"moving truck hire"` → `/auckland-truck-rentals-hire` (**LP now exists**)
 - Convert `+truck +hire +wellington` / `+truck +rental +wellington` → phrase → `/truck-hire-wellington`
 - Convert `12 seater van hire near me` (broad) → exact `[12 seater van hire]` → geo-split to the 3 new dedicated 12-seater LPs
 

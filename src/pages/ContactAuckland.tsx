@@ -68,7 +68,7 @@ const ContactAuckland = () => {
             name: "Can I pick up or drop off my rental outside opening hours?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Yes — after-hours pick up and drop off are available on request. Contact our Auckland Glen Eden branch on 0800 525 663 to arrange this in advance.",
+              text: "After-hours pickup and drop-off are available only at our airport locations, by prior arrangement. Our Glen Eden city branch operates during opening hours only.",
             },
           },
           {
@@ -156,7 +156,7 @@ const ContactAuckland = () => {
                 <span>8:00 AM - 5:00 PM</span>
               </div>
               <div className="mt-4 text-sm text-gray-600">
-                <p>After hours pick up and drop off available on request</p>
+                <p>After-hours pickup and drop-off are available at airport locations only, by prior arrangement.</p>
               </div>
             </div>
           </CardContent>

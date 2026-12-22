@@ -134,7 +134,6 @@ import LargeHandTrolleyDetail from "./pages/LargeHandTrolleyDetail"; // Import t
 import WestAucklandTruckRentals from "./pages/WestAucklandTruckRentals"; // Import the new West Auckland Truck Rentals page
 import WestAucklandVanHire from "./pages/WestAucklandVanHire";
 import AucklandTruckRentals from "./pages/AucklandTruckRentals"; // Import the new Auckland Truck Rentals page
-import MovingTruckHire from "./pages/MovingTruckHire";
 import TruckHire from "./pages/TruckHire";
 import WellingtonTruckRentals from "./pages/WellingtonTruckRentals";
 import ChristchurchTruckRentals from "./pages/ChristchurchTruckRentals";
@@ -427,7 +426,7 @@ const App = () => {
                 <Route path="/west-auckland-truck-rentals-hire" element={<WestAucklandTruckRentals />} />
                 <Route path="/west-auckland-van-hire" element={<WestAucklandVanHire />} />
                 <Route path="/auckland-truck-rentals-hire" element={<AucklandTruckRentals />} />
-                <Route path="/moving-truck-hire-auckland" element={<MovingTruckHire />} />
+                <Route path="/moving-truck-hire-auckland" element={<Navigate to="/auckland-truck-rentals-hire" replace />} />
                 <Route path="/truck-hire" element={<TruckHire />} />
                 <Route path="/one-way-car-hire" element={<OneWayCarHire />} />
                 <Route path="/one-way-car-hire/:slug" element={<OneWayRoutePage />} />

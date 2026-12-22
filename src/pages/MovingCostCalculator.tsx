@@ -153,8 +153,8 @@ const MovingCostCalculatorPage = () => {
           <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">
             Truck hire Auckland
           </Link>
-          <Link to="/moving-truck-hire-auckland" className="text-primary hover:underline">
-            Moving truck hire
+          <Link to="/auckland-truck-rentals-hire" className="text-primary hover:underline">
+            Moving truck hire Auckland
           </Link>
           <Link to="/cargo-van-hire" className="text-primary hover:underline">
             Cargo van hire

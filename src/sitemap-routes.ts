@@ -136,7 +136,6 @@ export const sitemapRoutes: SitemapRoute[] = [
   { path: '/car-hire-auckland', priority: 0.9, changefreq: 'weekly' },
   { path: '/car-hire-christchurch', priority: 0.9, changefreq: 'weekly' },
   { path: '/truck-hire', priority: 0.9, changefreq: 'weekly' },
-  { path: '/moving-truck-hire-auckland', priority: 0.9, changefreq: 'weekly' },
   { path: '/ute-hire', priority: 0.9, changefreq: 'weekly' },
   { path: '/pickup-truck-rental', priority: 0.9, changefreq: 'weekly' },
   { path: '/tipper-truck-hire', priority: 0.9, changefreq: 'weekly' },

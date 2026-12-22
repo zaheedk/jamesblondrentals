@@ -29,6 +29,7 @@ describe('merged Hamilton, Wellington and Christchurch pages', () => {
     '/christchurch-minibus-hire': '/12-seater-van-hire-christchurch',
     '/central-christchurch-car-hire': '/car-hire-christchurch',
     '/furniture-truck-hire-auckland': '/auckland-truck-rentals-hire',
+    '/moving-truck-hire-auckland': '/auckland-truck-rentals-hire',
   };
 
   it('forwards every merged address permanently to a page that is still listed', () => {

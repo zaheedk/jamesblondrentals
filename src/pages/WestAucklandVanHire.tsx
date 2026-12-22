@@ -209,7 +209,7 @@ const WestAucklandVanHire = () => {
             { to: '/west-auckland-truck-rentals-hire', label: 'West Auckland Truck Hire' },
             { to: '/west-auckland-cargo-van-rentals-hire', label: 'West Auckland Cargo Vans' },
             { to: '/auckland-van-hire', label: 'Auckland Van Hire' },
-            { to: '/moving-truck-hire-auckland', label: 'Moving Truck Auckland' },
+            { to: '/auckland-truck-rentals-hire', label: 'Moving Truck Auckland' },
           ].map((l) => (
             <Link key={l.to} to={l.to} className="border rounded-lg p-3 hover:border-primary hover:bg-primary/5 text-sm font-medium">
               {l.label}

@@ -32,7 +32,6 @@ const CITY_CONFIGS: CityConfig[] = [
       '/car-hire-auckland': 'Car Hire',
       '/auckland-truck-rentals-hire': 'Truck Hire',
       '/west-auckland-truck-rentals-hire': 'West Auckland Truck Hire',
-      '/moving-truck-hire-auckland': 'Moving Truck Hire',
       '/12-seater-van-hire-auckland': '12-Seater Van Hire',
       '/west-auckland-cargo-van-rentals-hire': 'West Auckland Cargo Van Hire',
       '/south-auckland-cargo-van-rentals-hire': 'South Auckland Cargo Van Hire',

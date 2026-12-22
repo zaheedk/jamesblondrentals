@@ -132,7 +132,7 @@ const Contact = () => {
               name: "Can I pick up or drop off my rental outside opening hours?",
               acceptedAnswer: {
                 "@type": "Answer",
-                text: "Yes — after-hours pick up and drop off are available on request. Contact us on 0800 525 663 to arrange this in advance.",
+                text: "After-hours pickup and drop-off are available only at our airport locations. Contact us on 0800 525 663 to arrange this in advance; city branches operate during opening hours only.",
               },
             },
             {

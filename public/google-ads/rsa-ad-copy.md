@@ -36,7 +36,7 @@ Headlines: max 30 chars · Descriptions: max 90 chars. All counts verified ≤ l
 ### Sitelinks
 - Premium Auto Van → `/fleet/vans/premium-van`
 - Jumbo Van Diesel → `/fleet/vans/jumbo-van`
-- Moving Truck Hire → `/moving-truck-hire-auckland`
+- Moving Truck Hire → `/auckland-truck-rentals-hire`
 - One-Way Rentals → `/one-way-car-hire`
 
 ### Callouts

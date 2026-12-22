@@ -48,7 +48,7 @@ Repoint these ad groups to dedicated LPs to lift Quality Score:
 | Cargo Van – Wellington | `/fleet/vans` | `/cargo-van-hire-wellington` |
 | Truck Hire – Wellington | `/` | `/truck-hire-wellington` |
 | Truck Hire – Christchurch | `/` | `/truck-hire-christchurch` |
-| Moving Truck – Auckland | `/` | `/moving-truck-hire-auckland` |
+| Moving Truck – Auckland | `/` | `/auckland-truck-rentals-hire` |
 | Tipper | `/` | `/tipper-truck-hire` |
 | Tail-lift / box truck | `/fleet/trucks` | `/fleet/trucks/2-tonne-box-12m3-tail` |
 | Minibus / 12-seater | `/` | `/wellington-minibus-hire` |

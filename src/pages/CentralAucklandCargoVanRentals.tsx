@@ -347,8 +347,8 @@ const CentralAucklandCargoVanRentals = () => {
           <div className="border rounded-lg p-4">
             <h3 className="font-bold mb-2">Are after-hours returns available in Central Auckland?</h3>
             <p className="text-gray-600">
-              Yes, we offer secure after-hours drop-off options at our Central Auckland location for your convenience. 
-              Details will be provided at the time of pickup.
+              No. Commercial vans must be returned to a city branch during opening hours.
+              After-hours pickup and drop-off are available only at airport locations and are not available for commercial vehicle returns.
             </p>
           </div>
         </div>

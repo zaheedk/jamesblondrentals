@@ -94,7 +94,7 @@ const TrailerHireHamilton = () => (
       { q: 'How heavy can I load a Hamilton trailer?', a: 'Each trailer has a clearly stamped maximum gross weight. Caged trailers typically carry up to 750 kg unbraked; car transporters and braked trailers carry more. Don’t exceed the rated load — overloaded trailers are dangerous and uninsured.' },
       { q: 'Can I take a trailer outside Hamilton?', a: 'Yes — our trailers can be taken anywhere in New Zealand. One-way trailer hire between branches is available on request.' },
       { q: 'Do you supply tie-downs and ratchet straps?', a: 'Ratchet straps and rope are available as low-cost extras at the counter — strongly recommended for any open caged or car-transporter load.' },
-      { q: 'Can I pick up or drop off outside opening hours?', a: 'Yes — after-hours pick up and drop off are available on request. Phone 0800 525 663 to arrange in advance.' },
+      { q: 'Can I pick up or drop off outside opening hours?', a: 'Not at our Hamilton city branch. After-hours pickup and drop-off are available only at airport locations, by prior arrangement.' },
     ]}
   />
 );
