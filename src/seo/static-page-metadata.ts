@@ -85,10 +85,22 @@ const overrides: Record<string, Partial<Omit<StaticPageMetadata, 'path'>>> = {
     body: 'Cargo van hire in Hamilton from James Blond Rentals. Pick up at 17 Bandon Street, Frankton. Standard and jumbo cargo vans and 12-seat vans, driven on a standard NZ car licence. Search your dates for live prices. Same-day pickup is available in Hamilton and at all James Blond branches, subject to vehicle availability and branch opening hours.',
   },
   '/car-hire-hamilton': {
-    title: 'Cheap Car Hire Hamilton from $45/day | James Blond Rentals',
-    description: 'Car hire Hamilton from $45 per day. Compare economy, midsize and SUV rates — cheaper weekly and midweek prices, unlimited km options, no hidden fees. Book online.',
-    heading: 'Car Hire Hamilton — Economy Cars, Sedans and SUVs',
-    body: 'Car hire in Hamilton from James Blond Rentals. Pick up at 17 Bandon Street, Frankton. Economy cars, sedans and SUVs with weekly and midweek rates. Search your dates for live prices and availability.',
+    title: 'Car Rental Hamilton from $45/day | Car Hire in Frankton | James Blond',
+    description: 'Car rental in Hamilton from $45 per day. Economy cars, sedans and SUVs from 17 Bandon Street, Frankton. Open 7 days, same-day pickup, unlimited km on cars.',
+    heading: 'Car Rental Hamilton — Economy Cars, Sedans and SUVs from $45/day',
+    body: 'Car rental and car hire in Hamilton from James Blond Rentals. Pick up at 17 Bandon Street, Frankton, open 8am to 5pm, seven days a week. Economy cars, sedans and SUVs with unlimited kilometres and a $200 pickup bond. Same-day pickup is available, subject to availability and opening hours. Search your dates for live prices.',
+  },
+  '/west-auckland-car-hire': {
+    title: 'Car Rental West Auckland | Car Hire in Glen Eden | James Blond',
+    description: 'Car rental in West Auckland from 4004 Great North Road, Glen Eden. Economy cars, SUVs and 7-seaters near New Lynn, Henderson and Titirangi. Open 7 days, same-day pickup.',
+    heading: 'Car Rental West Auckland — Car Hire from Glen Eden',
+    body: 'Car rental and car hire in West Auckland from James Blond Rentals. Pick up at 4004 Great North Road, Glen Eden, open 8am to 5pm, seven days a week, minutes from Kelston, New Lynn, Titirangi, Henderson and Avondale. Economy cars, sedans, SUVs and 7-seaters with a $200 pickup bond. Same-day pickup is available, subject to availability and opening hours. Search your dates for live prices.',
+  },
+  '/long-term-car-hire-auckland': {
+    title: 'Long Term Car Rental Auckland | Monthly Car Hire | James Blond',
+    description: 'Long-term car rental in Auckland by the month. Unlimited km on cars, servicing and roadside assistance included, $200 bond. Pick up in Glen Eden or near Auckland Airport.',
+    heading: 'Long-Term Car Rental Auckland — Monthly Car Hire',
+    body: 'Long-term and monthly car rental in Auckland from James Blond Rentals. No maximum hire length, unlimited kilometres on cars, and servicing, WOF, registration and roadside assistance included. The pickup bond for a car is $200. Collect from 4004 Great North Road, Glen Eden, or 203 Kirkbride Road, Māngere, near Auckland Airport. Search your full dates for a live price, or call 0800 525 663 for a monthly quote.',
   },
   '/airport': {
     title: 'Airport Car Rental NZ | Auckland, Wellington & Christchurch',

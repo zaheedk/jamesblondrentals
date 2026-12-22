@@ -65,7 +65,7 @@ const WestAucklandCarHire = () => {
         name: 'Where is your West Auckland car hire branch?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Our West Auckland branch is in Glen Eden, minutes from Kelston, New Lynn, Titirangi, Henderson and Avondale. Call 0800 525 663 for directions. City returns are during opening hours only.',
+          text: 'Our West Auckland branch is at 4004 Great North Road, Glen Eden, minutes from Kelston, New Lynn, Titirangi, Henderson and Avondale. It is open 8am to 5pm, seven days a week. Pickups and returns are during opening hours; after-hours service is at our airport branch only.',
         },
       },
       {
@@ -82,6 +82,14 @@ const WestAucklandCarHire = () => {
         acceptedAnswer: {
           '@type': 'Answer',
           text: 'Yes. We have an Auckland Airport branch in Māngere, so a Glen Eden pickup with an airport drop-off can be arranged when you book.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'How much is the bond on a rental car?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'The pickup bond for a car is $200, held on a credit or debit card when you collect the car. It is separate from the rental charge. Prepaid cards are not accepted.',
         },
       },
       {
@@ -106,8 +114,8 @@ const WestAucklandCarHire = () => {
   return (
     <div className="bg-background text-foreground">
       <PageSEO
-        title="West Auckland Car Hire | Live Quotes from Glen Eden | James Blond"
-        description="Car hire in West Auckland from our Glen Eden branch — economy cars, SUVs and 7-seaters for Kelston, New Lynn, Titirangi, Henderson and Avondale. Check live prices for your dates."
+        title="Car Rental West Auckland | Car Hire in Glen Eden | James Blond"
+        description="Car rental in West Auckland from 4004 Great North Road, Glen Eden. Economy cars, SUVs and 7-seaters near New Lynn, Henderson and Titirangi. Open 7 days, same-day pickup."
         canonical="/west-auckland-car-hire"
       />
       <JsonLd data={faqJsonLd} />
@@ -120,13 +128,14 @@ const WestAucklandCarHire = () => {
                 West Auckland · Glen Eden branch
               </p>
               <h1 className="font-serif text-5xl md:text-7xl leading-[1.02] tracking-tight">
-                Car hire in West Auckland,
+                Car rental in West Auckland,
                 <span className="italic text-primary"> close to home.</span>
               </h1>
               <p className="mt-8 text-lg md:text-xl text-muted-foreground max-w-xl">
-                A local branch instead of an airport queue. Late-model cars and SUVs from
-                Glen Eden, minutes from Kelston, New Lynn, Titirangi, Henderson and
-                Avondale — booked online, ready when you arrive.
+                Hire a car from our West Auckland branch at 4004 Great North Road, Glen Eden —
+                open 8am to 5pm, seven days a week. Economy cars, sedans, SUVs and 7-seaters,
+                minutes from Kelston, New Lynn, Titirangi, Henderson and Avondale, with same-day
+                pickup when a car is free.
               </p>
               <p className="mt-4 text-sm text-muted-foreground max-w-xl">
                 Also from this branch:{' '}
@@ -138,7 +147,9 @@ const WestAucklandCarHire = () => {
                 Want every Auckland option?{' '}
                 <Link to="/car-hire-auckland" className="underline hover:text-primary font-medium">View the Auckland car hire hub</Link>
                 {' '}or{' '}
-                <Link to="/long-term-car-hire-auckland" className="underline hover:text-primary font-medium">long-term car hire</Link>.
+                <Link to="/long-term-car-hire-auckland" className="underline hover:text-primary font-medium">long-term car rental in Auckland</Link>.
+                {' '}Flying out afterwards? See{' '}
+                <Link to="/auckland-airport-car-rentals" className="underline hover:text-primary font-medium">Auckland Airport car rental</Link>.
               </p>
               <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
                 <Button asChild size="lg" className="rounded-full px-7">

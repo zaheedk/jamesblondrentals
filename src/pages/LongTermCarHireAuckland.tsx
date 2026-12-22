@@ -1,3 +1,4 @@
+import BranchDetails from '@/components/BranchDetails';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Phone, Check } from 'lucide-react';
@@ -24,6 +25,15 @@ const included = [
   'Cars, SUVs, 7-seaters, vans and utes on the same terms',
 ];
 
+const atAGlance = [
+  ['Hire length', 'No maximum. Book a month, a season or longer, and extend if your plans change, subject to availability.'],
+  ['Kilometres', 'Unlimited kilometres on cars, so a long hire is not capped by distance.'],
+  ['Bond', '$200 for a car, held on a credit or debit card at pickup and separate from the rental charge.'],
+  ['Drivers', 'Aged 21 or over with a full licence held for at least 12 months.'],
+  ['Pickup', '4004 Great North Road, Glen Eden, or 203 Kirkbride Road, Māngere, near Auckland Airport. Both open 8am to 5pm, seven days.'],
+  ['Price', 'Search your full dates for a live price, or call 0800 525 663 for a monthly quote.'],
+];
+
 const LongTermCarHireAuckland = () => {
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -43,6 +53,22 @@ const LongTermCarHireAuckland = () => {
         acceptedAnswer: {
           '@type': 'Answer',
           text: 'Search your full hire period for live availability and current prices. Rates depend on vehicle class, hire length and season; a longer hire is not always cheaper per day during peak periods. Call 0800 525 663 if your dates need a tailored quote.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Is there a maximum hire length or a kilometre limit?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'No. There is no maximum hire length, and cars come with unlimited kilometres. Vans and utes have a per-kilometre charge, shown when you search your dates.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'How much is the bond on a long-term rental car?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'The pickup bond for a car is $200, held on a credit or debit card when you collect it. It is separate from the rental charge. Prepaid cards are not accepted.',
         },
       },
       {
@@ -75,8 +101,8 @@ const LongTermCarHireAuckland = () => {
   return (
     <div className="bg-background text-foreground">
       <PageSEO
-        title="Long Term Car Hire Auckland | Weekly & Monthly Rates | James Blond"
-        description="Long-term and monthly car hire in Auckland. Weekly and monthly rates, servicing and roadside assistance included, pickup in West Auckland or at Auckland Airport."
+        title="Long Term Car Rental Auckland | Monthly Car Hire | James Blond"
+        description="Long-term car rental in Auckland by the month. Unlimited km on cars, servicing and roadside assistance included, $200 bond. Pick up in Glen Eden or near Auckland Airport."
         canonical="/long-term-car-hire-auckland"
       />
       <JsonLd data={faqJsonLd} />
@@ -89,19 +115,22 @@ const LongTermCarHireAuckland = () => {
                 Auckland · Weekly & monthly hire
               </p>
               <h1 className="font-serif text-5xl md:text-7xl leading-[1.02] tracking-tight">
-                Long-term car hire in Auckland,
+                Long-term car rental in Auckland,
                 <span className="italic text-primary"> without buying.</span>
               </h1>
               <p className="mt-8 text-lg md:text-xl text-muted-foreground max-w-xl">
-                A car for a month, a season or the length of a contract — servicing, WOF,
-                registration and roadside assistance all on us. Pick up in Glen Eden or at
-                Auckland Airport and hand it back when you're done.
+                Rent a car in Auckland for a month, a season or the length of a contract, with
+                unlimited kilometres on cars and servicing, WOF, registration and roadside
+                assistance all on us. Pick up at 4004 Great North Road, Glen Eden, or near
+                Auckland Airport in Māngere, and hand it back when you're done.
               </p>
               <p className="mt-4 text-sm text-muted-foreground max-w-xl">
                 Shorter trip?{' '}
                 <Link to="/car-hire-auckland" className="underline hover:text-primary font-medium">See daily car hire in Auckland</Link>
                 {' '}or{' '}
-                <Link to="/west-auckland-car-hire" className="underline hover:text-primary font-medium">our West Auckland branch</Link>.
+                <Link to="/west-auckland-car-hire" className="underline hover:text-primary font-medium">car rental in West Auckland</Link>.
+                {' '}Leaving the car in another city? See{' '}
+                <Link to="/one-way-car-hire" className="underline hover:text-primary font-medium">one-way car hire</Link>.
               </p>
               <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
                 <Button asChild size="lg" className="rounded-full px-7">
@@ -124,6 +153,22 @@ const LongTermCarHireAuckland = () => {
               />
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="border-t border-border bg-muted/40">
+        <div className="container mx-auto px-6 py-16">
+          <h2 className="font-serif text-4xl md:text-5xl leading-tight max-w-2xl">
+            Long-term car rental at a glance.
+          </h2>
+          <dl className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-8">
+            {atAGlance.map(([term, detail]) => (
+              <div key={term} className="border-t border-border pt-5">
+                <dt className="text-sm tracking-[0.2em] uppercase text-primary">{term}</dt>
+                <dd className="mt-2 text-muted-foreground">{detail}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
@@ -208,6 +253,7 @@ const LongTermCarHireAuckland = () => {
           ))}
         </dl>
       </section>
+      <BranchDetails path="/long-term-car-hire-auckland" />
     </div>
   );
 };

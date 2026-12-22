@@ -137,6 +137,8 @@ const AucklandAirportCarRentals = () => {
         </div>
         <div className="mt-6 text-sm">
           <Link to="/car-hire-auckland" className="text-primary hover:underline font-medium">Not flying in? See car hire in Auckland city →</Link>
+          <span className="mx-2 text-muted-foreground">·</span>
+          <Link to="/long-term-car-hire-auckland" className="text-primary hover:underline font-medium">Staying a month or more? Long-term car rental in Auckland →</Link>
         </div>
       </section>
 

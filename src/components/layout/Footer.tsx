@@ -77,10 +77,10 @@ const Footer = () => {
                 <Link to="/car-hire-auckland" className="text-gray-300 hover:text-white transition-colors">Car Hire Auckland</Link>
               </li>
               <li>
-                <Link to="/west-auckland-car-hire" className="text-gray-300 hover:text-white transition-colors">West Auckland Car Hire</Link>
+                <Link to="/west-auckland-car-hire" className="text-gray-300 hover:text-white transition-colors">Car Rental West Auckland</Link>
               </li>
               <li>
-                <Link to="/long-term-car-hire-auckland" className="text-gray-300 hover:text-white transition-colors">Long Term Car Hire Auckland</Link>
+                <Link to="/long-term-car-hire-auckland" className="text-gray-300 hover:text-white transition-colors">Long Term Car Rental Auckland</Link>
               </li>
               <li>
                 <Link to="/auckland-airport-car-rentals" className="text-gray-300 hover:text-white transition-colors">Auckland Airport Car Rental</Link>

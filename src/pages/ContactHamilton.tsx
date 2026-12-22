@@ -95,7 +95,7 @@ const ContactHamilton = () => {
         Collect at 17 Bandon Street, Frankton. Compare our{' '}
         <Link to="/truck-hire-hamilton" className="text-primary hover:underline font-medium">truck hire Hamilton</Link>,{' '}
         <Link to="/van-hire-hamilton" className="text-primary hover:underline font-medium">van hire Hamilton</Link>,{' '}
-        <Link to="/car-hire-hamilton" className="text-primary hover:underline font-medium">car hire Hamilton</Link> and{' '}
+        <Link to="/car-hire-hamilton" className="text-primary hover:underline font-medium">car rental in Hamilton</Link> and{' '}
         <Link to="/trailer-hire-hamilton" className="text-primary hover:underline font-medium">trailer hire Hamilton</Link>{' '}
         options, then check availability for your dates.
       </p>

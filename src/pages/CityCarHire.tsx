@@ -1,11 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Phone, Car, GraduationCap, MapPin, Quote } from 'lucide-react';
+import { ArrowRight, Phone, Car, GraduationCap, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import SearchForm from '@/components/home/SearchForm';
 import PageSEO from '@/components/PageSEO';
 import JsonLd from '@/components/JsonLd';
 import RelatedLocations from '@/components/RelatedLocations';
+import BranchDetails from '@/components/BranchDetails';
+import { branchAddress, branchForPath, branchJsonLd } from '@/seo/branch-details';
 import heroSuv from '@/assets/auckland-7-seater-suv-family.jpg';
 import coastal from '@/assets/auckland-car-rental-coastal-road.jpg';
 import awd from '@/assets/awd-suv-nz-mountain-adventure.jpg';
@@ -17,24 +19,27 @@ export interface CityCarHireProps {
   city: string;
   region: string;
   slug: string; // e.g. /car-hire-hamilton
-  phone: string; // tel link e.g. +6478383150
-  phoneDisplay: string; // pretty phone
   intro: string;
   neighbourhoods: string[];
   fromPrice?: string;
+  /** Booking-system branch the search opens on. */
+  searchLocation?: string;
 }
 
 const CityCarHire: React.FC<CityCarHireProps> = ({
   city,
   region,
   slug,
-  phone,
-  phoneDisplay,
   intro,
   neighbourhoods,
   fromPrice = '$49',
+  searchLocation,
 }) => {
-  const PAGE_URL = `${SITE_URL}${slug}`;
+  const branch = branchForPath(slug);
+  const address = branch ? branchAddress(branch) : `our ${city} branch`;
+  const hours = branch ? branch.hoursText : 'branch opening hours';
+  const phone = '0800525663';
+  const phoneDisplay = 'Call 0800 525 663';
 
   const cars = [
     {
@@ -66,7 +71,7 @@ const CityCarHire: React.FC<CityCarHireProps> = ({
       name: 'Premium AWD SUV',
       slug: '/fleet/cars/premium-awd-suv',
       img: awd,
-      blurb: `All-wheel drive confidence for ski runs, alpine roads and long South Island drives from ${city}.`,
+      blurb: `All-wheel drive confidence for wet-weather highway driving and winter trips out of ${city}.`,
       spec: 'AWD · Auto · 5 seats',
     },
   ];
@@ -80,15 +85,15 @@ const CityCarHire: React.FC<CityCarHireProps> = ({
         name: `How much does car hire cost in ${city}?`,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `Car hire in ${city} starts from around ${fromPrice} per day with James Blond Rentals. Multi-day, weekly and midweek rates lower the daily price further — see our hot deals page for current discounts.`,
+          text: `Car rental in ${city} starts from around ${fromPrice} per day with James Blond Rentals. The price depends on the car, the season and the length of the hire, and cars come with unlimited kilometres. Search your dates for the live price.`,
         },
       },
       {
         '@type': 'Question',
-        name: `What is the best car rental company in ${city}?`,
+        name: `How much is the bond on a rental car in ${city}?`,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `James Blond Rentals is one of the top-rated car hire companies in ${city}, with a modern fleet of economy cars, midsize cars and SUVs, transparent pricing and no hidden fees. We are independently rated 4.8 / 5 across 1,200+ reviews.`,
+          text: 'The pickup bond for a car is $200, held on a credit or debit card when you collect the car. It is separate from the rental charge. Prepaid cards are not accepted.',
         },
       },
       {
@@ -96,7 +101,7 @@ const CityCarHire: React.FC<CityCarHireProps> = ({
         name: `Do I need to be 25 to hire a car in ${city}?`,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `No. Drivers from 21 years of age with a full licence held for at least 12 months can hire a car from our ${city} branch. A young-driver fee may apply for drivers under 25.`,
+          text: `No. Drivers from 21 years of age with a full licence held for at least 12 months can rent a car from our ${city} branch. A young-driver fee may apply for drivers under 25.`,
         },
       },
       {
@@ -112,43 +117,23 @@ const CityCarHire: React.FC<CityCarHireProps> = ({
         name: `Where do I pick up my hire car in ${city}?`,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `Cars are picked up from our ${city} branch with easy access to the city centre, motorways and the airport. Free parking is available while you arrange paperwork.`,
+          text: `Cars are picked up from ${address}. The branch is open ${hours}, and same-day pickup is available when a car is free.`,
         },
       },
     ],
   };
 
-  const localBusinessLd = {
-    '@context': 'https://schema.org',
-    '@type': 'AutoRental',
-    name: `James Blond Rentals — ${city} Car Hire`,
-    image: `${SITE_URL}/lovable-uploads/6213906e-4949-494b-b006-8d6e516cdd9a.png`,
-    url: PAGE_URL,
-    telephone: phone,
-    priceRange: '$$',
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: city,
-      addressRegion: region,
-      addressCountry: 'NZ',
-    },
-    areaServed: [city, region, ...neighbourhoods],
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.8',
-      reviewCount: '1200',
-    },
-  };
+  const localBusinessLd = branchJsonLd(slug);
 
   return (
     <div className="bg-background text-foreground">
       <PageSEO
-        title={`Cheap Car Hire ${city} — Prices From ${fromPrice}/Day, No Hidden Fees`}
-        description={`Car hire ${city} from ${fromPrice} per day. Compare economy, midsize and SUV rates — cheaper weekly and midweek prices, unlimited km options, no hidden fees. Book online.`}
+        title={`Car Rental ${city} from ${fromPrice}/day | Car Hire in ${branch ? branch.suburb : city} | James Blond`}
+        description={`Car rental in ${city} from ${fromPrice} per day. Economy cars, sedans and SUVs from ${branch ? `${branch.street}, ${branch.suburb}` : `our ${city} branch`}. Open 7 days, same-day pickup, unlimited km on cars.`}
         canonical={slug}
       />
       <JsonLd data={faqJsonLd} />
-      <JsonLd data={localBusinessLd} />
+      {localBusinessLd && <JsonLd data={localBusinessLd} />}
 
       {/* Hero */}
       <section className="grid md:grid-cols-2 min-h-[80vh]">
@@ -160,12 +145,16 @@ const CityCarHire: React.FC<CityCarHireProps> = ({
           <div className="max-w-xl">
             <div className="flex items-center gap-3 mb-4">
               <Car className="h-5 w-5" />
-              <span className="text-lg font-semibold">Car Hire</span>
+              <span className="text-lg font-semibold">Car Hire &amp; Rental</span>
             </div>
             <div className="h-px w-full bg-[hsl(0_0%_70%)] mb-10" />
             <h1 className="font-sans font-extrabold tracking-tight text-4xl md:text-6xl leading-[1.05]">
-              Car Hire in {city} — Economy Cars, Sedans &amp; SUVs from {fromPrice}/day
+              Car Rental in {city} — Economy Cars, Sedans &amp; SUVs from {fromPrice}/day
             </h1>
+            <p className="mt-6 text-lg text-[hsl(0_0%_25%)]">
+              Rent a car in {city} from {address}. Open {hours}, with same-day pickup when a car
+              is free, unlimited kilometres and a $200 bond. Search your dates for the live price.
+            </p>
             <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
               <Button asChild size="lg" className="rounded-none px-7">
                 <a href="#booking">Check availability</a>
@@ -192,8 +181,8 @@ const CityCarHire: React.FC<CityCarHireProps> = ({
         <div className="container mx-auto px-6 py-12 grid md:grid-cols-3">
           {[
             { n: '01', t: 'Modern fleet', d: 'Late-model automatic cars serviced locally.' },
-            { n: '02', t: `${city}-based pickup`, d: `Pick up minutes from the ${city} city centre.` },
-            { n: '03', t: 'Transparent pricing', d: 'No surprise fees — what you quote is what you pay.' },
+            { n: '02', t: `${city}-based pickup`, d: `Collect from ${branch ? `${branch.street}, ${branch.suburb}` : `our ${city} branch`}, seven days a week.` },
+            { n: '03', t: 'Unlimited kilometres', d: 'Cars come with unlimited kilometres, and your quote shows the full price up front.' },
           ].map((row, i) => (
             <div key={row.n} className={`flex gap-6 py-6 md:py-2 ${i > 0 ? 'md:border-l md:pl-10 border-border' : ''}`}>
               <span className="font-sans font-extrabold text-3xl text-primary leading-none">{row.n}</span>
@@ -276,15 +265,15 @@ const CityCarHire: React.FC<CityCarHireProps> = ({
             How much is car hire in {city}?
           </h2>
           <p className="mt-4 text-muted-foreground max-w-3xl">
-            {city} car hire starts from {fromPrice} per day. The longer you hire, the cheaper the daily
-            rate — multi-day, weekly and midweek pickups all reduce the price. Every quote shows the
-            full cost up front, so there are no hidden fees at the counter.
+            {city} car rental starts from {fromPrice} per day. The price depends on the car, the season
+            and the length of the hire, so search your dates for the live price. Cars come with unlimited
+            kilometres, and every quote shows the full cost up front.
           </p>
           <div className="mt-8 grid sm:grid-cols-3 gap-4">
             {[
               { t: 'Daily hire', d: `From ${fromPrice} per day on our economy cars.` },
-              { t: 'Weekly hire', d: 'Lower per-day rates on hires of 7 days or more.' },
-              { t: 'Midweek deals', d: 'Cheapest pickups are usually Monday to Thursday.' },
+              { t: 'Kilometres', d: 'Unlimited on cars, so longer trips cost no extra per kilometre.' },
+              { t: 'Bond', d: '$200 held on a credit or debit card at pickup, separate from the hire charge.' },
             ].map((row) => (
               <div key={row.t} className="border border-border rounded-2xl p-6">
                 <p className="text-xs uppercase tracking-widest text-primary font-semibold">{row.t}</p>
@@ -299,17 +288,6 @@ const CityCarHire: React.FC<CityCarHireProps> = ({
         </div>
       </section>
 
-      <section className="container mx-auto px-6 py-24 md:py-32 text-center max-w-4xl">
-        <div className="flex items-center justify-center gap-3 mb-4">
-          <Quote className="h-5 w-5 text-primary" />
-          <span className="text-base font-semibold">From the counter</span>
-        </div>
-        <div className="h-px w-24 mx-auto bg-border mb-8" />
-        <blockquote className="font-sans font-extrabold tracking-tight text-3xl md:text-4xl leading-snug">
-          “Clean cars, honest pricing and a real human at the desk. The way {city} car hire should feel.”
-        </blockquote>
-        <p className="mt-6 text-sm uppercase tracking-widest text-muted-foreground">— Local customer</p>
-      </section>
 
       {/* Booking */}
       <section id="booking" className="border-t border-border scroll-mt-20">
@@ -323,7 +301,7 @@ const CityCarHire: React.FC<CityCarHireProps> = ({
             <h2 className="font-sans font-extrabold tracking-tight text-4xl md:text-5xl">Book your {city} car</h2>
             <p className="mt-4 text-muted-foreground">Live availability across our economy, midsize and SUV fleet.</p>
           </div>
-          <SearchForm />
+          <SearchForm {...(searchLocation ? { defaultPickupLocation: searchLocation, defaultDropoffLocation: searchLocation, preferDefaultLocation: true } : {})} />
         </div>
       </section>
 
@@ -353,6 +331,7 @@ const CityCarHire: React.FC<CityCarHireProps> = ({
           </p>
         </div>
       </section>
+      <BranchDetails path={slug} />
       <RelatedLocations
         vehicleType="cars"
         currentCity={

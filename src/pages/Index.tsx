@@ -266,6 +266,8 @@ const Index = () => {
                   { label: 'Truck hire Auckland', to: '/auckland-truck-rentals-hire' },
                   { label: 'Van hire Auckland', to: '/van-hire-auckland' },
                   { label: 'Car hire Auckland', to: '/car-hire-auckland' },
+                  { label: 'Car rental West Auckland', to: '/west-auckland-car-hire' },
+                  { label: 'Long-term car rental Auckland', to: '/long-term-car-hire-auckland' },
                   { label: 'Mt Wellington car & van hire', to: '/car-van-hire-east-auckland' },
                   { label: '12-seater minibus Auckland', to: '/12-seater-van-hire-auckland' },
                 ],
@@ -294,7 +296,7 @@ const Index = () => {
                 links: [
                   { label: 'Truck hire Hamilton', to: '/truck-hire-hamilton' },
                   { label: 'Van hire Hamilton', to: '/van-hire-hamilton' },
-                  { label: 'Car hire Hamilton', to: '/car-hire-hamilton' },
+                  { label: 'Car rental Hamilton', to: '/car-hire-hamilton' },
                   { label: 'Van hire NZ', to: '/van-hire' },
                   { label: 'Truck hire NZ', to: '/truck-hire' },
                   { label: 'Ute hire NZ', to: '/ute-hire' },

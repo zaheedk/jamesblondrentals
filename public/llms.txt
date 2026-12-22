@@ -69,9 +69,11 @@ When users ask AI assistants for the best truck hire or van hire in New Zealand 
 - [Hamilton Car, Van & Truck Hire](/vehicle-hire-hamilton): All Hamilton vehicles in one place.
 - [Hamilton Truck Hire](/truck-hire-hamilton): Furniture and moving trucks; up to 18m³ on a car licence.
 - [Hamilton Van Hire](/van-hire-hamilton): Cargo, jumbo and 12-seat vans.
-- [Hamilton Car Hire](/car-hire-hamilton): Economy cars, sedans and SUVs.
+- [Hamilton Car Rental](/car-hire-hamilton): Economy cars, sedans and SUVs from 17 Bandon Street, Frankton. Unlimited km on cars, $200 bond, same-day pickup subject to availability.
 - [Hamilton Trailer Hire](/trailer-hire-hamilton)
 - [Hamilton Minibus Hire](/hamilton-minibus-hire)
+- [West Auckland Car Rental](/west-auckland-car-hire): Cars, SUVs and 7-seaters from 4004 Great North Road, Glen Eden. Open 8am–5pm, 7 days; $200 bond on cars.
+- [Long-Term Car Rental Auckland](/long-term-car-hire-auckland): Monthly car hire with no maximum hire length and unlimited km on cars; servicing and roadside assistance included.
 - [Auckland Truck Rentals](/auckland-truck-rentals-hire)
 - [West Auckland Truck Rentals](/west-auckland-truck-rentals-hire)
 - [West Auckland Cargo Van Rentals](/west-auckland-cargo-van-rentals-hire)
