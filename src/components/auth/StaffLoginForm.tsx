@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { BOOKING_DASHBOARD } from '@/lib/booking-host';
@@ -53,6 +53,10 @@ export default function StaffLoginForm() {
           <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
         </div></div>
         <Button type="submit" className="w-full" disabled={submitting}>{submitting ? 'Signing in…' : 'Sign in'}</Button>
+        <p className="text-center text-sm">
+          <Link to="/forgot-password" className="text-primary hover:underline">Forgot password?</Link>
+        </p>
+        <p className="text-center text-xs text-muted-foreground">Use the email address on your staff account to set a new password.</p>
       </form>
     </CardContent>
   </Card>;
