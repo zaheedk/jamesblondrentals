@@ -23,6 +23,7 @@ import { getBookingData, updateBookingData } from "@/lib/booking-session";
 import { toast } from "sonner";
 import { useRcmApi } from "@/hooks/use-rcm-api";
 import { supabase } from "@/integrations/supabase/client";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
 
 import BookingRentalAccordion from '@/components/booking/BookingRentalAccordion';
@@ -232,7 +233,7 @@ const CustomerDetails = () => {
         // Don't overwrite saved values with blanks
         const patch = Object.fromEntries(
           Object.entries(customerRow).filter(([, v]) => v !== null && v !== undefined && v !== '')
-        );
+        ) as TablesUpdate<'customers'>;
         const { error } = await supabase.from('customers').update(patch).eq('id', existing.id);
         if (error) console.error('Error updating customer record:', error);
       } else {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { z } from 'zod';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import type { TablesUpdate } from '@/integrations/supabase/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -122,7 +123,7 @@ export default function AdditionalDriversPanel({ bookingId, reservationReference
     const parsed = schema.safeParse(form);
     if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     setSaving(true);
-    const row = Object.fromEntries(Object.entries(parsed.data).map(([key, value]) => [key, value === '' ? null : value]));
+    const row = Object.fromEntries(Object.entries(parsed.data).map(([key, value]) => [key, value === '' ? null : value])) as TablesUpdate<'additional_drivers'>;
     let driverId = editingId;
     if (editingId) {
       const { error } = await supabase.from('additional_drivers').update(row).eq('id', editingId).eq('user_id', user.id);
@@ -183,7 +184,8 @@ export default function AdditionalDriversPanel({ bookingId, reservationReference
     if (error) { setUploading(null); return toast.error(error.message); }
     const column = side === 'front' ? 'licence_front_path' : 'licence_back_path';
     const oldPath = driver[column];
-    await supabase.from('additional_drivers').update({ [column]: path }).eq('id', driver.id).eq('user_id', user.id);
+    const photoUpdate: TablesUpdate<'additional_drivers'> = side === 'front' ? { licence_front_path: path } : { licence_back_path: path };
+    await supabase.from('additional_drivers').update(photoUpdate).eq('id', driver.id).eq('user_id', user.id);
     if (oldPath) await supabase.storage.from('customer-documents').remove([oldPath]);
     setUploading(null);
     toast.success('Licence photo uploaded');

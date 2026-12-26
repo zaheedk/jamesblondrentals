@@ -1,3 +1,13 @@
+export const STAFF_PASSWORD_RESET_URL = 'https://bookings.jamesblond.co.nz/reset-password';
+
+// Both staff activation and administrator-requested recovery stay on the staff site.
+export function requestStaffPasswordRecovery(
+ email: string,
+ sendRecovery: (email: string, options: { redirectTo: string }) => PromiseLike<{ error: { message: string } | null }>,
+) {
+ return sendRecovery(email, { redirectTo: STAFF_PASSWORD_RESET_URL });
+}
+
 // Never persist passwords in staff records, history, or application logs.
 export function staffPasswordError(password: unknown, confirmation?: string): string | null {
  if (password === undefined || password === '') return confirmation ? 'Enter the new password' : null;

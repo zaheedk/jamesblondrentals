@@ -2,7 +2,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3.23.8';
 import { customerAccess, AccessError } from '../_shared/customer-access.ts';
 import { staffPermissions, staffMenus, accessLevels } from '../_shared/booking-staff-policy.ts';
-import { staffPasswordError, setStaffPassword } from '../_shared/booking-staff-password.ts';
+import { staffPasswordError, setStaffPassword, requestStaffPasswordRecovery } from '../_shared/booking-staff-password.ts';
 import { setStaffEmail } from '../_shared/booking-staff-email.ts';
 const json = (data: unknown, status=200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const Details = z.object({ first_name:z.string().trim().min(1).max(80),last_name:z.string().trim().min(1).max(80),username:z.string().max(80),title:z.string().max(120),email:z.string().trim().email().max(254),phone:z.string().max(30),location_id:z.string().uuid().nullable(),staff_role:z.enum(['company_admin','standard']),access_level:z.enum(['head_office_manager','head_office_operator','location_manager','location_operator']),permissions:z.record(z.boolean()).refine(p=>Object.keys(p).every(k=>k in staffPermissions)),menus:z.record(z.boolean()).refine(p=>Object.keys(p).every(k=>k in staffMenus)),notes:z.string().max(4000),active:z.boolean(),deleted:z.boolean() }).strict();
@@ -71,7 +71,7 @@ Deno.serve(async req=>{
   const {data:s,error}=await access.admin.from('booking_staff_access').select('email,active,deleted').eq('user_id',b.userId).single();if(error||!s)throw new AccessError('Save staff details first',400);
   if(!s.active||s.deleted)throw new AccessError('Enable staff access before sending an account email',400);
   // Password recovery also activates an existing unconfirmed account without disclosing credentials to the administrator.
-  const result=await access.caller.auth.resetPasswordForEmail(s.email,{redirectTo:'https://www.jamesblond.co.nz/reset-password'});if(result.error)throw result.error;
+  const result=await requestStaffPasswordRecovery(s.email,(email,options)=>access.caller.auth.resetPasswordForEmail(email,options));if(result.error)throw result.error;
   await access.admin.from('booking_staff_history').insert({staff_id:b.userId,changed_by:access.user.id,action:b.action==='invite'?'activation_requested':'password_reset_requested'});
   return json({sent:true});
  }catch(e){return json({error:e instanceof Error?e.message:'Staff management unavailable'},e instanceof AccessError?e.status:400);}

@@ -1,3 +1,8 @@
+## Staff reset email destination — 26 December 2026
+- [x] Confirm the staff sender requests the main website and the live auth service rejects the booking reset destination using a dummy token, not the user's link.
+- [x] Correct staff activation/reset emails to request the booking reset page; deployed booking-staff, 41 regression tests pass, independent review clean and preview build OK. Browser verifies the reset form and invalid-session protection; no real password changed.
+- [ ] Owner must allow https://bookings.jamesblond.co.nz/reset-password in Supabase Authentication URL Configuration; then request a fresh email and verify the real reset.
+
 ## Manual competitor price checks — 18 December 2026
 - [x] Add manual checks for the selected vehicle, every vehicle at its location, and every vehicle at every manageable location.
 - [x] Reuse completed daily searches, retry failed searches only in the requested scope, and enforce staff location access in the collector.

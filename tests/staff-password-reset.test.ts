@@ -1,6 +1,16 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { isStaffSystemPath } from '../src/lib/booking-host';
+import { requestStaffPasswordRecovery } from '../supabase/functions/_shared/booking-staff-password';
+
+test('administrator staff recovery emails request the booking system reset page', async () => {
+  let sent: unknown;
+  await requestStaffPasswordRecovery('staff@example.invalid', async (email, options) => {
+    sent = { email, ...options };
+    return { error: null };
+  });
+  expect(sent).toEqual({ email: 'staff@example.invalid', redirectTo: 'https://bookings.jamesblond.co.nz/reset-password' });
+});
 
 const staffLoginForm = readFileSync('src/components/auth/StaffLoginForm.tsx', 'utf8');
 
