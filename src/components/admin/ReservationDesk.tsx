@@ -51,19 +51,17 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
   const onShown = (key: LegendKey, value: boolean) => setShown(s => ({ ...s, [key]: value }));
   const [checkStart, setCheckStart] = useState(start + 'T09:00'); const [checkEnd, setCheckEnd] = useState(finish + 'T09:00');
   const { data, isLoading, error, isFetching } = useQuery({ queryKey: ['reservation-desk', userId], queryFn: async () => {
-    const rows: DeskReservation[] = [];
-    for (let offset = 0; ; offset += 500) {
-      const r = await supabase.from('booking_reservations').select('*').order('pickup_at').order('id').range(offset,offset+499);
-      if (r.error) throw r.error; rows.push(...r.data); if (r.data.length < 500) break;
-    }
-    const financials: RcmFinancial[] = [];
-    for (let offset = 0; ; offset += 500) {
-      const r = await supabase.from('booking_rcm_financials').select('*').order('reservation_no').range(offset, offset + 499);
-      if (r.error) throw r.error; financials.push(...r.data); if (r.data.length < 500) break;
-    }
-    const [s, c] = await Promise.all([supabase.from('booking_location_settings').select('*'), supabase.from('booking_system_setup').select('name').eq('kind', 'country').eq('active', true).order('name')]);
+    const bookings = async () => {
+      const rows: DeskReservation[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const r = await supabase.from('booking_reservations').select('*').order('pickup_at').order('id').range(offset,offset+499);
+        if (r.error) throw r.error; rows.push(...r.data); if (r.data.length < 500) break;
+      }
+      return rows;
+    };
+    const [rows, s, c] = await Promise.all([bookings(), supabase.from('booking_location_settings').select('*'), supabase.from('booking_system_setup').select('name').eq('kind', 'country').eq('active', true).order('name')]);
     if (s.error) throw s.error; if (c.error) throw c.error;
-    return { rows, settings: s.data, countries: c.data.map(country => country.name), financials };
+    return { rows, settings: s.data, countries: c.data.map(country => country.name) };
   } });
   // A booking form lives in its own window, so a save there has to refresh this one.
   useEffect(() => {
@@ -127,10 +125,16 @@ export default function ReservationDesk({ userId, locations, categories, vehicle
     if (form === 'new') return deskFormPreset(params);
     return rows.find(r => r.id === form);
   }, [form, params, rows]);
+  // Saved RCM charges are read for the one booking being opened, never for the whole list.
+  const financialNo = form && form !== 'new' ? formEntry?.reservation_no || '' : '';
+  const financial = useQuery({ queryKey: ['reservation-desk-financial', userId, financialNo], enabled: !!financialNo, queryFn: async (): Promise<RcmFinancial | null> => {
+    const r = await supabase.from('booking_rcm_financials').select('*').eq('reservation_no', financialNo).maybeSingle();
+    if (r.error) throw r.error; return r.data;
+  } });
   if ((form === 'new' ? !access.menu(params.get('kind') === 'quotation' ? 'reservation:new-quotation' : 'reservation:quick-reservation') : form ? !access.menu('reservation:enquiry') : !access.menu(reservationViewMenu[view || 'enquiry']))) return <div role="alert" className="management-alert">Reservation access is restricted.</div>;
   if (form) return <section className="space-y-4">
-    {formEntry
-      ? <ReservationDraftEditor entry={formEntry} kind={formEntry.status === 'quotation' ? 'quotation' : 'reservation'} locations={locations} categories={categories} vehicles={vehicles} reservations={rows} settings={settings} countries={data?.countries || []} financial={formEntry.reservation_no ? data?.financials.find(item => item.reservation_no === formEntry.reservation_no) || null : null} onClose={() => window.close()} onSaved={() => refresh()} />
+    {financialNo && financial.isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : financial.error ? <div role="alert" className="border p-5 text-destructive">Saved charges could not be loaded. {financial.error.message}<Button variant="outline" className="ml-3" onClick={() => void financial.refetch()}>Try again</Button></div> : formEntry
+      ? <ReservationDraftEditor entry={formEntry} kind={formEntry.status === 'quotation' ? 'quotation' : 'reservation'} locations={locations} categories={categories} vehicles={vehicles} reservations={rows} settings={settings} countries={data?.countries || []} financial={financial.data ?? null} onClose={() => window.close()} onSaved={() => refresh()} />
       : isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : <div role="alert" className="border p-5 text-destructive">This booking could not be found. <Button variant="outline" className="ml-3" onClick={() => setParams({ view: 'reservations' })}>Back to Reservations</Button></div>}
   </section>;
   return <section className={view === 'sheet' ? 'space-y-2 [&_.management-toolbar]:p-2 [&_.management-toolbar]:gap-2 [&_.management-toolbar_.space-y-2]:space-y-1 [&_.management-toolbar_input]:h-8 [&_.management-toolbar_button]:h-8' : 'space-y-4'}>
