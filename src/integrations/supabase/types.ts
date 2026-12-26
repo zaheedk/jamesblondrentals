@@ -3787,6 +3787,7 @@ export type Database = {
         Returns: string
       }
       booking_staff_active: { Args: { _user: string }; Returns: boolean }
+      booking_staff_all_locations: { Args: { _user: string }; Returns: boolean }
       booking_staff_booking: {
         Args: { _booking: string; _permission?: string; _user: string }
         Returns: boolean
@@ -3805,6 +3806,7 @@ export type Database = {
         Args: { _key: string; _user: string }
         Returns: boolean
       }
+      booking_staff_own_location: { Args: { _user: string }; Returns: string }
       booking_staff_permission: {
         Args: { _key: string; _user: string }
         Returns: boolean
