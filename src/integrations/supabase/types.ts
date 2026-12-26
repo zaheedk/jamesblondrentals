@@ -750,6 +750,64 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_defects: {
+        Row: {
+          actual: string
+          area: string
+          booking_reference: string
+          created_at: string
+          defect_number: number
+          expected: string
+          id: string
+          reported_by: string
+          reporter_name: string
+          resolution: string
+          resolved_at: string | null
+          severity: string
+          status: string
+          steps: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual: string
+          area?: string
+          booking_reference?: string
+          created_at?: string
+          defect_number?: never
+          expected?: string
+          id?: string
+          reported_by?: string
+          reporter_name?: string
+          resolution?: string
+          resolved_at?: string | null
+          severity?: string
+          status?: string
+          steps: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          actual?: string
+          area?: string
+          booking_reference?: string
+          created_at?: string
+          defect_number?: never
+          expected?: string
+          id?: string
+          reported_by?: string
+          reporter_name?: string
+          resolution?: string
+          resolved_at?: string | null
+          severity?: string
+          status?: string
+          steps?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       booking_feedback: {
         Row: {
           booking_reference: string | null
@@ -3728,10 +3786,12 @@ export type Database = {
         }
         Returns: string
       }
+      booking_staff_active: { Args: { _user: string }; Returns: boolean }
       booking_staff_booking: {
         Args: { _booking: string; _permission?: string; _user: string }
         Returns: boolean
       }
+      booking_staff_company_admin: { Args: { _user: string }; Returns: boolean }
       booking_staff_created_read: { Args: { _id: string }; Returns: Json }
       booking_staff_location: {
         Args: { _location: string; _user: string }
