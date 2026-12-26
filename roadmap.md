@@ -1,3 +1,7 @@
+## Booking system defect log — 26 December 2026
+- [x] Add a Defect log section open to every active staff user: log, search and filter defects; administrators set status and resolution notes; no deletes; non-staff cannot read it.
+- [x] Four rule tests pass, preview build OK; simulated standard-staff check logs and lists a defect and hides status controls; signed-out requests to the log are refused. Real staff sign-in unavailable on the external Supabase connection.
+
 ## Staff reset email destination — 26 December 2026
 - [x] Confirm the staff sender requests the main website and the live auth service rejects the booking reset destination using a dummy token, not the user's link.
 - [x] Correct staff activation/reset emails to request the booking reset page; deployed booking-staff, 41 regression tests pass, independent review clean and preview build OK. Browser verifies the reset form and invalid-session protection; no real password changed.

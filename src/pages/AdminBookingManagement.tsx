@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@/components/ui/table';
-import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, LogOut, Plus, Pencil, RefreshCw, Search, CalendarDays, Settings2, Building2, ChevronRight, BarChart3, ClipboardCheck, KeyRound } from 'lucide-react';
+import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, LogOut, Plus, Pencil, RefreshCw, Search, CalendarDays, Settings2, Building2, ChevronRight, BarChart3, ClipboardCheck, KeyRound, Bug } from 'lucide-react';
 import PageSEO from '@/components/PageSEO';
 import BookingManagementOverview from '@/components/admin/BookingManagementOverview';
 import BookingDailyActivity from '@/components/admin/BookingDailyActivity';
@@ -30,6 +30,7 @@ import { dueState, kmState, dueLabels } from '@/lib/fleet-management';
 import type { Tables } from '@/integrations/supabase/types';
 import { orderBookingCategories } from '@/lib/booking-category-display';
 import StaffPasswordChange from '@/components/admin/StaffPasswordChange';
+import BookingDefectLog from '@/components/admin/BookingDefectLog';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'Fleet position, compliance workload and operational shortcuts.' },
@@ -48,11 +49,13 @@ const sections = [
   { id: 'categories', label: 'Categories', icon: Tags, description: 'Manage bookable vehicle categories and their commercial settings.' },
   { id: 'agencies', label: 'Agencies', icon: Building2, description: 'Brokers and agents: commission, wholesale, what the agent collects and which booking system their API uses.' },
   { id: 'extras', label: 'Extra items', icon: Package, description: 'Maintain additional items available to the reservation workflow.' },
+  { id: 'defects', label: 'Defect log', icon: Bug, description: 'Report a problem with the booking system and follow its progress.' },
 ];
 const sectionGroups = [
   { label: 'Workspace', items: ['overview', 'reservations', 'daily-activity', 'reports'] },
   { label: 'Fleet administration', items: ['vehicles', 'vehicle-status', 'compliance'] },
   { label: 'Booking configuration', items: ['staff', 'system-setup', 'system-parameters', 'company', 'locations', 'category-types', 'categories', 'agencies', 'extras'] },
+  { label: 'Support', items: ['defects'] },
 ];
 const moduleLinks = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
@@ -68,7 +71,7 @@ export default function AdminBookingManagement() {
   const { user, loading, signOut } = useAuth();
   const staffAccess = useBookingStaff();
   const isOfficeAdmin = staffAccess.active; const isLoading = staffAccess.isLoading;
-  const canOpen = (id: string) => id === 'staff' ? staffAccess.companyAdmin : staffAccess.allowed(id);
+  const canOpen = (id: string) => id === 'defects' ? staffAccess.active : id === 'staff' ? staffAccess.companyAdmin : staffAccess.allowed(id);
   const visibleSections = sections.filter(s => canOpen(s.id));
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
@@ -109,6 +112,7 @@ export default function AdminBookingManagement() {
     client.invalidateQueries({ queryKey: ['booking-daily-activity', user?.id] });
     client.invalidateQueries({ queryKey: ['booking-dashboard-revenue', user?.id] });
     client.invalidateQueries({ queryKey: ['booking-reports', user?.id] });
+    client.invalidateQueries({ queryKey: ['booking-defects', user?.id] });
   };
   if (loading || isLoading) return <div className="p-8"><Skeleton className="h-72 w-full" /></div>;
   if (!user) return <Navigate to="/login" replace />;
@@ -143,7 +147,7 @@ export default function AdminBookingManagement() {
         <Link to="/admin/management" className="management-product flex min-w-0 items-center gap-3"><span className="management-brand-mark"><Car className="h-5 w-5" /></span><span className="min-w-0"><span className="block truncate text-sm font-semibold">James Blond Rentals</span><span className="management-product-subtitle hidden sm:block">Booking Management</span></span></Link>
       </div>
       <div className="hidden lg:flex items-center text-xs"><span>Operations</span><ChevronRight className="mx-2 h-3.5 w-3.5" /><span className="font-semibold">{activeSection.label}</span></div>
-      <div className="flex items-center gap-2">{staffAccess.menu('reservation:enquiry') && <Button variant="ghost" size="sm" className="management-shell-button" aria-label="Reservation quick search" onClick={() => setQuickSearchOpen(true)}><Search className="h-4 w-4" /><span className="hidden sm:inline">Reservation quick search</span></Button>}<Badge className="management-shell-badge hidden sm:inline-flex" variant="outline"><ShieldCheck className="mr-1.5 h-3 w-3" />Staff workspace</Badge><Button variant="ghost" size="sm" className="management-shell-button" aria-label="Change password" onClick={() => setPasswordChangeOpen(true)}><KeyRound className="mr-1.5 h-4 w-4" /><span className="hidden sm:inline">Change password</span></Button><Button variant="ghost" size="sm" className="management-shell-button" onClick={() => void signOut()}><LogOut className="mr-1.5 h-4 w-4" />Log out</Button></div>
+      <div className="flex items-center gap-2">{staffAccess.menu('reservation:enquiry') && <Button variant="ghost" size="sm" className="management-shell-button" aria-label="Reservation quick search" onClick={() => setQuickSearchOpen(true)}><Search className="h-4 w-4" /><span className="hidden sm:inline">Reservation quick search</span></Button>}<Badge className="management-shell-badge hidden sm:inline-flex" variant="outline"><ShieldCheck className="mr-1.5 h-3 w-3" />Staff workspace</Badge><Button variant="ghost" size="sm" className="management-shell-button" aria-label="Report a defect" onClick={() => switchTab('defects')}><Bug className="mr-1.5 h-4 w-4" /><span className="hidden lg:inline">Report a defect</span></Button><Button variant="ghost" size="sm" className="management-shell-button" aria-label="Change password" onClick={() => setPasswordChangeOpen(true)}><KeyRound className="mr-1.5 h-4 w-4" /><span className="hidden sm:inline">Change password</span></Button><Button variant="ghost" size="sm" className="management-shell-button" onClick={() => void signOut()}><LogOut className="mr-1.5 h-4 w-4" />Log out</Button></div>
     </header>
     <nav className="management-module-strip sticky top-14 z-40" aria-label="Booking management modules">
       <div className="management-module-strip-inner">{moduleLinks.filter(m => canOpen(m.id)).map(module => {
@@ -165,7 +169,7 @@ export default function AdminBookingManagement() {
             <div className="min-w-0"><p className="management-page-kicker">Booking Management <span>/</span> {activeSection.label}</p><h1>{activeSection.label}</h1><p className="management-page-description">{activeSection.description}</p></div>
             <div className="management-page-actions"><Button variant="outline" size="icon" aria-label="Refresh workspace" onClick={refresh} disabled={fetching}><RefreshCw className={`h-4 w-4 ${fetching ? 'animate-spin' : ''}`} /></Button>{(tab === 'overview' || tab === 'vehicles') && canOpen('vehicles') && <Button onClick={() => setEditing(null)}><Plus className="mr-2 h-4 w-4" />Add vehicle</Button>}</div>
           </div>
-          {error ? <div role="alert" className="management-alert"><p className="text-destructive">Fleet records could not be loaded. {error.message}</p><Button variant="outline" className="mt-3" onClick={refresh}>Try again</Button></div> : fetching ? <Skeleton className="h-72 w-full" /> : <>
+          {tab === 'defects' ? <BookingDefectLog userId={user.id} canManage={staffAccess.companyAdmin} /> : error ? <div role="alert" className="management-alert"><p className="text-destructive">Fleet records could not be loaded. {error.message}</p><Button variant="outline" className="mt-3" onClick={refresh}>Try again</Button></div> : fetching ? <Skeleton className="h-72 w-full" /> : <>
             {tab === 'overview' && <BookingManagementOverview
               userId={user.id}
               displayName={staffAccess.record?.first_name?.trim() || user.user_metadata?.first_name?.trim() || (user.user_metadata?.full_name || user.user_metadata?.name || '').trim().split(/\s+/)[0] || 'Staff member'}

@@ -32,3 +32,4 @@
 - Office booking pricing shows every insurance age band when driver age is unknown (age from DOB when entered); new bookings auto-save when Booking Payments opens and reopen as the saved booking on that tab.
 - Security bonds are added automatically but staff may untick them; removals save as pricing_selection.skipped_fees (server-validated). Other mandatory fees stay locked.
 - Rental rates are managed in RateManager as a location × season grid saved atomically by booking_rate_grid_save (revision-checked, history kept); location managers/operators can view and save only their own location's rates and seasons, enforced in the database, not just hidden in the UI.
+- The Defect log (booking_defects) is open to every active staff user regardless of menu rights; the database stamps reporter and starting status and only company administrators change status/resolution, so reports cannot be forged or silently closed.
