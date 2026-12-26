@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@/components/ui/table';
-import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, LogOut, Plus, Pencil, RefreshCw, Search, CalendarDays, Settings2, Building2, ChevronRight, BarChart3, ClipboardCheck } from 'lucide-react';
+import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, LogOut, Plus, Pencil, RefreshCw, Search, CalendarDays, Settings2, Building2, ChevronRight, BarChart3, ClipboardCheck, KeyRound } from 'lucide-react';
 import PageSEO from '@/components/PageSEO';
 import BookingManagementOverview from '@/components/admin/BookingManagementOverview';
 import BookingDailyActivity from '@/components/admin/BookingDailyActivity';
@@ -29,6 +29,7 @@ import BookingAgencies from '@/components/admin/BookingAgencies';
 import { dueState, kmState, dueLabels } from '@/lib/fleet-management';
 import type { Tables } from '@/integrations/supabase/types';
 import { orderBookingCategories } from '@/lib/booking-category-display';
+import StaffPasswordChange from '@/components/admin/StaffPasswordChange';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'Fleet position, compliance workload and operational shortcuts.' },
@@ -74,6 +75,7 @@ export default function AdminBookingManagement() {
   const tab = sections.some(s => s.id === params.get('view')) ? params.get('view') : 'overview';
   const [collapsed, setCollapsed] = useState(false);
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
+  const [passwordChangeOpen, setPasswordChangeOpen] = useState(false);
   const [reservationSearch, setReservationSearch] = useState<ReservationSearch>({});
   const searchBookings = (search: ReservationSearch) => {
     if (!staffAccess.menu('reservation:enquiry')) return;
@@ -141,7 +143,7 @@ export default function AdminBookingManagement() {
         <Link to="/admin/management" className="management-product flex min-w-0 items-center gap-3"><span className="management-brand-mark"><Car className="h-5 w-5" /></span><span className="min-w-0"><span className="block truncate text-sm font-semibold">James Blond Rentals</span><span className="management-product-subtitle hidden sm:block">Booking Management</span></span></Link>
       </div>
       <div className="hidden lg:flex items-center text-xs"><span>Operations</span><ChevronRight className="mx-2 h-3.5 w-3.5" /><span className="font-semibold">{activeSection.label}</span></div>
-      <div className="flex items-center gap-2">{staffAccess.menu('reservation:enquiry') && <Button variant="ghost" size="sm" className="management-shell-button" aria-label="Reservation quick search" onClick={() => setQuickSearchOpen(true)}><Search className="h-4 w-4" /><span className="hidden sm:inline">Reservation quick search</span></Button>}<Badge className="management-shell-badge hidden sm:inline-flex" variant="outline"><ShieldCheck className="mr-1.5 h-3 w-3" />Staff workspace</Badge><Button variant="ghost" size="sm" className="management-shell-button" onClick={() => void signOut()}><LogOut className="mr-1.5 h-4 w-4" />Log out</Button></div>
+      <div className="flex items-center gap-2">{staffAccess.menu('reservation:enquiry') && <Button variant="ghost" size="sm" className="management-shell-button" aria-label="Reservation quick search" onClick={() => setQuickSearchOpen(true)}><Search className="h-4 w-4" /><span className="hidden sm:inline">Reservation quick search</span></Button>}<Badge className="management-shell-badge hidden sm:inline-flex" variant="outline"><ShieldCheck className="mr-1.5 h-3 w-3" />Staff workspace</Badge><Button variant="ghost" size="sm" className="management-shell-button" aria-label="Change password" onClick={() => setPasswordChangeOpen(true)}><KeyRound className="mr-1.5 h-4 w-4" /><span className="hidden sm:inline">Change password</span></Button><Button variant="ghost" size="sm" className="management-shell-button" onClick={() => void signOut()}><LogOut className="mr-1.5 h-4 w-4" />Log out</Button></div>
     </header>
     <nav className="management-module-strip sticky top-14 z-40" aria-label="Booking management modules">
       <div className="management-module-strip-inner">{moduleLinks.filter(m => canOpen(m.id)).map(module => {
@@ -194,5 +196,6 @@ export default function AdminBookingManagement() {
     </div>
     {canOpen('vehicles') && editing !== undefined && <FleetVehicleEditor vehicle={editing} branches={branches} categories={categories} onClose={() => setEditing(undefined)} onSaved={refresh} />}
     {staffAccess.menu('reservation:enquiry') && quickSearchOpen && <ReservationQuickSearch onClose={() => setQuickSearchOpen(false)} onSearch={searchBookings} />}
+    <StaffPasswordChange open={passwordChangeOpen} onOpenChange={setPasswordChangeOpen} />
   </div>;
 }
