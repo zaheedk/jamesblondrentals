@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
+import { recoveryRedirect } from '@/lib/complete-password-recovery';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, AuthError } from '@supabase/supabase-js';
@@ -72,7 +73,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkUser();
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      const resetPage = recoveryRedirect(event, window.location.pathname);
+      if (resetPage) {
+        // The recovery session is already saved, so the reset page recognises the visitor.
+        window.location.replace(resetPage);
+        return;
+      }
       if (identityChanged(previousUserId.current, session?.user.id)) resetPersonalQueries(queryClient);
       previousUserId.current = session?.user.id ?? null;
       setUser(session?.user ?? null);

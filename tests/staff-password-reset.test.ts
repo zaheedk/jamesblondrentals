@@ -13,3 +13,11 @@ test('the password reset pages stay reachable on the booking system address', ()
   expect(isStaffSystemPath('/forgot-password')).toBe(true);
   expect(isStaffSystemPath('/reset-password')).toBe(true);
 });
+
+import { recoveryRedirect } from '../src/lib/complete-password-recovery';
+
+test('a reset link that lands on the homepage is taken to the page where the password is set', () => {
+  expect(recoveryRedirect('PASSWORD_RECOVERY', '/')).toBe('/reset-password');
+  expect(recoveryRedirect('PASSWORD_RECOVERY', '/reset-password')).toBeNull();
+  expect(recoveryRedirect('SIGNED_IN', '/')).toBeNull();
+});

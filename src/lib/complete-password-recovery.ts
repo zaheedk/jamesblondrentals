@@ -14,3 +14,10 @@ export async function completePasswordRecovery(
   }
   openAccount(PASSWORD_RECOVERY_DESTINATION);
 }
+export const PASSWORD_RESET_PAGE = '/reset-password';
+
+// A reset email that returns someone to any other page (the homepage, for older emails)
+// must still end on the page where the new password is typed.
+export function recoveryRedirect(event: string, pathname: string): string | null {
+  return event === 'PASSWORD_RECOVERY' && pathname !== PASSWORD_RESET_PAGE ? PASSWORD_RESET_PAGE : null;
+}
