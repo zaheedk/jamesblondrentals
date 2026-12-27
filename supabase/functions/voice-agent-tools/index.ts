@@ -35,6 +35,9 @@ const RCM_API_URL = "https://apis.rentalcarmanager.com/booking/v3.2";
 // Server-only credentials; never fall back to historical exposed literals.
 const RCM_API_KEY = Deno.env.get("RCM_SITE_API_KEY") || Deno.env.get("RCM_API_KEY") || "";
 const RCM_API_SECRET = Deno.env.get("RCM_SITE_API_SECRET") || Deno.env.get("RCM_API_SECRET") || "";
+const RCM_AGENT_API_URL = "https://apis.rentalcarmanager.com/agent/booking/v3.2/";
+const RCM_AGENT_API_KEY = Deno.env.get("RCM_AGENT_API_KEY") || "";
+const RCM_AGENT_SHARED_SECRET = Deno.env.get("RCM_AGENT_SHARED_SECRET") || "";
 
 const CALLBACK_EMAIL = "zaheed@jamesblond.co.nz";
 
@@ -96,6 +99,22 @@ async function rcmCall(method: string, payload: Record<string, unknown>): Promis
     }
   }
   throw new Error(`Booking system error (${lastError})`);
+}
+
+// RCM's website key cannot list bookings. The separate agent credential is
+// required for the surname/phone fallback used when no website booking matches.
+async function rcmAgentCall(method: string, payload: Record<string, unknown>): Promise<any> {
+  if (!RCM_AGENT_API_KEY || !RCM_AGENT_SHARED_SECRET) throw new Error("RCM booking search not configured");
+  const body = JSON.stringify({ method, ...payload });
+  const signature = await hmacHex(RCM_AGENT_SHARED_SECRET, body);
+  const res = await fetch(`${RCM_AGENT_API_URL}?apikey=${encodeURIComponent(RCM_AGENT_API_KEY)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json", signature },
+    body,
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) throw new Error(`RCM booking search failed [${res.status}]`);
+  return await res.json();
 }
 
 // Branch list and driver ages change rarely; caching them halves the
@@ -389,7 +408,7 @@ Deno.serve(async (req) => {
       case "check_booking":
         return json(await checkBookingByNumber(params, rcmCall));
       case "find_booking":
-        return json(await findBooking(params, rcmCall));
+        return json(await findBooking(params, rcmCall, RCM_AGENT_API_KEY && RCM_AGENT_SHARED_SECRET ? rcmAgentCall : undefined));
       case "get_quote_options":
         return json(await getQuoteOptions(params, rcmCall, getStep1));
       case "resend_booking_links":

@@ -57,7 +57,94 @@ export function matchCandidates(rows: Candidate[], phone: string, pickupDate?: s
   });
 }
 
-export async function findBooking(p: Record<string, unknown>, rcm: RcmCall) {
+type RcmCandidate = { reservation_reference: string; reservation_number: string; pickup_date: string };
+
+function rcmDate(value: unknown): string {
+  const text = String(value ?? "").trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const dmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(text);
+  if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+  return "";
+}
+
+function rcmRows(response: any): Record<string, any>[] {
+  const results = response?.results;
+  const rows = (value: unknown) => Array.isArray(value) ? value.filter((r) => r && typeof r === "object") : [];
+  if (Array.isArray(results)) return rows(results);
+  if (!results || typeof results !== "object") return [];
+  if ("reservationref" in results || "reservationno" in results) return [results];
+  for (const key of ["agentbookings", "bookings", "bookinginfo", "reservations"]) {
+    const value = (results as Record<string, unknown>)[key];
+    if (Array.isArray(value)) return rows(value);
+  }
+  for (const value of Object.values(results)) {
+    if (Array.isArray(value) && value.some((r) => r && typeof r === "object" && ("reservationref" in r || "reservationno" in r))) return rows(value);
+  }
+  return [];
+}
+
+/** Search RCM for a non-website booking, then verify surname and phone against live bookinginfo. */
+export async function findRcmBooking(
+  p: { last_name: string; phone: string; pickup_date: string },
+  rcm: RcmCall,
+  agentRcm: RcmCall,
+) {
+  const start = new Date(`${p.pickup_date}T00:00:00Z`);
+  if (!Number.isFinite(start.getTime()) || start.toISOString().slice(0, 10) !== p.pickup_date) {
+    return { error: "Confirm a valid pickup date, then retry the RCM booking search." };
+  }
+  const end = new Date(start.getTime() + 86400000);
+  const asRcmDate = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+  const list = await agentRcm("agentbookings", { startdate: asRcmDate(start), enddate: asRcmDate(end) });
+  if (list?.status !== "OK") return { error: "RCM booking search is unavailable right now. Offer a callback." };
+
+  const seen = new Set<string>();
+  const candidates: RcmCandidate[] = [];
+  for (const row of rcmRows(list)) {
+    const reference = String(row.reservationref ?? "").trim();
+    const number = String(row.reservationno ?? "").trim();
+    if (!reference && !number) continue;
+    const phoneValue = row.customerphone ?? row.customer_mobile ?? row.mobile ?? row.phone;
+    if (phoneValue && !samePhone(p.phone, phoneValue)) continue;
+    const lastValue = row.lastname ?? row.customerlastname ?? row.customer_last_name;
+    if (lastValue && String(lastValue).trim().toLowerCase() !== p.last_name.trim().toLowerCase()) continue;
+    const candidate = { reservation_reference: reference, reservation_number: number, pickup_date: rcmDate(row.pickupdate ?? row.pickup_date) };
+    if (candidate.pickup_date && candidate.pickup_date !== p.pickup_date) continue;
+    const key = reference || number;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    candidates.push(candidate);
+    if (candidates.length >= 12) break;
+  }
+
+  const matches: { reservation_number: string; pickup_date: string }[] = [];
+  for (const candidate of candidates) {
+    const res = await rcm("bookinginfo", candidate.reservation_reference
+      ? { reservationref: candidate.reservation_reference }
+      : { reservationno: candidate.reservation_number, lastname: p.last_name });
+    const info = res?.results?.bookinginfo?.[0];
+    const customer = res?.results?.customerinfo?.[0];
+    if (res?.status !== "OK" || !info || !customer) continue;
+    if ((!samePhone(p.phone, customer.mobile) && !samePhone(p.phone, customer.phone))
+      || String(customer.lastname || "").trim().toLowerCase() !== p.last_name.trim().toLowerCase()) continue;
+    const pickupDate = rcmDate(info.pickupdate) || candidate.pickup_date;
+    if (pickupDate && pickupDate !== p.pickup_date) continue;
+    const reservationNumber = String(info.reservationno || candidate.reservation_number || "");
+    if (!reservationNumber) continue;
+    matches.push({ reservation_number: reservationNumber, pickup_date: pickupDate });
+  }
+  if (!matches.length) {
+    return { found: false, note: "No RCM booking matches that last name, phone and pickup date. Ask whether the details may be different (once); otherwise offer a callback. Do not share any details." };
+  }
+  return {
+    found: true,
+    reservation_number: matches[0].reservation_number,
+    note: "Booking found in RCM. Tell the caller their booking number, then call check_booking with this number, the same last name and phone before sharing details or making requests.",
+  };
+}
+
+export async function findBooking(p: Record<string, unknown>, rcm: RcmCall, agentRcm?: RcmCall) {
   const parsed = findSchema.safeParse(p);
   if (!parsed.success) return { error: "Ask for the last name and the phone number used on the booking (digits), then retry." };
   const { last_name, phone, pickup_date } = parsed.data;
@@ -76,7 +163,11 @@ export async function findBooking(p: Record<string, unknown>, rcm: RcmCall) {
   if (error) return { error: "Booking search is unavailable right now. Offer a callback." };
   const matches = matchCandidates((data || []) as Candidate[], phone, pickup_date);
   if (matches.length === 0) {
-    return { found: false, note: "No current website booking matches that last name and phone. Ask whether it may be under another name or number (once), or whether they booked by phone/email; otherwise offer a callback. Do not share any details." };
+    if (!agentRcm) return { error: "The wider RCM booking search is not configured. Offer a callback." };
+    if (!pickup_date) {
+      return { found: false, needs_pickup_date: true, note: "No current website booking matches. To search RCM for a booking made by phone, email or staff, ask for the pickup date, then call find_booking again with the same last name, phone and pickup_date." };
+    }
+    return await findRcmBooking({ last_name, phone, pickup_date }, rcm, agentRcm);
   }
   if (new Set(matches.map((m) => m.pickup_date)).size > 1 && !pickup_date) {
     return { found: false, multiple: true, note: "Several bookings match. Ask the caller for the pickup date of the booking they mean, then call find_booking again with pickup_date. Do not list the bookings." };
