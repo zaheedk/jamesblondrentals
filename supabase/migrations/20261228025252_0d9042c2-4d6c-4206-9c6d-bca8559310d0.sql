@@ -1,0 +1,1 @@
+DROP FUNCTION public.booking_import_rcm_20261228(jsonb);
