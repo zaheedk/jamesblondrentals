@@ -1,0 +1,1 @@
+ALTER TABLE public.booking_rcm_financials ALTER COLUMN days TYPE numeric USING days::numeric;
