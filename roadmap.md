@@ -1,3 +1,7 @@
+## Latest RCM booking export — 28 December 2026
+- [x] Inspect Booking_Export_3.xlsx: 1,889 unique bookings, drop-off dates from September 2026 onward; owner chose to leave missing bookings unchanged.
+- [ ] Compare saved reservations/charges; import additions and changes without touching staff extras or signed agreements, verify records and totals.
+
 ## Uploaded RCM bookings for Sarah — 28 December 2026
 - [x] Search imported RCM bookings as well as website bookings, retaining live surname/phone verification and NZ pickup dates.
 - [x] All 18 related tests pass; lookup type-check and preview build OK; independent review clean; deployed lookup finds imported booking 34950 with live RCM verification and rejects the wrong phone. No bookings changed.
