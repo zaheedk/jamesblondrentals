@@ -102,6 +102,7 @@ const PaymentSuccess = () => {
   const savoSyncedRef = useRef(false);
   const [showSurvey, setShowSurvey] = useState<boolean>(false);
   const purchaseTrackedRef = useRef(false);
+  const bookingReportedRef = useRef(false);
 
   // Fire GA4 `purchase` event once when payment succeeds and booking details are loaded.
   // Without this, GA4 shows $0 revenue and channel ROAS can't be calculated.
@@ -861,7 +862,8 @@ const PaymentSuccess = () => {
 
   // Report the completed booking to Google Ads once its details have loaded, with the real hire total.
   useEffect(() => {
-    if (paymentStatus !== 'success' || isLoading) return;
+    if (paymentStatus !== 'success' || isLoading || bookingReportedRef.current) return;
+    bookingReportedRef.current = true;
     trackCompletedBooking({
       reference: bookingDetails?.reservationNo || bookingDetails?.reservationRef,
       total: bookingDetails?.totalcost || bookingDetails?.totalRateAfterDiscount || bookingDetails?.basePrice,
