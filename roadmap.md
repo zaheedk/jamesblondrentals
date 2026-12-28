@@ -2,7 +2,7 @@
 - [x] Inspect Booking_Export_3.xlsx: 1,889 unique bookings, drop-off dates from September 2026 onward; owner chose to leave missing bookings unchanged.
 - [x] Compare saved reservations/charges; owner mapped booking 35004’s EAKL return to West Auckland (AKL).
 - [x] Imported 68 additions, 108 reservation updates and 169 financial updates; synchronized 174 active imported holds. All 1,889 records and their charges/payments match the file ($1,055,413.53); 36 absent bookings and local extras/drivers remained unchanged. Preserved 56 quarter-day durations; temporary importer, operation and secret removed. Independent review clean; Sarah’s live lookup finds newly imported booking 35003. Corrected lowercase plk305 registrations to the existing PLK305 vehicle.
-- [ ] Bookings 35036 and 34995 remain unallocated locally: SAR743 is absent from the fleet register; awaiting the owner’s choice to add it or leave them unallocated.
+- [x] Owner approved adding SAR743 (Splash, Hamilton, Premium Midsize); added its fleet/details record and revision-checked links for bookings 35036 and 34995, with allocation history. Unknown specifications left blank; RCM and charges unchanged.
 
 ## Uploaded RCM bookings for Sarah — 28 December 2026
 - [x] Search imported RCM bookings as well as website bookings, retaining live surname/phone verification and NZ pickup dates.
