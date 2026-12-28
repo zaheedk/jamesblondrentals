@@ -1,6 +1,7 @@
 ## Latest RCM booking export — 28 December 2026
 - [x] Inspect Booking_Export_3.xlsx: 1,889 unique bookings, drop-off dates from September 2026 onward; owner chose to leave missing bookings unchanged.
-- [ ] Compare saved reservations/charges; import additions and changes without touching staff extras or signed agreements, verify records and totals.
+- [x] Compare saved reservations/charges; owner mapped booking 35004’s EAKL return to West Auckland (AKL).
+- [ ] Import 68 additions, 108 reservation updates and exact RCM financial changes; preserve local extras and signed agreements; verify records and totals.
 
 ## Uploaded RCM bookings for Sarah — 28 December 2026
 - [x] Search imported RCM bookings as well as website bookings, retaining live surname/phone verification and NZ pickup dates.

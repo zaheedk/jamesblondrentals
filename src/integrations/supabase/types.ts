@@ -3756,6 +3756,7 @@ export type Database = {
         Args: { _number: number; _prefix: string }
         Returns: string
       }
+      booking_import_rcm_20261228: { Args: { _payload: Json }; Returns: Json }
       booking_maintenance_save: {
         Args: { _data: Json; _id: string; _revision: number; _staff: string }
         Returns: number
