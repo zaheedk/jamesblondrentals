@@ -10,6 +10,7 @@ import PaymentSummary from "./PaymentSummary";
 import { Car } from "lucide-react";
 import { temporaryBranches } from "@/lib/interim-booking";
 import { interimApi, dollars, type TemporaryQuote } from "@/lib/interim-booking";
+import { trackCompletedBooking } from "@/lib/booking-conversion";
 interface Info {refund_status?:string;refund_amount?:number;reference:string;status:string;payment_status:string;amount_paid:number;total:number;payment_ready:boolean;methods:string[];attempt_status:string|null;branch:string;quote:TemporaryQuote&{estimated_total:number;selected_insurance:{total:number};pickup:string;dropoff:string}}
 interface Verification {confirmed:boolean;payment_status:string;amount_paid:number;provider_status:string;intent_id?:string}
 export default function InterimCheckout({reference,requestId,onBack}:{reference:string;requestId:string;onBack:(confirmed:boolean)=>void}) {
@@ -27,6 +28,7 @@ export default function InterimCheckout({reference,requestId,onBack}:{reference:
   const cancelled=info?.status==="cancelled";
   const paid=info?.payment_status!=="unpaid"&&Number(info?.amount_paid)>0;
   const confirmed=Boolean(paid&&info?.status==="accepted"&&result?.confirmed);
+  useEffect(()=>{if(!loading&&confirmed&&info)trackCompletedBooking({reference,total:info.total});},[loading,confirmed,reference,info?.total]);
   const ended=["CANCELLED","FAILED","EXPIRED"].includes(result?.provider_status||"");
   const branchName=(code:string)=>temporaryBranches.find(b=>b.code===code)?.name||code;
   const split=(v:string)=>{const [d="",t=""]=String(v||"").split("T");return {d,t:t.slice(0,5)};};

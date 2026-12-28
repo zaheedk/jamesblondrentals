@@ -18,6 +18,7 @@ import { useCreateBooking, updateBookingPaymentStatus } from "@/hooks/use-bookin
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import PageSEO from '@/components/PageSEO';
+import { trackCompletedBooking } from "@/lib/booking-conversion";
 import { trackEvent } from '@/lib/analytics';
 
 
@@ -858,6 +859,15 @@ const PaymentSuccess = () => {
     fetchBookingDetails();
   }, [location, paymentStatus]);
 
+  // Report the completed booking to Google Ads once its details have loaded, with the real hire total.
+  useEffect(() => {
+    if (paymentStatus !== 'success' || isLoading) return;
+    trackCompletedBooking({
+      reference: bookingDetails?.reservationNo || bookingDetails?.reservationRef,
+      total: bookingDetails?.totalcost || bookingDetails?.totalRateAfterDiscount || bookingDetails?.basePrice,
+    });
+  }, [paymentStatus, isLoading, bookingDetails]);
+
   useEffect(() => {
     const gaId = 'G-4E4P8VX8DK';
     const ensureGAScript = () => {
@@ -880,13 +890,6 @@ const PaymentSuccess = () => {
         window.gtag('js', new Date());
         window.gtag('config', gaId);
 
-        window.gtag('event', 'conversion', {
-          send_to: 'AW-11070147455/Us8gCObpsbIaEP-W1J4p',
-          value: 1.0,
-          currency: 'NZD',
-          transaction_id: ''
-        });
-        console.log('Google Ads conversion event fired on payment success');
       } catch (err) {
         console.error('Failed to fire GA/Ads tags on payment success:', err);
       }
