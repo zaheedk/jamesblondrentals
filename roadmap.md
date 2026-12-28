@@ -1,7 +1,11 @@
+## Uploaded RCM bookings for Sarah — 28 December 2026
+- [x] Search imported RCM bookings as well as website bookings, retaining live surname/phone verification and NZ pickup dates.
+- [x] All 18 related tests pass; lookup type-check and preview build OK; independent review clean; deployed lookup finds imported booking 34950 with live RCM verification and rejects the wrong phone. No bookings changed.
+
 ## RCM fallback for voice booking lookup — 27 December 2026
 - [x] Add an RCM fallback when find_booking has no website-booking match: ask for pickup date, search RCM agentbookings, then verify surname and phone with live bookinginfo before returning a number.
 - [x] Nine booking-lookup tests and six related voice tests pass; changed lookup module type-checks and preview build is OK. The full voice-function Deno check still reports two pre-existing interim-phone-booking message-type errors.
-- [ ] RCM_AGENT_API_KEY and RCM_AGENT_SHARED_SECRET with booking-list access must be added in Project Settings → Secrets; the current website RCM key cannot list bookings.
+- [ ] Optional wider live RCM list search (for bookings absent from both saved sources) awaits RCM_AGENT_API_KEY and RCM_AGENT_SHARED_SECRET; uploaded-booking lookup does not need these.
 - [x] Deploy voice-agent-tools; live find_booking confirms the wider RCM search is not configured until those credentials are added.
 - [ ] Live-test the RCM fallback with real booking-list credentials once supplied.
 

@@ -3,10 +3,12 @@ import { z } from "zod";
 
 mock.module("npm:zod@3.23.8", () => ({ z }));
 let localRows: any[] = [];
-mock.module("npm:@supabase/supabase-js@2", () => ({ createClient: () => ({ from: () => {
+let importedRows: any[] = [];
+let importedError: any = null;
+mock.module("npm:@supabase/supabase-js@2", () => ({ createClient: () => ({ from: (table: string) => {
   const query: any = {
-    select: () => query, ilike: () => query, not: () => query, gte: () => query, order: () => query,
-    limit: async () => ({ data: localRows, error: null }),
+    select: () => query, ilike: () => query, not: () => query, like: () => query, gte: () => query, order: () => query,
+    range: async (from: number, to: number) => ({ data: (table === "booking_reservations" ? importedRows : localRows).slice(from, to + 1), error: table === "booking_reservations" ? importedError : null }),
   };
   return query;
 } }) }));
@@ -116,4 +118,61 @@ test("find_booking asks for a pickup date before the RCM fallback", async () => 
   } finally {
     (globalThis as any).Deno = originalDeno;
   }
+});
+
+async function withImported(rows: any[], run: () => Promise<void>) {
+  const originalDeno = (globalThis as any).Deno;
+  (globalThis as any).Deno = { env: { get: (key: string) => key === "SUPABASE_URL" ? "https://test.invalid" : "test-only" } };
+  localRows = []; importedRows = rows;
+  try { await run(); } finally { importedRows = []; importedError = null; (globalThis as any).Deno = originalDeno; }
+}
+const imported = { reservation_no: "#34950", customer_phone: "0272914615", customer_mobile: "", pickup_at: "2026-12-27T20:00:00Z" };
+const liveImported = (customer: any = { lastname: "Stewart", phone: "0272914615" }, date = "28/Dec/2026") => ({ status: "OK", results: {
+  bookinginfo: [{ reservationno: 34950, pickupdate: date }], customerinfo: [customer],
+} });
+
+test("uploaded RCM booking is found without agent credentials and uses NZ pickup date", async () => {
+  await withImported([imported], async () => {
+    const calls: any[] = [];
+    const r: any = await findBooking({ last_name: "Stewart", phone: "+64 27 291 4615", pickup_date: "2026-12-28" }, async (method, payload) => { calls.push({ method, payload }); return liveImported(); });
+    expect(r).toMatchObject({ found: true, reservation_number: "34950" });
+    expect(calls).toEqual([{ method: "bookinginfo", payload: { reservationno: "34950", lastname: "Stewart" } }]);
+    expect(JSON.stringify(r)).not.toContain("0272914615");
+  });
+});
+test("uploaded mobile matches and lookup pages beyond the first 200 records", async () => {
+  await withImported([...Array.from({ length: 200 }, (_, i) => ({ ...imported, reservation_no: `#${40000+i}`, customer_phone: "0211111111" })), { ...imported, customer_phone: "", customer_mobile: "+64272914615" }], async () => {
+    const r: any = await findBooking({ last_name: "Stewart", phone: "0272914615" }, async () => liveImported());
+    expect(r).toMatchObject({ found: true, reservation_number: "34950" });
+  });
+});
+test("one digit wrong in uploaded phone never reveals a number", async () => {
+  await withImported([imported], async () => {
+    let called = false;
+    const r: any = await findBooking({ last_name: "Stewart", phone: "0272934615" }, async () => { called = true; return liveImported(); });
+    expect(called).toBe(false); expect(r.reservation_number).toBeUndefined();
+  });
+});
+for (const [name, customer, date] of [
+  ["phone changed in live RCM", { lastname: "Stewart", phone: "0211111111" }, "28/12/2026"],
+  ["surname differs in live RCM", { lastname: "Other", phone: "0272914615" }, "28/12/2026"],
+  ["pickup differs in live RCM", { lastname: "Stewart", phone: "0272914615" }, "29/12/2026"],
+] as const) test(`uploaded candidate rejected when ${name}`, async () => {
+  await withImported([imported], async () => {
+    const r: any = await findBooking({ last_name: "Stewart", phone: "0272914615", pickup_date: "2026-12-28" }, async () => liveImported(customer, date));
+    expect(r.found).toBe(false); expect(r.reservation_number).toBeUndefined();
+  });
+});
+test("multiple uploaded hire dates ask for pickup date without sharing numbers", async () => {
+  await withImported([imported, { ...imported, reservation_no: "#34506", pickup_at: "2026-12-04T20:00:00Z" }], async () => {
+    const r: any = await findBooking({ last_name: "Stewart", phone: "0272914615" }, async () => { throw new Error("Should ask first"); });
+    expect(r).toMatchObject({ found: false, multiple: true }); expect(r.reservation_number).toBeUndefined();
+  });
+});
+test("import query failure is not called no matching booking", async () => {
+  await withImported([], async () => {
+    importedError = { message: "unavailable" };
+    const r: any = await findBooking({ last_name: "Stewart", phone: "0272914615" }, async () => liveImported());
+    expect(r.error).toBeTruthy(); expect(r.found).toBeUndefined();
+  });
 });

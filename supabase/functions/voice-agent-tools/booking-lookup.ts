@@ -65,6 +65,11 @@ function rcmDate(value: unknown): string {
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
   const dmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(text);
   if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+  const named = /^(\d{1,2})\/([A-Za-z]{3})\/(\d{4})$/.exec(text);
+  if (named) {
+    const month = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(named[2].toLowerCase()) + 1;
+    if (month) return `${named[3]}-${String(month).padStart(2, "0")}-${named[1].padStart(2, "0")}`;
+  }
   return "";
 }
 
@@ -152,16 +157,44 @@ export async function findBooking(p: Record<string, unknown>, rcm: RcmCall, agen
   if (!url || !key) return { error: "Booking search is unavailable right now. Offer a callback." };
   const db = createClient(url, key, { auth: { persistSession: false } });
   const from = new Date(Date.parse(nzDate()) - 21 * 86400000).toISOString().slice(0, 10);
-  const { data, error } = await db.from("bookings")
-    .select("reservation_reference, customer_phone, pickup_date")
-    .ilike("customer_last_name", last_name.replace(/[%_]/g, ""))
-    .not("reservation_reference", "is", null)
-    .gte("dropoff_date", from)
-    .order("booking_status", { ascending: true })
-    .order("pickup_date", { ascending: true })
-    .limit(30);
-  if (error) return { error: "Booking search is unavailable right now. Offer a callback." };
-  const matches = matchCandidates((data || []) as Candidate[], phone, pickup_date);
+  // Page both saved sources: imported RCM bookings live separately from website bookings.
+  const surname = last_name.replace(/[%_]/g, "");
+  async function readCandidates(imported: boolean): Promise<any[]> {
+    const rows: any[] = [];
+    for (let offset = 0; ; offset += 200) {
+      let query = imported
+        ? db.from("booking_reservations")
+          .select("reservation_no, customer_phone, customer_mobile, pickup_at")
+          .like("source", "rcm-import-%").gte("return_at", from)
+          .order("id", { ascending: true })
+        : db.from("bookings")
+          .select("reservation_reference, customer_phone, pickup_date")
+          .not("reservation_reference", "is", null).gte("dropoff_date", from)
+          .order("id", { ascending: true });
+      const { data, error } = await query.ilike("customer_last_name", surname).range(offset, offset + 199);
+      if (error) throw new Error("Saved booking search failed");
+      rows.push(...(data || []));
+      if (!data || data.length < 200) return rows;
+    }
+  }
+  let website: any[], imported: any[];
+  try { [website, imported] = await Promise.all([readCandidates(false), readCandidates(true)]); }
+  catch { return { error: "Booking search is unavailable right now. Offer a callback." }; }
+  const matches: RcmCandidate[] = matchCandidates(website, phone, pickup_date).map((row) => ({
+    reservation_reference: row.reservation_reference, reservation_number: "", pickup_date: row.pickup_date,
+  }));
+  const importedNumbers = new Set<string>();
+  for (const row of imported) {
+    const number = /^#?(\d{4,7})$/.exec(String(row.reservation_no || "").trim())?.[1];
+    if (!number || importedNumbers.has(number)) continue;
+    if (!samePhone(phone, row.customer_phone) && !samePhone(phone, row.customer_mobile)) continue;
+    const date = new Date(row.pickup_at);
+    if (!Number.isFinite(date.getTime())) continue;
+    const pickupDate = nzDate(date);
+    if (pickup_date && pickupDate !== pickup_date) continue;
+    importedNumbers.add(number);
+    matches.push({ reservation_reference: "", reservation_number: number, pickup_date: pickupDate });
+  }
   if (matches.length === 0) {
     if (!agentRcm) return { error: "The wider RCM booking search is not configured. Offer a callback." };
     if (!pickup_date) {
@@ -172,16 +205,32 @@ export async function findBooking(p: Record<string, unknown>, rcm: RcmCall, agen
   if (new Set(matches.map((m) => m.pickup_date)).size > 1 && !pickup_date) {
     return { found: false, multiple: true, note: "Several bookings match. Ask the caller for the pickup date of the booking they mean, then call find_booking again with pickup_date. Do not list the bookings." };
   }
-  const res = await rcm("bookinginfo", { reservationref: matches[0].reservation_reference });
-  const info = res?.results?.bookinginfo?.[0];
-  const customer = res?.results?.customerinfo?.[0];
-  if (res?.status !== "OK" || !info || !customer || (!samePhone(phone, customer.mobile) && !samePhone(phone, customer.phone))
-    || String(customer.lastname || "").trim().toLowerCase() !== last_name.toLowerCase()) {
-    return { found: false, note: "Could not confirm a booking with those details. Offer a callback. Do not share any details." };
+  // Saved data only locates candidates. Live RCM remains the identity authority.
+  if (matches.length > 12) return { found: false, needs_pickup_date: true, note: "Several saved bookings match. Confirm the pickup date; otherwise offer a callback. Do not list bookings." };
+  const verified = new Set<string>();
+  for (const candidate of matches) {
+    const res = await rcm("bookinginfo", candidate.reservation_reference
+      ? { reservationref: candidate.reservation_reference }
+      : { reservationno: candidate.reservation_number, lastname: last_name });
+    const info = res?.results?.bookinginfo?.[0];
+    const customer = res?.results?.customerinfo?.[0];
+    if (res?.status !== "OK" || !info || !customer) continue;
+    if ((!samePhone(phone, customer.mobile) && !samePhone(phone, customer.phone))
+      || String(customer.lastname || "").trim().toLowerCase() !== last_name.toLowerCase()) continue;
+    if (pickup_date && rcmDate(info.pickupdate) !== pickup_date) continue;
+    const number = String(info.reservationno || "");
+    if (!/^\d{4,7}$/.test(number)) continue;
+    if (candidate.reservation_number && number !== candidate.reservation_number) continue;
+    verified.add(number);
   }
+  if (verified.size !== 1) return {
+    found: false,
+    note: verified.size > 1 ? "Several bookings match. Ask for the pickup date; if still ambiguous offer a callback. Do not list bookings."
+      : "Could not confirm a booking with those details. Offer a callback. Do not share any details.",
+  };
   return {
     found: true,
-    reservation_number: String(info.reservationno || ""),
-    note: "Booking found. Tell the caller their booking number, then call check_booking with this number, the same last name and phone before sharing details or making requests.",
+    reservation_number: [...verified][0],
+    note: "Booking found and verified against live RCM. Tell the caller their booking number, then call check_booking with this number, the same last name and phone before sharing details or making requests.",
   };
 }
