@@ -16,6 +16,15 @@ const Privacy = () => {
           </p>
         </section>
 
+        <section className="rounded-lg border p-5 space-y-3">
+          <h2 className="text-xl font-semibold">Cookies and tracking choices</h2>
+          <p>Necessary website functions remain available whether you accept or reject optional tracking. You can still search for vehicles, make a booking and pay.</p>
+          <p>Use the Cookie settings button on any page to allow or decline analytics and advertising separately. Analytics includes Google Analytics, Microsoft Clarity and Lucky Orange; advertising includes Google Ads and Meta. Where enabled, Lovable also measures visits and interactions.</p>
+          <p>The consent request appears in the EU/EEA, UK, Switzerland and Canada, or if we cannot determine your country. Elsewhere, optional tracking runs unless you decline it in Cookie settings. Your browser’s Global Privacy Control signal overrides acceptance.</p>
+          <p>Declining disables optional tracking cookies and sends denial signals to Google. Limited measurement may continue without optional cookies; Lovable still counts visits without identifying you. In Canada outside Quebec, Google’s initial regional defaults permit tracking until your regional check or saved choice supplies an update.</p>
+          <p>Acceptance is remembered for one year; refusal for 183 days, after which we may ask again in the regions above. You can change either choice at any time.</p>
+        </section>
+
         <Accordion type="single" collapsible className="w-full">
           <AccordionItem value="personal-data">
             <AccordionTrigger>Personal Data Collection</AccordionTrigger>

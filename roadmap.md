@@ -1,3 +1,7 @@
+## Regional cookie consent — 29 December 2026
+- [x] Added regional choices and permanent settings; rejecting tracking leaves booking unchanged.
+- [x] Connected Google consent signals and gated other trackers. Eleven tests pass; browser checks cover UK/NZ/unknown countries, rejection, acceptance, withdrawal, policy access, remembered choices, browser privacy and mobile layout. Review clean; build OK. No real payment performed. Production Vercel country response awaits automatic deployment.
+
 ## Latest RCM booking export — 28 December 2026
 - [x] Inspect Booking_Export_3.xlsx: 1,889 unique bookings, drop-off dates from September 2026 onward; owner chose to leave missing bookings unchanged.
 - [x] Compare saved reservations/charges; owner mapped booking 35004’s EAKL return to West Auckland (AKL).

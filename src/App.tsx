@@ -1,3 +1,4 @@
+import CookieConsent from "@/components/analytics/CookieConsent";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -242,6 +243,7 @@ const App = () => {
           <Sonner />
           <BrowserRouter>
             <ScrollToTop />
+            <div id="consent-site">
             <AppLayout>
               <Routes>
                 <Route path="/" element={
@@ -582,6 +584,8 @@ const App = () => {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </AppLayout>
+            </div>
+            <CookieConsent />
           </BrowserRouter>
         </TooltipProvider>
       </AuthProvider>

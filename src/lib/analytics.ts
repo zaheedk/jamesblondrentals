@@ -1,3 +1,4 @@
+import { canTrack } from "./consent";
 /**
  * Lightweight GA4 / dataLayer event helper.
  * Pushes to window.dataLayer and calls window.gtag if available.
@@ -7,6 +8,8 @@ export type AnalyticsParams = Record<string, string | number | boolean | null | 
 
 export const trackEvent = (eventName: string, params: AnalyticsParams = {}): void => {
   if (typeof window === "undefined") return;
+  void canTrack("analytics").then(allowed => {
+    if (!allowed) return;
   try {
     const w = window as any;
     w.dataLayer = w.dataLayer || [];
@@ -18,4 +21,5 @@ export const trackEvent = (eventName: string, params: AnalyticsParams = {}): voi
     // Never let analytics break the app
     console.warn("trackEvent failed:", err);
   }
+  });
 };

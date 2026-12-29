@@ -4,74 +4,59 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="google-site-verification" content="HZeyjDje3HWNnfTZ9UA7CaprQN-k3ZVdKo7eb0gBLoA" />
-    <!-- Analytics & marketing tags: lazy-loaded after first interaction or idle to protect INP. -->
+    <!-- Consent defaults must precede every analytics and advertising tag. -->
     <script>
-      (function () {
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){ window.dataLayer.push(arguments); }
-        window.gtag = window.gtag || gtag;
-        gtag('js', new Date());
+window.consentAskEverywhere = false;
+window.dataLayer = window.dataLayer || [];
+function gtag() {
+  dataLayer.push(arguments);
+}
+var outsideConsentRegions = window.consentAskEverywhere === true ? "denied" : "granted";
+gtag("consent", "default", {
+  analytics_storage: outsideConsentRegions,
+  ad_storage: outsideConsentRegions,
+  ad_user_data: outsideConsentRegions,
+  ad_personalization: outsideConsentRegions,
+});
+gtag("consent", "default", {
+  analytics_storage: "denied",
+  ad_storage: "denied",
+  ad_user_data: "denied",
+  ad_personalization: "denied",
+  wait_for_update: 500,
+  region:
+    "AT,BE,BG,HR,CY,CZ,DK,EE,FI,FR,DE,GR,HU,IE,IT,LV,LT,LU,MT,NL,PL,PT,RO,SK,SI,ES,SE,IS,LI,NO,GB,CH,RE,GP,MQ,GF,YT,MF,AX,CA-QC".split(
+      ",",
+    ),
+});
+(function () {
+  var signals = {
+    analytics: ["analytics_storage"],
+    advertising: ["ad_storage", "ad_user_data", "ad_personalization"],
+  };
+  for (var purpose in signals) {
+    var choice = null;
+    try {
+      var saved = JSON.parse(localStorage.getItem("cookie_consent_" + purpose) || "null");
+      if (
+        saved &&
+        (saved.choice === "denied" || (saved.choice === "granted" && Date.now() - saved.at < 365 * 86400000))
+      ) {
+        choice = saved.choice;
+      }
+    } catch (e) {}
+    if (navigator.globalPrivacyControl === true) choice = "denied";
+    if (!choice) continue;
+    var update = {};
+    signals[purpose].forEach(function (signal) {
+      update[signal] = choice;
+    });
+    gtag("consent", "update", update);
+  }
+})();
 
-        var loaded = false;
-        function loadAnalytics() {
-          if (loaded) return;
-          loaded = true;
-
-          // Google Tag Manager
-          (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-          new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-          j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-          'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-          })(window,document,'script','dataLayer','GTM-W79QXTK');
-
-          // gtag.js (GA4 + Google Ads)
-          var ga = document.createElement('script');
-          ga.async = true;
-          ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-504DCLJNP1';
-          document.head.appendChild(ga);
-          gtag('config', 'G-504DCLJNP1');
-          gtag('config', 'AW-11070147455');
-
-          // Microsoft Clarity
-          (function(c,l,a,r,i,t,y){
-            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-          })(window, document, "clarity", "script", "tyzaymgmg4");
-
-          // Meta Pixel
-          !function(f,b,e,v,n,t,s)
-          {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-          n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-          if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-          n.queue=[];t=b.createElement(e);t.async=!0;
-          t.src=v;s=b.getElementsByTagName(e)[0];
-          s.parentNode.insertBefore(t,s)}(window, document,'script',
-          'https://connect.facebook.net/en_US/fbevents.js');
-          window.fbq('init', '1268758624224312');
-          window.fbq('init', '553552300551753');
-          window.fbq('track', 'PageView');
-
-          // Lucky Orange
-          var lo = document.createElement('script');
-          lo.async = true;
-          lo.src = 'https://tools.luckyorange.com/core/lo.js?site-id=8582da9b';
-          document.head.appendChild(lo);
-        }
-
-        var events = ['pointerdown','keydown','touchstart','scroll'];
-        function trigger(){ events.forEach(function(e){ window.removeEventListener(e, trigger, { passive: true }); }); loadAnalytics(); }
-        events.forEach(function(e){ window.addEventListener(e, trigger, { passive: true, once: true }); });
-
-        // Fallback: load on idle / after first paint, but never block initial interaction.
-        if ('requestIdleCallback' in window) {
-          window.requestIdleCallback(loadAnalytics, { timeout: 5000 });
-        } else {
-          setTimeout(loadAnalytics, 4000);
-        }
-      })();
     </script>
-    
+
     <link rel="icon" href="/lovable-uploads/ee23bb91-cc75-4cf1-a745-f44e4a4bbb12.png?v=2" type="image/png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- manifest set dynamically per page via Helmet -->
@@ -192,23 +177,6 @@
   </head>
 
   <body>
-    <!-- Google Tag Manager (noscript) -->
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-W79QXTK"
-    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-    <!-- End Google Tag Manager (noscript) -->
-    
-    <!-- Meta Pixel Code (noscript) -->
-    <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=1268758624224312&ev=PageView&noscript=1"
-    alt="Facebook Pixel" /></noscript>
-    <!-- End Meta Pixel Code (noscript) -->
-    
-    <!-- Meta Pixel Code (noscript) -->
-    <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=553552300551753&ev=PageView&noscript=1"
-    alt="Facebook Pixel" /></noscript>
-    <!-- End Meta Pixel Code (noscript) -->
-    
     <div id="root"></div>
     <!-- IMPORTANT: DO NOT REMOVE THIS SCRIPT TAG OR THIS VERY COMMENT! -->
     <script defer src="https://cdn.gpteng.co/gptengineer.js" type="module"></script>

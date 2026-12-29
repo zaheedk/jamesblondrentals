@@ -384,6 +384,10 @@
   ],
   "rewrites": [
     {
+      "source": "/cdn-cgi/trace",
+      "destination": "/api/consent-region"
+    },
+    {
       "source": "/agent/(.*)/",
       "destination": "/api/agent-proxy?__p=$1/"
     },
