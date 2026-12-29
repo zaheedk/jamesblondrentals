@@ -4,7 +4,8 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Dialog, DialogPortal, DialogOverlay, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { needsAnswer, onConsentChange, readChoice, saveChoices } from "@/lib/consent";
+import { canTrack, needsAnswer, onConsentChange, readChoice, saveChoices } from "@/lib/consent";
+import { settingsChoices } from "@/lib/consent-settings";
 import { startConsentTracking } from "@/lib/consent-tracking";
 
 export default function CookieConsent() {
@@ -13,12 +14,15 @@ export default function CookieConsent() {
   const [settings, setSettings] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [advertising, setAdvertising] = useState(false);
+  const [required, setRequired] = useState(false);
+  const initialChoices = useRef({ analytics: false, advertising: false });
+  const manuallyOpened = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
   const policy = pathname === "/privacy";
   const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
   useEffect(() => {
     let active = true;
-    const refresh = () => { void needsAnswer(["analytics", "advertising"]).then(required => { if (active) setOpen(required); }); };
+    const refresh = () => { void needsAnswer(["analytics", "advertising"]).then(required => { if (active) { setRequired(required); if (!manuallyOpened.current) setOpen(required); } }); };
     refresh();
     const stop = onConsentChange(refresh);
     const stopTracking = startConsentTracking();
@@ -38,12 +42,25 @@ export default function CookieConsent() {
     const observer = new ResizeObserver(resize); observer.observe(panel.current);
     return () => { observer.disconnect(); site.style.paddingBottom = ""; };
   }, [open, policy, settings]);
-  function showSettings() {
-    setAnalytics(readChoice("analytics") === "granted");
-    setAdvertising(readChoice("advertising") === "granted");
+  async function showSettings() {
+    const requiredNow = await needsAnswer(["analytics", "advertising"]);
+    const [analyticsNow, advertisingNow] = requiredNow
+      ? [readChoice("analytics") === "granted", readChoice("advertising") === "granted"]
+      : await Promise.all([canTrack("analytics"), canTrack("advertising")]);
+    setRequired(requiredNow);
+    initialChoices.current = { analytics: analyticsNow, advertising: advertisingNow };
+    setAnalytics(analyticsNow);
+    setAdvertising(advertisingNow);
+    manuallyOpened.current = true;
     setSettings(true); setOpen(true);
   }
+  function closeSettings() {
+    if (required) return;
+    manuallyOpened.current = false;
+    setOpen(false); setSettings(false);
+  }
   function choose(accept: boolean) {
+    manuallyOpened.current = false;
     saveChoices({ analytics: accept ? "granted" : "denied", advertising: accept ? "granted" : "denied" });
     setOpen(false); setSettings(false);
   }
@@ -69,17 +86,19 @@ export default function CookieConsent() {
       <Button variant="outline" onClick={() => choose(true)} disabled={gpc}>Accept all</Button>
     </div>
     {settings ? <Button onClick={() => {
-      saveChoices({ analytics: analytics ? "granted" : "denied", advertising: advertising ? "granted" : "denied" });
+      manuallyOpened.current = false;
+      saveChoices(settingsChoices(required, initialChoices.current, { analytics, advertising }));
       setOpen(false); setSettings(false);
     }}>Save choices</Button> : <Button variant="ghost" onClick={showSettings}>Cookie settings</Button>}
+    {!required && settings && <Button variant="ghost" onClick={closeSettings}>Cancel</Button>}
   </>;
   return <>
     {!open && <button type="button" onClick={showSettings} className="fixed bottom-2 left-2 z-40 rounded-md border bg-background px-3 py-2 text-xs text-foreground shadow-sm">Cookie settings</button>}
     {open && policy ? <div ref={panel} className="fixed inset-x-0 bottom-0 z-[100] max-h-[65vh] overflow-y-auto border-t bg-background p-5 text-foreground shadow-lg"><div className="mx-auto grid max-w-xl gap-4">{contents}</div></div> :
-      <Dialog open={open}>
+      <Dialog open={open} onOpenChange={next => { if (!next) closeSettings(); }}>
         <DialogPortal>
           <DialogOverlay className="z-[100] bg-black/50" />
-          <DialogPrimitive.Content aria-modal="true" aria-labelledby="cookie-title" aria-describedby="cookie-description" onEscapeKeyDown={event => event.preventDefault()} onPointerDownOutside={event => event.preventDefault()} onInteractOutside={event => event.preventDefault()} className="fixed left-1/2 top-1/2 z-[101] grid max-h-[90vh] w-[calc(100%_-_2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border bg-background p-6 text-foreground shadow-xl">
+          <DialogPrimitive.Content aria-modal="true" aria-labelledby="cookie-title" aria-describedby="cookie-description" onEscapeKeyDown={event => { if (required) event.preventDefault(); }} onPointerDownOutside={event => { if (required) event.preventDefault(); }} onInteractOutside={event => { if (required) event.preventDefault(); }} className="fixed left-1/2 top-1/2 z-[101] grid max-h-[90vh] w-[calc(100%_-_2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border bg-background p-6 text-foreground shadow-xl">
             <DialogTitle className="sr-only">Privacy choices</DialogTitle><DialogDescription className="sr-only">Choose whether to allow optional analytics and advertising.</DialogDescription>
             {contents}
           </DialogPrimitive.Content>
