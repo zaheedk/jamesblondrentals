@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
+import { paidMessagesPath, paidAttachmentsPath } from './folder.ts';
 
 const id = z.string().min(1).max(2048).refine(v => !/[\r\n]/.test(v), 'Invalid message or attachment ID');
 const Body = z.discriminatedUnion('action', [
@@ -26,18 +27,18 @@ Deno.serve(async req => {
     if (permitted.error || permitted.data !== true) return json({ error: 'Only company administrators can read the connected invoice inbox' }, 403);
     const parsed = Body.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return json({ error: 'Invalid request', fields: parsed.error.flatten() }, 400);
-    const key = Deno.env.get('LOVABLE_API_KEY'), outlook = Deno.env.get('MICROSOFT_OUTLOOK_API_KEY');
+    const key = Deno.env.get('LOVABLE_API_KEY'), outlook = Deno.env.get('MICROSOFT_OUTLOOK_API_KEY_1');
     if (!key || !outlook) return json({ error: 'The Outlook invoice inbox is not connected' }, 503);
     const headers = { Authorization: `Bearer ${key}`, 'X-Connection-Api-Key': outlook, Prefer: 'outlook.body-content-type="text", IdType="ImmutableId"' };
     const b = parsed.data;
     let path: string;
     if (b.action === 'list') {
       const query = new URLSearchParams({ '$top': '25', '$skip': String(b.skip), '$filter': 'receivedDateTime ge 1900-01-01T00:00:00Z and hasAttachments eq true', '$select': 'id,subject,from,receivedDateTime,hasAttachments,isDraft', '$orderby': 'receivedDateTime desc' });
-      path = '/me/mailFolders/inbox/messages?' + query;
+      path = paidMessagesPath() + '?' + query;
     } else if (b.action === 'attachments') {
-      path = `/me/mailFolders/inbox/messages/${encodeURIComponent(b.messageId)}/attachments?$select=id,name,contentType,size,isInline`;
+      path = paidAttachmentsPath(b.messageId) + '?$select=id,name,contentType,size,isInline';
     } else {
-      path = `/me/mailFolders/inbox/messages/${encodeURIComponent(b.messageId)}/attachments/${encodeURIComponent(b.attachmentId)}`;
+      path = paidAttachmentsPath(b.messageId, b.attachmentId);
     }
     const response = await fetch(GATEWAY + path, { headers, signal: AbortSignal.timeout(20000) });
     if (!response.ok) {

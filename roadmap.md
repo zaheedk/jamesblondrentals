@@ -662,6 +662,7 @@
 - [ ] First full collection for the new locations completes with the next early-morning run (19 Dec NZ time).
 
 ## Vehicle costs — 1 January 2027
+- [x] Connected accounts@jamesblond.co.nz and changed all invoice picker reads to its verified Paid folder; Microsoft lists this folder at mailbox level. Live folder, 25-message list and attachment reads pass; seven cost/routing tests pass; invalid-session function call denied. Real signed-in picker saving remains untested.
 - [x] Vehicle costs section: rego, invoice date, invoice total, supplier/repairer, summary of work, attached invoice or saved email; all staff see all costs (owner's choice), administrators delete.
 - [x] Outlook connected; administrators pick incoming attachments from the connected inbox and review before saving; duplicate Outlook attachment index added.
 - [x] All active staff can view every cost and attached invoice; Outlook inbox limited to administrators so unrelated mail is not exposed.

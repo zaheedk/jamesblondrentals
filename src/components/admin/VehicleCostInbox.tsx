@@ -29,8 +29,8 @@ export default function VehicleCostInbox({ userId, open, onClose, onChoose }: { 
   const [message, setMessage] = useState<Message | null>(null);
   const [choosing, setChoosing] = useState('');
   const [problem, setProblem] = useState('');
-  const query = useQuery({ queryKey: ['vehicle-cost-inbox', userId, skip], enabled: open, queryFn: () => inbox<{ messages: Message[]; next: boolean }>({ action: 'list', skip }), staleTime: 0 });
-  const attachments = useQuery({ queryKey: ['vehicle-cost-inbox-attachments', userId, message?.id], enabled: open && !!message, queryFn: () => inbox<{ attachments: Attachment[] }>({ action: 'attachments', messageId: message!.id }) });
+  const query = useQuery({ queryKey: ['vehicle-cost-inbox', userId, 'accounts-paid', skip], enabled: open, queryFn: () => inbox<{ messages: Message[]; next: boolean }>({ action: 'list', skip }), staleTime: 0 });
+  const attachments = useQuery({ queryKey: ['vehicle-cost-inbox-attachments', userId, 'accounts-paid', message?.id], enabled: open && !!message, queryFn: () => inbox<{ attachments: Attachment[] }>({ action: 'attachments', messageId: message!.id }) });
   const choose = async (attachment: Attachment) => {
     if (!message) return;
     setChoosing(attachment.id); setProblem('');
@@ -45,7 +45,7 @@ export default function VehicleCostInbox({ userId, open, onClose, onChoose }: { 
   const messages = (query.data?.messages || []).filter(m => [m.subject, m.sender].join(' ').toLowerCase().includes(search.toLowerCase()));
   return <Dialog open={open} onOpenChange={next => { if (!next && !choosing) onClose(); }}>
     <DialogContent className="management-theme max-h-[92vh] max-w-3xl overflow-y-auto">
-      <DialogHeader><DialogTitle>Outlook invoice inbox</DialogTitle><DialogDescription>Forward invoice emails to administrator@jamesblond.co.nz. Choose the attachment, then record its rego, date, total and work done. Nothing is added until you save the cost.</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>Outlook invoice inbox</DialogTitle><DialogDescription>Invoice emails from accounts@jamesblond.co.nz · Paid folder. Choose the attachment, then record its rego, date, total and work done. Nothing is added until you save the cost.</DialogDescription></DialogHeader>
       {message ? <>
         <Button variant="outline" className="w-fit" disabled={!!choosing} onClick={() => { setMessage(null); setProblem(''); }}>Back to emails</Button>
         <div><h3 className="font-semibold">{message.subject}</h3><p className="text-sm text-muted-foreground">From {message.sender}</p></div>
@@ -54,7 +54,7 @@ export default function VehicleCostInbox({ userId, open, onClose, onChoose }: { 
       </> : <>
         <div className="flex items-end gap-3"><div className="flex-1 space-y-2"><Label htmlFor="inbox-search">Search this page of emails</Label><Input id="inbox-search" placeholder="Subject or sender" value={search} onChange={e => setSearch(e.target.value)} /></div><Button size="icon" variant="outline" aria-label="Refresh invoice inbox" disabled={query.isFetching} onClick={() => query.refetch()}><RefreshCw className="h-4 w-4" /></Button></div>
         {query.isLoading ? <Skeleton className="h-48 w-full" /> : query.error ? <p role="alert" className="text-sm text-destructive">{query.error.message}</p> : <div className="max-h-[55vh] space-y-2 overflow-y-auto">{messages.map(m => <button type="button" key={m.id} className="block w-full rounded border p-3 text-left transition-colors hover:bg-accent" onClick={() => { setMessage(m); setProblem(''); }}><p className="text-sm font-semibold"><Mail className="mr-2 inline h-4 w-4" />{m.subject}</p><p className="mt-1 text-xs text-muted-foreground">{m.sender} · {new Intl.DateTimeFormat('en-NZ', { dateStyle: 'medium', timeZone: 'Pacific/Auckland' }).format(new Date(m.received))}</p></button>)}{!messages.length && <p className="py-8 text-center text-sm text-muted-foreground">{search ? 'No emails on this page match your search.' : 'No emails with attachments in this inbox yet.'}</p>}</div>}
-        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>Only inbox emails with attachments · 25 per page</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={!skip || query.isFetching} onClick={() => { setSkip(Math.max(0, skip - 25)); setSearch(''); }}>Newer</Button><Button size="sm" variant="outline" disabled={!query.data?.next || query.isFetching} onClick={() => { setSkip(skip + 25); setSearch(''); }}>Older</Button></div></div>
+        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>Paid folder emails with attachments · 25 per page</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={!skip || query.isFetching} onClick={() => { setSkip(Math.max(0, skip - 25)); setSearch(''); }}>Newer</Button><Button size="sm" variant="outline" disabled={!query.data?.next || query.isFetching} onClick={() => { setSkip(skip + 25); setSearch(''); }}>Older</Button></div></div>
       </>}
       <footer className="flex justify-end border-t pt-3"><Button variant="outline" disabled={!!choosing} onClick={onClose}>Close</Button></footer>
     </DialogContent>
