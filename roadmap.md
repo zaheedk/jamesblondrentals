@@ -660,3 +660,7 @@
 - [x] Competitor rates screen in System setup: rule save, minimum guardrails, source links, selected rate apply, and older-price lock exercised with simulated staff data; 23 pricing tests pass. No live rates changed.
 - [x] Extended to all cars at West Auckland, Auckland Airport, Hamilton, Christchurch Central and Christchurch Airport (52 tracked vehicle/location pairs); separate location and vehicle pickers; daily check spread over short early-morning batches. Screen exercised with simulated staff data.
 - [ ] First full collection for the new locations completes with the next early-morning run (19 Dec NZ time).
+
+## Vehicle costs — 1 January 2027
+- [x] Vehicle costs section: rego, invoice date, invoice total, supplier/repairer, summary of work, attached invoice or saved email; all staff see all costs (owner's choice), administrators delete.
+- [ ] Forwarded invoice emails picked up from an Outlook / Microsoft 365 inbox (owner's choice) — needs the inbox connected.

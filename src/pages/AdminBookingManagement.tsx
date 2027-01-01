@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@/components/ui/table';
-import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, LogOut, Plus, Pencil, RefreshCw, Search, CalendarDays, Settings2, Building2, ChevronRight, BarChart3, ClipboardCheck, KeyRound, Bug } from 'lucide-react';
+import { LayoutDashboard, Car, ShieldCheck, MapPin, Tags, Package, PanelLeftClose, PanelLeftOpen, LogOut, Plus, Pencil, RefreshCw, Search, CalendarDays, Settings2, Building2, ChevronRight, BarChart3, ClipboardCheck, KeyRound, Bug, Receipt } from 'lucide-react';
 import PageSEO from '@/components/PageSEO';
 import BookingManagementOverview from '@/components/admin/BookingManagementOverview';
 import BookingDailyActivity from '@/components/admin/BookingDailyActivity';
@@ -31,6 +31,7 @@ import type { Tables } from '@/integrations/supabase/types';
 import { orderBookingCategories } from '@/lib/booking-category-display';
 import StaffPasswordChange from '@/components/admin/StaffPasswordChange';
 import BookingDefectLog from '@/components/admin/BookingDefectLog';
+import VehicleCosts from '@/components/admin/VehicleCosts';
 
 const sections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'Fleet position, compliance workload and operational shortcuts.' },
@@ -40,6 +41,7 @@ const sections = [
   { id: 'vehicles', label: 'Vehicles', icon: Car, description: 'Maintain vehicle identity, specifications, assignment and register status.' },
   { id: 'vehicle-status', label: 'Vehicle status', icon: ClipboardCheck, description: 'Vehicle cleaning, fuel, mileage and current location.' },
   { id: 'compliance', label: 'Compliance', icon: ShieldCheck, description: 'Monitor inspection, registration, road user charges and servicing.' },
+  { id: 'vehicle-costs', label: 'Vehicle costs', icon: Receipt, description: 'Record repair and maintenance invoices against each vehicle and see what each one has cost.' },
   { id: 'staff', label: 'Users & permissions', icon: ShieldCheck, description: 'Staff accounts, assigned locations and application access.' },
   { id: 'system-setup', label: 'System setup', icon: Settings2, description: 'Configure pricing structures, payment classifications and reference data.' },
   { id: 'system-parameters', label: 'System parameters', icon: Settings2, description: 'Yes/No and value settings that control how the booking system behaves.' },
@@ -53,7 +55,7 @@ const sections = [
 ];
 const sectionGroups = [
   { label: 'Workspace', items: ['overview', 'reservations', 'daily-activity', 'reports'] },
-  { label: 'Fleet administration', items: ['vehicles', 'vehicle-status', 'compliance'] },
+  { label: 'Fleet administration', items: ['vehicles', 'vehicle-status', 'compliance', 'vehicle-costs'] },
   { label: 'Booking configuration', items: ['staff', 'system-setup', 'system-parameters', 'company', 'locations', 'category-types', 'categories', 'agencies', 'extras'] },
   { label: 'Support', items: ['defects'] },
 ];
@@ -71,7 +73,7 @@ export default function AdminBookingManagement() {
   const { user, loading, signOut } = useAuth();
   const staffAccess = useBookingStaff();
   const isOfficeAdmin = staffAccess.active; const isLoading = staffAccess.isLoading;
-  const canOpen = (id: string) => id === 'defects' ? staffAccess.active : id === 'staff' ? staffAccess.companyAdmin : staffAccess.allowed(id);
+  const canOpen = (id: string) => id === 'defects' || id === 'vehicle-costs' ? staffAccess.active : id === 'staff' ? staffAccess.companyAdmin : staffAccess.allowed(id);
   const visibleSections = sections.filter(s => canOpen(s.id));
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
@@ -113,6 +115,7 @@ export default function AdminBookingManagement() {
     client.invalidateQueries({ queryKey: ['booking-dashboard-revenue', user?.id] });
     client.invalidateQueries({ queryKey: ['booking-reports', user?.id] });
     client.invalidateQueries({ queryKey: ['booking-defects', user?.id] });
+    client.invalidateQueries({ queryKey: ['booking-vehicle-costs', user?.id] });
   };
   if (loading || isLoading) return <div className="p-8"><Skeleton className="h-72 w-full" /></div>;
   if (!user) return <Navigate to="/login" replace />;
@@ -151,7 +154,7 @@ export default function AdminBookingManagement() {
     </header>
     <nav className="management-module-strip sticky top-14 z-40" aria-label="Booking management modules">
       <div className="management-module-strip-inner">{moduleLinks.filter(m => canOpen(m.id)).map(module => {
-        const active = tab === module.id || (module.id === 'vehicles' && tab === 'vehicle-status') || (module.id === 'company' && ['locations', 'category-types', 'categories', 'extras'].includes(tab));
+        const active = tab === module.id || (module.id === 'vehicles' && (tab === 'vehicle-status' || tab === 'vehicle-costs')) || (module.id === 'company' && ['locations', 'category-types', 'categories', 'extras'].includes(tab));
         return <Button key={module.id} variant="ghost" className="management-module-link" aria-current={active ? 'page' : undefined} onClick={() => switchTab(module.id)}><module.icon className="h-5 w-5" /><span>{module.label}</span></Button>;
       })}</div>
     </nav>
@@ -169,7 +172,7 @@ export default function AdminBookingManagement() {
             <div className="min-w-0"><p className="management-page-kicker">Booking Management <span>/</span> {activeSection.label}</p><h1>{activeSection.label}</h1><p className="management-page-description">{activeSection.description}</p></div>
             <div className="management-page-actions"><Button variant="outline" size="icon" aria-label="Refresh workspace" onClick={refresh} disabled={fetching}><RefreshCw className={`h-4 w-4 ${fetching ? 'animate-spin' : ''}`} /></Button>{(tab === 'overview' || tab === 'vehicles') && canOpen('vehicles') && <Button onClick={() => setEditing(null)}><Plus className="mr-2 h-4 w-4" />Add vehicle</Button>}</div>
           </div>
-          {tab === 'defects' ? <BookingDefectLog userId={user.id} canManage={staffAccess.companyAdmin} /> : error ? <div role="alert" className="management-alert"><p className="text-destructive">Fleet records could not be loaded. {error.message}</p><Button variant="outline" className="mt-3" onClick={refresh}>Try again</Button></div> : fetching ? <Skeleton className="h-72 w-full" /> : <>
+          {tab === 'defects' ? <BookingDefectLog userId={user.id} canManage={staffAccess.companyAdmin} /> : tab === 'vehicle-costs' ? <VehicleCosts userId={user.id} canManage={staffAccess.companyAdmin} vehicles={vehicles} /> : error ? <div role="alert" className="management-alert"><p className="text-destructive">Fleet records could not be loaded. {error.message}</p><Button variant="outline" className="mt-3" onClick={refresh}>Try again</Button></div> : fetching ? <Skeleton className="h-72 w-full" /> : <>
             {tab === 'overview' && <BookingManagementOverview
               userId={user.id}
               displayName={staffAccess.record?.first_name?.trim() || user.user_metadata?.first_name?.trim() || (user.user_metadata?.full_name || user.user_metadata?.name || '').trim().split(/\s+/)[0] || 'Staff member'}
