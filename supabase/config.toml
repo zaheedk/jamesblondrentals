@@ -52,3 +52,6 @@ verify_jwt = false
 
 [functions.competitor-rates]
 verify_jwt = false
+
+[functions.vehicle-cost-inbox]
+verify_jwt = false
