@@ -1781,6 +1781,7 @@ export type Database = {
           invoice_date: string
           invoice_number: string
           rego: string
+          source_key: string
           summary: string
           supplier: string
           updated_at: string
@@ -1798,6 +1799,7 @@ export type Database = {
           invoice_date: string
           invoice_number?: string
           rego: string
+          source_key?: string
           summary: string
           supplier: string
           updated_at?: string
@@ -1814,6 +1816,7 @@ export type Database = {
           invoice_date?: string
           invoice_number?: string
           rego?: string
+          source_key?: string
           summary?: string
           supplier?: string
           updated_at?: string

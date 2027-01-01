@@ -15,7 +15,7 @@ export function parseInvoiceAmount(value: string): number | null {
 export function vehicleCostError(input: VehicleCostInput, today: string): string | null {
   const rego = normaliseRego(input.rego);
   if (rego.length < 2 || rego.length > 12 || !/^[A-Z0-9-]+$/.test(rego)) return 'Enter the vehicle registration';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.invoice_date) || Number.isNaN(Date.parse(input.invoice_date + 'T00:00:00Z'))) return 'Enter the invoice date';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.invoice_date) || (Number.isNaN(Date.parse(input.invoice_date + 'T00:00:00Z')) || new Date(input.invoice_date + 'T00:00:00Z').toISOString().slice(0, 10) !== input.invoice_date)) return 'Enter the invoice date';
   if (input.invoice_date > today) return 'The invoice date cannot be in the future';
   const amount = parseInvoiceAmount(input.amount);
   if (amount === null) return 'Enter the invoice total in dollars, e.g. 245.50';

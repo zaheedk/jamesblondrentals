@@ -8,6 +8,7 @@ test('a cost needs the rego, invoice date, invoice total, supplier and a summary
   expect(vehicleCostError(valid, today)).toBeNull();
   expect(vehicleCostError({ ...valid, rego: ' ' }, today)).toBe('Enter the vehicle registration');
   expect(vehicleCostError({ ...valid, invoice_date: '' }, today)).toBe('Enter the invoice date');
+  expect(vehicleCostError({ ...valid, invoice_date: '2026-02-30' }, today)).toBe('Enter the invoice date');
   expect(vehicleCostError({ ...valid, invoice_date: '2027-01-02' }, today)).toBe('The invoice date cannot be in the future');
   expect(vehicleCostError({ ...valid, amount: 'abc' }, today)).toBe('Enter the invoice total in dollars, e.g. 245.50');
   expect(vehicleCostError({ ...valid, amount: '0' }, today)).toBe('The invoice total cannot be zero');

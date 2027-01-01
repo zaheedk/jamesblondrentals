@@ -663,4 +663,6 @@
 
 ## Vehicle costs — 1 January 2027
 - [x] Vehicle costs section: rego, invoice date, invoice total, supplier/repairer, summary of work, attached invoice or saved email; all staff see all costs (owner's choice), administrators delete.
-- [ ] Forwarded invoice emails picked up from an Outlook / Microsoft 365 inbox (owner's choice) — needs the inbox connected.
+- [x] Outlook connected; administrators pick incoming attachments from the connected inbox and review before saving; duplicate Outlook attachment index added.
+- [x] All active staff can view every cost and attached invoice; Outlook inbox limited to administrators so unrelated mail is not exposed.
+- [x] Cost rules (5 tests), desktop/mobile screen, uploads, totals, date filters and Outlook picker exercised with simulated data; live Outlook list/attachment reads and anonymous denial checked. Real signed-in saving not checked: user-managed sign-in unavailable here.

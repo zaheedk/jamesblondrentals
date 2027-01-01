@@ -32,7 +32,7 @@ Deno.serve(async req => {
     const b = parsed.data;
     let path: string;
     if (b.action === 'list') {
-      const query = new URLSearchParams({ '$top': '25', '$skip': String(b.skip), '$filter': 'hasAttachments eq true', '$select': 'id,subject,from,receivedDateTime,hasAttachments,isDraft', '$orderby': 'receivedDateTime desc' });
+      const query = new URLSearchParams({ '$top': '25', '$skip': String(b.skip), '$filter': 'receivedDateTime ge 1900-01-01T00:00:00Z and hasAttachments eq true', '$select': 'id,subject,from,receivedDateTime,hasAttachments,isDraft', '$orderby': 'receivedDateTime desc' });
       path = '/me/mailFolders/inbox/messages?' + query;
     } else if (b.action === 'attachments') {
       path = `/me/mailFolders/inbox/messages/${encodeURIComponent(b.messageId)}/attachments?$select=id,name,contentType,size,isInline`;

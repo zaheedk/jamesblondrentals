@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, Loader2, Paperclip, Plus, Receipt, Save, Search, Trash2 } from 'lucide-react';
+import { FileText, Loader2, Mail, Paperclip, Plus, Receipt, Save, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
@@ -14,6 +14,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { nzTodayKey } from '@/lib/nz-date-time';
 import { costMoney, costSum, emptyVehicleCost, invoiceFileAccept, invoiceFileError, invoiceFilePath, normaliseRego, vehicleCostError, vehicleCostPayload, vehicleCostTotals, type VehicleCostInput } from '@/lib/vehicle-costs';
+
+import VehicleCostInbox, { type InboxFile } from '@/components/admin/VehicleCostInbox';
 
 type Cost = Tables<'booking_vehicle_costs'>;
 type RegisterVehicle = { id: string; rego: string; make?: string | null; model?: string | null };
@@ -34,6 +36,8 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
   const [file, setFile] = useState<File | null>(null);
   const [formError, setFormError] = useState('');
   const [opening, setOpening] = useState('');
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [sourceKey, setSourceKey] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
 
   const query = useQuery({ queryKey: ['booking-vehicle-costs', userId], queryFn: async () => {
@@ -64,11 +68,11 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
         if (stored.error) throw new Error('The invoice file could not be uploaded. ' + stored.error.message);
         upload = { file_path: path, file_name: file.name.slice(0, 255) };
       }
-      const record = { ...payload, ...(upload || {}) };
+      const record = { ...payload, ...(upload || {}), ...(sourceKey ? { source_key: sourceKey } : file ? { source_key: '' } : {}) };
       const result = editing
         ? await supabase.from('booking_vehicle_costs').update(record).eq('id', editing.id).select('id').single()
         : await supabase.from('booking_vehicle_costs').insert(record).select('id').single();
-      if (result.error) { if (upload) await supabase.storage.from(bucket).remove([upload.file_path]); throw result.error; }
+      if (result.error) { if (upload) await supabase.storage.from(bucket).remove([upload.file_path]); throw new Error(result.error.code === '23505' ? 'This Outlook attachment has already been recorded. Find the original cost instead of adding it again.' : result.error.message); }
       if (upload && editing?.file_path) await supabase.storage.from(bucket).remove([editing.file_path]);
       return payload.rego;
     },
@@ -87,18 +91,24 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
   });
   const busy = save.isPending || remove.isPending;
 
-  function close() { setForm(null); setEditing(null); setFile(null); setFormError(''); }
-  const startNew = () => { setEditing(null); setFile(null); setFormError(''); setForm({ ...emptyVehicleCost, rego, invoice_date: nzTodayKey() }); };
-  const startEdit = (c: Cost) => { setEditing(c); setFile(null); setFormError(''); setForm({ rego: c.rego, invoice_date: c.invoice_date, amount: Number(c.amount).toFixed(2), supplier: c.supplier, summary: c.summary, invoice_number: c.invoice_number }); };
+  function close() { setForm(null); setEditing(null); setFile(null); setFormError(''); setSourceKey(''); }
+  const startNew = () => { setSourceKey(''); setEditing(null); setFile(null); setFormError(''); setForm({ ...emptyVehicleCost, rego, invoice_date: nzTodayKey() }); };
+  const startEdit = (c: Cost) => { setSourceKey(''); setEditing(c); setFile(null); setFormError(''); setForm({ rego: c.rego, invoice_date: c.invoice_date, amount: Number(c.amount).toFixed(2), supplier: c.supplier, summary: c.summary, invoice_number: c.invoice_number }); };
   const field = (key: keyof VehicleCostInput, value: string) => { setFormError(''); setForm(current => current ? { ...current, [key]: value } : current); };
-  const chooseFile = (chosen: File | null) => { if (!chosen) { setFile(null); return; } const problem = invoiceFileError(chosen); if (problem) { setFormError(problem); setFile(null); if (fileInput.current) fileInput.current.value = ''; return; } setFormError(''); setFile(chosen); };
+  const chooseFile = (chosen: File | null) => { setSourceKey(''); if (!chosen) { setFile(null); return; } const problem = invoiceFileError(chosen); if (problem) { setFormError(problem); setFile(null); if (fileInput.current) fileInput.current.value = ''; return; } setFormError(''); setFile(chosen); };
   const submit = (event: FormEvent) => { event.preventDefault(); if (!form) return; const problem = vehicleCostError(form, nzTodayKey()); if (problem) { setFormError(problem); return; } setFormError(''); save.mutate(form); };
   const openFile = async (c: Cost) => {
     setOpening(c.id);
     const link = await supabase.storage.from(bucket).createSignedUrl(c.file_path, 120, { download: c.file_name || true });
     setOpening('');
     if (link.error || !link.data?.signedUrl) { toast.error('The invoice could not be opened.'); return; }
-    window.open(link.data.signedUrl, '_blank', 'noopener');
+    window.location.assign(link.data.signedUrl);
+  };
+  const downloadChosenFile = () => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
   const canEdit = (c: Cost) => canManage || c.created_by === userId;
 
@@ -113,6 +123,7 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
       <div><label htmlFor="cost-to" className="management-filter-label">To</label><Input id="cost-to" type="date" className="w-40" value={to} onChange={e => setParam('cost-to', e.target.value)} /></div>
       <div><label htmlFor="cost-view" className="management-filter-label">Show</label><select id="cost-view" className="management-native-select" value={byVehicle ? 'vehicles' : ''} onChange={e => setParam('cost-view', e.target.value)}><option value="">Every invoice</option><option value="vehicles">Totals by vehicle</option></select></div>
       <span className="management-record-count">{costMoney(costSum(filtered))} across {filtered.length} invoice{filtered.length === 1 ? '' : 's'}</span>
+      {canManage && <Button variant="outline" onClick={() => setInboxOpen(true)}><Mail className="mr-2 h-4 w-4" />Outlook invoices</Button>}
       <Button onClick={startNew}><Plus className="mr-2 h-4 w-4" />Add a cost</Button>
     </div>
     <div className="management-table management-table-frame overflow-x-auto bg-card">
@@ -141,6 +152,7 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
       <div className="management-table-footer"><span>{byVehicle ? `${totals.length} vehicle${totals.length === 1 ? '' : 's'}` : `${filtered.length} invoice${filtered.length === 1 ? '' : 's'}`} shown · {costMoney(costSum(filtered))}</span><span>Invoice totals as shown on each invoice</span></div>
     </div>
 
+    {canManage && inboxOpen && <VehicleCostInbox userId={userId} open={inboxOpen} onClose={() => setInboxOpen(false)} onChoose={({ file: chosen, sourceKey: key }: InboxFile) => { const exists = costs.some(c => c.source_key === key); if (exists) { toast.error('This Outlook attachment has already been recorded.'); return; } startNew(); setFile(chosen); setSourceKey(key); }} />}
     <Dialog open={!!form} onOpenChange={next => { if (!next && !busy) close(); }}>
       <DialogContent className="management-theme max-h-[92vh] max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>{editing ? 'Edit vehicle cost' : 'Add a vehicle cost'}</DialogTitle><DialogDescription>Record one invoice per entry and attach the invoice or the email it arrived in.</DialogDescription></DialogHeader>
@@ -156,7 +168,9 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
             <div className="space-y-2"><Label htmlFor="cost-invoice-number">Invoice number (optional)</Label><Input id="cost-invoice-number" maxLength={60} value={form.invoice_number} onChange={e => field('invoice_number', e.target.value)} /></div>
           </div>
           <div className="space-y-2"><Label htmlFor="cost-summary">Summary of work done</Label><Textarea id="cost-summary" rows={3} maxLength={4000} placeholder="e.g. Replaced front brake pads and rotors, WOF check" value={form.summary} onChange={e => field('summary', e.target.value)} /></div>
+          {sourceKey && file && <p className="rounded border bg-muted p-3 text-sm"><Paperclip className="mr-2 inline h-4 w-4" />From Outlook: {file.name}. Check the invoice and fill in the details above.</p>}
           <div className="space-y-2"><Label htmlFor="cost-file">Invoice or email</Label><Input id="cost-file" ref={fileInput} type="file" accept={invoiceFileAccept} onChange={e => chooseFile(e.target.files?.[0] || null)} /><p className="text-xs text-muted-foreground">{editing?.file_path && !file ? <><Paperclip className="mr-1 inline h-3 w-3" />Currently attached: {editing.file_name || 'invoice'}. Choose a file to replace it.</> : 'PDF, photo or a saved email (.eml or .msg), up to 20 MB.'}</p></div>
+          {file && <Button type="button" variant="outline" size="sm" onClick={downloadChosenFile}><FileText className="mr-2 h-4 w-4" />Open selected invoice</Button>}
           {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
           <footer className="flex flex-wrap justify-end gap-3 border-t pt-4">{editing && canManage && <Button type="button" variant="outline" className="mr-auto text-destructive" disabled={busy} onClick={() => { if (window.confirm(`Delete this ${costMoney(Number(editing.amount))} cost for ${editing.rego}? The attached invoice is removed too.`)) remove.mutate(editing); }}><Trash2 className="mr-2 h-4 w-4" />Delete</Button>}<Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button><Button type="submit" disabled={busy}>{save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}{editing ? 'Save changes' : 'Save cost'}</Button></footer>
         </form>}
