@@ -1769,6 +1769,66 @@ export type Database = {
           },
         ]
       }
+      booking_vehicle_costs: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          created_by_name: string
+          file_name: string
+          file_path: string
+          id: string
+          invoice_date: string
+          invoice_number: string
+          rego: string
+          summary: string
+          supplier: string
+          updated_at: string
+          vehicle_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string
+          created_by_name?: string
+          file_name?: string
+          file_path?: string
+          id?: string
+          invoice_date: string
+          invoice_number?: string
+          rego: string
+          summary: string
+          supplier: string
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          created_by_name?: string
+          file_name?: string
+          file_path?: string
+          id?: string
+          invoice_date?: string
+          invoice_number?: string
+          rego?: string
+          summary?: string
+          supplier?: string
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_vehicle_costs_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           additional_driver_signature: string | null
