@@ -83,3 +83,11 @@ test('replacing the invoice removes the first invoice\'s read values but keeps s
   expect(clearInvoiceReading(current, opened, { rego: 'MSR650', invoice_date: '2023-10-12', amount: '410.00', summary: '2 tyres' }))
     .toEqual({ rego: '', invoice_date: '2027-01-02', amount: '415.00', supplier: 'Magness', summary: '', invoice_number: '' });
 });
+
+import { costInDateRange } from '../src/lib/vehicle-costs';
+test('vehicle invoice totals use inclusive invoice-date ranges, and blank dates mean all time', () => {
+ const rows=[{rego:'SAR743',amount:100,invoice_date:'2023-11-01'},{rego:'SAR743',amount:200,invoice_date:'2026-12-31'},{rego:'SAR743',amount:50,invoice_date:'2027-01-01'}];
+ expect(vehicleCostTotals(rows)[0].total).toBe(350);
+ expect(vehicleCostTotals(rows.filter(r=>costInDateRange(r.invoice_date,'2023-11-01','2026-12-31')))[0].total).toBe(300);
+ expect(rows.filter(r=>costInDateRange(r.invoice_date,'',''))).toHaveLength(3);
+});

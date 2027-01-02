@@ -36,3 +36,5 @@
 
 - Vehicle costs stay separate from booking charges; private invoice files use signed links, and only company administrators read the connected Outlook inbox (read-only) to avoid exposing unrelated mail to other staff.
 - Vehicle cost invoices are read by the staff-only vehicle-cost-reader function into suggestions only: the form fills fields staff have not touched, never saves by itself, and drops a replaced invoice's read values, so one invoice's details cannot be saved against another's file.
+
+- Paid-folder backlog import uses durable progress and a database lease, one attempted AI read per attachment, a paid-call cap and explicit administrator start/resume; exact single registered regos auto-save, while ambiguous invoices remain in a private review queue.

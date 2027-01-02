@@ -1,0 +1,7 @@
+import { expect, test } from 'bun:test';
+import { classifyInvoice,receivedFilter } from '../supabase/functions/vehicle-cost-import/policy';
+const invoice={is_invoice:true,regos:['sar 743'],invoice_date:'2026-12-12',total_including_gst:483,supplier:'Frankton Repairs',summary:'Brake repairs',invoice_number:'001'};
+test('one printed rego is eligible for exact register matching with original GST total',()=>{const r=classifyInvoice(invoice,'2027-01-02');expect(r.status).toBe('assignable');expect(r.reading.rego).toBe('SAR743');expect(r.reading.amount).toBe('483.00');});
+test('missing or several regos require review rather than guessing an allocation',()=>{expect(classifyInvoice({...invoice,regos:[]},'2027-01-02').status).toBe('review');expect(classifyInvoice({...invoice,regos:['SAR743','ABC123']},'2027-01-02').status).toBe('review');});
+test('statements and incomplete invoices cannot enter vehicle costs',()=>{expect(classifyInvoice({...invoice,is_invoice:false},'2027-01-02').status).toBe('not_invoice');expect(classifyInvoice({...invoice,total_including_gst:null},'2027-01-02').status).toBe('review');expect(classifyInvoice({...invoice,invoice_date:'2026-02-30'},'2027-01-02').status).toBe('review');});
+test('credits retain their sign and email scope is NZ November 2023 through December 2026',()=>{expect(classifyInvoice({...invoice,total_including_gst:-100},'2027-01-02').reading.amount).toBe('-100.00');expect(receivedFilter).toBe('receivedDateTime ge 2023-10-31T11:00:00Z and receivedDateTime lt 2026-12-31T11:00:00Z');});

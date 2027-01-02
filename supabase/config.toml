@@ -58,3 +58,6 @@ verify_jwt = false
 
 [functions.vehicle-cost-reader]
 verify_jwt = false
+
+[functions.vehicle-cost-import]
+verify_jwt = false

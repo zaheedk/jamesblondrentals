@@ -671,4 +671,10 @@
 ## Automatic invoice reading — 2 January 2027
 - [x] Choosing a PDF or photo invoice in Vehicle costs (upload or Outlook Paid folder) fills rego, date, total, supplier, invoice number and work done for staff to check; nothing saves until Save. Staff's own typing is kept, several regos are offered as choices, a replaced invoice takes its read values with it. 10 rule tests and the screen check pass with simulated data; the reader returned correct details for a sample PDF; unsigned callers are refused.
 - [ ] Read a real invoice while signed in as staff — needs a staff sign-in, unavailable here.
-- [ ] Nov 2023–Dec 2026 Paid folder backlog (about 1,400 likely vehicle invoices) is not imported — awaiting the owner's decision on bulk import versus staff review.
+- [ ] Run Nov 2023–Dec 2026 Paid-folder import — owner approved; requires a signed-in company administrator to start/continue the private importer.
+
+## Bulk invoice import — 2 January 2027
+- [x] Confirm 3,208 Paid-folder emails in the requested NZ received-date range.
+- [x] Add resumable administrator-run import, duplicate checks, private original attachments and review queue for unassignable invoices.
+- [x] Show all-time and date-filtered totals beside existing per-vehicle totals.
+- [ ] Complete live bulk import and reconcile totals — needs administrator sign-in in the booking system.

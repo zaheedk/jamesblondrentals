@@ -103,3 +103,6 @@ export function clearInvoiceReading(current: VehicleCostInput, opened: VehicleCo
   for (const key of Object.keys(readValues) as (keyof VehicleCostInput)[]) if (current[key] === readValues[key]) next[key] = opened[key];
   return next;
 }
+
+/** Invoice-date ranges include both endpoints; blank endpoints mean all earlier/later invoices. */
+export function costInDateRange(date: string, from: string, to: string) { return (!from || date >= from) && (!to || date <= to); }

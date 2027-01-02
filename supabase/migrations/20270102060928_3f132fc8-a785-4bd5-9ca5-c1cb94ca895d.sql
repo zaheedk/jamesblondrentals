@@ -1,0 +1,4 @@
+ALTER FUNCTION public.booking_invoice_import_claim(uuid,uuid) SECURITY INVOKER;
+ALTER FUNCTION public.booking_invoice_import_attempt(uuid,uuid,uuid) SECURITY INVOKER;
+ALTER POLICY "Administrators manage invoice imports" ON public.booking_vehicle_invoice_imports USING ((SELECT public.booking_staff_company_admin((SELECT auth.uid())))) WITH CHECK ((SELECT public.booking_staff_company_admin((SELECT auth.uid()))));
+ALTER POLICY "Administrators manage imported invoice items" ON public.booking_vehicle_invoice_items USING ((SELECT public.booking_staff_company_admin((SELECT auth.uid())))) WITH CHECK ((SELECT public.booking_staff_company_admin((SELECT auth.uid()))));

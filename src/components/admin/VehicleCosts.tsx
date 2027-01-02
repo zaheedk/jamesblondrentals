@@ -14,8 +14,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { nzTodayKey } from '@/lib/nz-date-time';
-import { applyInvoiceReading, canReadInvoice, clearInvoiceReading, costMoney, costSum, emptyVehicleCost, invoiceFileAccept, invoiceFileError, invoiceFilePath, normaliseRego, vehicleCostError, vehicleCostPayload, vehicleCostTotals, type InvoiceReading, type VehicleCostInput } from '@/lib/vehicle-costs';
+import { applyInvoiceReading, canReadInvoice, clearInvoiceReading, costInDateRange, costMoney, costSum, emptyVehicleCost, invoiceFileAccept, invoiceFileError, invoiceFilePath, normaliseRego, vehicleCostError, vehicleCostPayload, vehicleCostTotals, type InvoiceReading, type VehicleCostInput } from '@/lib/vehicle-costs';
 
+import VehicleCostImport from './VehicleCostImport';
 import VehicleCostInbox, { type InboxFile } from '@/components/admin/VehicleCostInbox';
 
 type Cost = Tables<'booking_vehicle_costs'>;
@@ -90,7 +91,7 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
   const register = new Map(vehicles.map(v => [normaliseRego(v.rego), v]));
   const vehicleName = (value: string) => { const v = register.get(value); return v ? [v.make, v.model].filter(Boolean).join(' ') : ''; };
   const regos = [...new Set([...costs.map(c => c.rego), ...(rego ? [rego] : [])])].sort();
-  const filtered = costs.filter(c => (!rego || c.rego === rego) && (!from || c.invoice_date >= from) && (!to || c.invoice_date <= to) && [c.rego, vehicleName(c.rego), c.supplier, c.summary, c.invoice_number, c.created_by_name].join(' ').toLowerCase().includes(search.toLowerCase()));
+  const filtered = costs.filter(c => (!rego || c.rego === rego) && costInDateRange(c.invoice_date, from, to) && [c.rego, vehicleName(c.rego), c.supplier, c.summary, c.invoice_number, c.created_by_name].join(' ').toLowerCase().includes(search.toLowerCase()));
   const totals = vehicleCostTotals(filtered);
   const typedRego = form ? normaliseRego(form.rego) : '';
 
@@ -110,6 +111,11 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
         : await supabase.from('booking_vehicle_costs').insert(record).select('id').single();
       if (result.error) { if (upload) await supabase.storage.from(bucket).remove([upload.file_path]); throw new Error(result.error.code === '23505' ? 'This Outlook attachment has already been recorded. Find the original cost instead of adding it again.' : result.error.message); }
       if (upload && editing?.file_path) await supabase.storage.from(bucket).remove([editing.file_path]);
+      if (sourceKey && canManage) {
+        const marked = await supabase.from('booking_vehicle_invoice_items').update({status: 'imported', cost_id: result.data.id, reason: ''}).eq('source_key', sourceKey);
+        if (marked.error) toast.warning('The cost is saved, but its import review status could not be updated.');
+        client.invalidateQueries({queryKey: ['vehicle-invoice-import', userId]});
+      }
       return payload.rego;
     },
     onSuccess: saved => { toast.success(`Cost ${editing ? 'updated' : 'recorded'} for ${saved}`); close(); client.invalidateQueries({ queryKey: ['booking-vehicle-costs', userId] }); },
@@ -152,6 +158,12 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
   if (query.error) return <div role="alert" className="management-alert"><p className="text-destructive">Vehicle costs could not be loaded. {query.error.message}</p><Button variant="outline" className="mt-3" onClick={() => query.refetch()}>Try again</Button></div>;
 
   return <section aria-label="Vehicle costs">
+    {canManage && <VehicleCostImport userId={userId} onReview={({file: chosen,sourceKey:key},reading) => { startNew(); setFile(chosen); setSourceKey(key); setForm({...reading}); }} />}
+    <div className="mb-3 flex flex-wrap gap-4 text-sm" aria-label="Vehicle cost totals">
+      <p>All-time{rego ? ` · ${rego}` : ''}: <strong>{costMoney(costSum(costs.filter(c => !rego || c.rego === rego)))}</strong></p>
+      <p>Current view{from || to ? ` · ${from || 'earliest'} to ${to || 'latest'}` : ''}: <strong>{costMoney(costSum(filtered))}</strong></p>
+      <p className="text-muted-foreground">Choose “Totals by vehicle” for a breakdown. Leave dates blank for all time.</p>
+    </div>
     <div className="management-toolbar flex flex-wrap items-end gap-3">
       <div className="w-full sm:w-64"><label htmlFor="cost-search" className="management-filter-label">Search costs</label><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input id="cost-search" className="pl-9" placeholder="Rego, supplier or work done" value={search} onChange={e => setParam('cost-search', e.target.value)} /></div></div>
       <div><label htmlFor="cost-rego-filter" className="management-filter-label">Vehicle</label><select id="cost-rego-filter" className="management-native-select" value={rego} onChange={e => setParam('cost-rego', e.target.value)}><option value="">All vehicles</option>{regos.map(r => <option key={r} value={r}>{r}{vehicleName(r) ? ' · ' + vehicleName(r) : ''}</option>)}</select></div>
