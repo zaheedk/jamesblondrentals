@@ -1832,6 +1832,128 @@ export type Database = {
           },
         ]
       }
+      booking_vehicle_invoice_imports: {
+        Row: {
+          call_limit: number
+          calls: number
+          created_at: string
+          created_by: string
+          id: string
+          lease: string | null
+          lease_until: string | null
+          listed: boolean
+          message_offset: number
+          pause_reason: string
+          scope: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          call_limit?: number
+          calls?: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          lease?: string | null
+          lease_until?: string | null
+          listed?: boolean
+          message_offset?: number
+          pause_reason?: string
+          scope?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          call_limit?: number
+          calls?: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          lease?: string | null
+          lease_until?: string | null
+          listed?: boolean
+          message_offset?: number
+          pause_reason?: string
+          scope?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      booking_vehicle_invoice_items: {
+        Row: {
+          attachment_id: string
+          attempts: number
+          content_hash: string
+          cost_id: string | null
+          created_at: string
+          file_name: string
+          id: string
+          import_id: string
+          message_id: string
+          reading: Json | null
+          reason: string
+          received_at: string
+          source_key: string
+          status: string
+          subject: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachment_id: string
+          attempts?: number
+          content_hash?: string
+          cost_id?: string | null
+          created_at?: string
+          file_name: string
+          id?: string
+          import_id: string
+          message_id: string
+          reading?: Json | null
+          reason?: string
+          received_at: string
+          source_key: string
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Update: {
+          attachment_id?: string
+          attempts?: number
+          content_hash?: string
+          cost_id?: string | null
+          created_at?: string
+          file_name?: string
+          id?: string
+          import_id?: string
+          message_id?: string
+          reading?: Json | null
+          reason?: string
+          received_at?: string
+          source_key?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_vehicle_invoice_items_cost_id_fkey"
+            columns: ["cost_id"]
+            isOneToOne: false
+            referencedRelation: "booking_vehicle_costs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_vehicle_invoice_items_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "booking_vehicle_invoice_imports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           additional_driver_signature: string | null
@@ -3818,6 +3940,14 @@ export type Database = {
       booking_format_reservation_number: {
         Args: { _number: number; _prefix: string }
         Returns: string
+      }
+      booking_invoice_import_attempt: {
+        Args: { _id: string; _item: string; _lease: string }
+        Returns: boolean
+      }
+      booking_invoice_import_claim: {
+        Args: { _id: string; _lease: string }
+        Returns: boolean
       }
       booking_maintenance_save: {
         Args: { _data: Json; _id: string; _revision: number; _staff: string }
