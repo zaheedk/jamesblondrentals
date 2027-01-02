@@ -72,3 +72,34 @@ export function vehicleCostTotals(rows: VehicleCostRow[]) {
 }
 export const costSum = (rows: { amount: number }[]) => Math.round(rows.reduce((sum, row) => sum + Number(row.amount), 0) * 100) / 100;
 export const costMoney = (value: number) => new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD' }).format(value);
+
+export type InvoiceReading = VehicleCostInput & { regos: string[] };
+export const invoiceReadLimit = 10 * 1024 * 1024;
+/** Only PDFs and ordinary photos of up to 10 MB are read automatically; saved emails and HEIC photos are typed in by staff. */
+export function canReadInvoice(file: { name: string; size: number }) {
+  const extension = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : '';
+  return ['pdf', 'jpg', 'jpeg', 'png', 'webp'].includes(extension) && file.size > 0 && file.size <= invoiceReadLimit;
+}
+
+/**
+ * Fills the form from an invoice reading without overwriting staff's own typing: a field takes the read value only
+ * while it is still as the form opened (`opened`) and the reading found something. Returns the fields it filled.
+ */
+export function applyInvoiceReading(current: VehicleCostInput, opened: VehicleCostInput, reading: VehicleCostInput) {
+  const next = { ...current };
+  const filled: (keyof VehicleCostInput)[] = [];
+  for (const key of Object.keys(emptyVehicleCost) as (keyof VehicleCostInput)[]) {
+    const value = key === 'rego' ? normaliseRego(reading.rego || '') : (reading[key] || '').trim();
+    if (!value || current[key] !== opened[key] || current[key] === value) continue;
+    next[key] = value;
+    filled.push(key);
+  }
+  return { form: next, filled };
+}
+
+/** When the attached invoice changes, fields still holding the previous invoice's read values go back to how the form opened; staff's own changes stay. */
+export function clearInvoiceReading(current: VehicleCostInput, opened: VehicleCostInput, readValues: Partial<VehicleCostInput>) {
+  const next = { ...current };
+  for (const key of Object.keys(readValues) as (keyof VehicleCostInput)[]) if (current[key] === readValues[key]) next[key] = opened[key];
+  return next;
+}

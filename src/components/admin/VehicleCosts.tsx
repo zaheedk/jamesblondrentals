@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, Loader2, Mail, Paperclip, Plus, Receipt, Save, Search, Trash2 } from 'lucide-react';
+import { FileText, Loader2, Mail, Paperclip, Plus, Receipt, Save, Search, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
@@ -13,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { nzTodayKey } from '@/lib/nz-date-time';
-import { costMoney, costSum, emptyVehicleCost, invoiceFileAccept, invoiceFileError, invoiceFilePath, normaliseRego, vehicleCostError, vehicleCostPayload, vehicleCostTotals, type VehicleCostInput } from '@/lib/vehicle-costs';
+import { applyInvoiceReading, canReadInvoice, clearInvoiceReading, costMoney, costSum, emptyVehicleCost, invoiceFileAccept, invoiceFileError, invoiceFilePath, normaliseRego, vehicleCostError, vehicleCostPayload, vehicleCostTotals, type InvoiceReading, type VehicleCostInput } from '@/lib/vehicle-costs';
 
 import VehicleCostInbox, { type InboxFile } from '@/components/admin/VehicleCostInbox';
 
@@ -21,6 +22,19 @@ type Cost = Tables<'booking_vehicle_costs'>;
 type RegisterVehicle = { id: string; rego: string; make?: string | null; model?: string | null };
 const day = (value: string) => value ? new Intl.DateTimeFormat('en-NZ', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value + 'T00:00:00Z')) : '—';
 const bucket = 'vehicle-invoices';
+const fieldNames: Record<keyof VehicleCostInput, string> = { rego: 'rego', invoice_date: 'invoice date', amount: 'total', supplier: 'supplier', summary: 'work done', invoice_number: 'invoice number' };
+type ReadState = { status: 'idle' } | { status: 'reading' } | { status: 'failed'; message: string } | { status: 'done'; filled: (keyof VehicleCostInput)[]; regos: string[]; isInvoice: boolean };
+
+async function readInvoice(file: File) {
+  const content = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1] || ''); reader.onerror = () => reject(new Error('The file could not be opened.')); reader.readAsDataURL(file); });
+  const { data, error } = await supabase.functions.invoke('vehicle-cost-reader', { body: { name: file.name, content } });
+  if (error) {
+    let message = '';
+    if (error instanceof FunctionsHttpError) { try { message = JSON.parse(await error.context.text()).error || ''; } catch { /* Plain-text error */ } }
+    throw new Error(message || 'The invoice could not be read. Enter the details yourself.');
+  }
+  return data as { reading: InvoiceReading; isInvoice: boolean };
+}
 
 export default function VehicleCosts({ userId, canManage, vehicles }: { userId: string; canManage: boolean; vehicles: RegisterVehicle[] }) {
   const client = useQueryClient();
@@ -39,6 +53,28 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
   const [inboxOpen, setInboxOpen] = useState(false);
   const [sourceKey, setSourceKey] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
+  const [read, setRead] = useState<ReadState>({ status: 'idle' });
+  const opened = useRef<VehicleCostInput>(emptyVehicleCost);
+  const readRun = useRef(0);
+  const readValues = useRef<Partial<VehicleCostInput>>({});
+  // A replaced or removed invoice takes its read values with it, so one invoice's details never sit beside another's file.
+  const dropReading = () => { const values = readValues.current; readValues.current = {}; setForm(current => current ? clearInvoiceReading(current, opened.current, values) : current); };
+  const latestForm = useRef(form);
+  latestForm.current = form;
+  // Reads a newly chosen invoice and fills only the fields staff have not touched; an older read never lands on a newer form.
+  const startRead = (chosen: File) => {
+    const run = ++readRun.current;
+    if (!canReadInvoice(chosen)) { setRead({ status: 'failed', message: 'This kind of file is not read automatically. Enter the details yourself.' }); return; }
+    setRead({ status: 'reading' });
+    readInvoice(chosen).then(result => {
+      if (run !== readRun.current) return;
+      if (!latestForm.current) return;
+      const applied = applyInvoiceReading(latestForm.current, opened.current, result.reading);
+      readValues.current = Object.fromEntries(applied.filled.map(key => [key, applied.form[key]]));
+      setForm(applied.form);
+      setRead({ status: 'done', filled: applied.filled, regos: result.reading.regos, isInvoice: result.isInvoice });
+    }).catch((cause: Error) => { if (run === readRun.current) setRead({ status: 'failed', message: cause.message }); });
+  };
 
   const query = useQuery({ queryKey: ['booking-vehicle-costs', userId], queryFn: async () => {
     const rows: Cost[] = [];
@@ -91,11 +127,11 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
   });
   const busy = save.isPending || remove.isPending;
 
-  function close() { setForm(null); setEditing(null); setFile(null); setFormError(''); setSourceKey(''); }
-  const startNew = () => { setSourceKey(''); setEditing(null); setFile(null); setFormError(''); setForm({ ...emptyVehicleCost, rego, invoice_date: nzTodayKey() }); };
-  const startEdit = (c: Cost) => { setSourceKey(''); setEditing(c); setFile(null); setFormError(''); setForm({ rego: c.rego, invoice_date: c.invoice_date, amount: Number(c.amount).toFixed(2), supplier: c.supplier, summary: c.summary, invoice_number: c.invoice_number }); };
+  function close() { readValues.current = {}; readRun.current++; setRead({ status: 'idle' }); setForm(null); setEditing(null); setFile(null); setFormError(''); setSourceKey(''); }
+  const startNew = () => { readValues.current = {}; readRun.current++; setRead({ status: 'idle' }); setSourceKey(''); setEditing(null); setFile(null); setFormError(''); const blank = { ...emptyVehicleCost, rego, invoice_date: nzTodayKey() }; opened.current = blank; setForm(blank); };
+  const startEdit = (c: Cost) => { readValues.current = {}; readRun.current++; setRead({ status: 'idle' }); setSourceKey(''); setEditing(c); setFile(null); setFormError(''); setForm({ rego: c.rego, invoice_date: c.invoice_date, amount: Number(c.amount).toFixed(2), supplier: c.supplier, summary: c.summary, invoice_number: c.invoice_number }); };
   const field = (key: keyof VehicleCostInput, value: string) => { setFormError(''); setForm(current => current ? { ...current, [key]: value } : current); };
-  const chooseFile = (chosen: File | null) => { setSourceKey(''); if (!chosen) { setFile(null); return; } const problem = invoiceFileError(chosen); if (problem) { setFormError(problem); setFile(null); if (fileInput.current) fileInput.current.value = ''; return; } setFormError(''); setFile(chosen); };
+  const chooseFile = (chosen: File | null) => { readRun.current++; dropReading(); setRead({ status: 'idle' }); setSourceKey(''); if (!chosen) { setFile(null); return; } const problem = invoiceFileError(chosen); if (problem) { setFormError(problem); setFile(null); if (fileInput.current) fileInput.current.value = ''; return; } setFormError(''); setFile(chosen); if (!editing) startRead(chosen); };
   const submit = (event: FormEvent) => { event.preventDefault(); if (!form) return; const problem = vehicleCostError(form, nzTodayKey()); if (problem) { setFormError(problem); return; } setFormError(''); save.mutate(form); };
   const openFile = async (c: Cost) => {
     setOpening(c.id);
@@ -152,10 +188,10 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
       <div className="management-table-footer"><span>{byVehicle ? `${totals.length} vehicle${totals.length === 1 ? '' : 's'}` : `${filtered.length} invoice${filtered.length === 1 ? '' : 's'}`} shown · {costMoney(costSum(filtered))}</span><span>Invoice totals as shown on each invoice</span></div>
     </div>
 
-    {canManage && inboxOpen && <VehicleCostInbox userId={userId} open={inboxOpen} onClose={() => setInboxOpen(false)} onChoose={({ file: chosen, sourceKey: key }: InboxFile) => { const exists = costs.some(c => c.source_key === key); if (exists) { toast.error('This Outlook attachment has already been recorded.'); return; } startNew(); setFile(chosen); setSourceKey(key); }} />}
+    {canManage && inboxOpen && <VehicleCostInbox userId={userId} open={inboxOpen} onClose={() => setInboxOpen(false)} onChoose={({ file: chosen, sourceKey: key }: InboxFile) => { const exists = costs.some(c => c.source_key === key); if (exists) { toast.error('This Outlook attachment has already been recorded.'); return; } startNew(); setFile(chosen); setSourceKey(key); startRead(chosen); }} />}
     <Dialog open={!!form} onOpenChange={next => { if (!next && !busy) close(); }}>
       <DialogContent className="management-theme max-h-[92vh] max-w-2xl overflow-y-auto">
-        <DialogHeader><DialogTitle>{editing ? 'Edit vehicle cost' : 'Add a vehicle cost'}</DialogTitle><DialogDescription>Record one invoice per entry and attach the invoice or the email it arrived in.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{editing ? 'Edit vehicle cost' : 'Add a vehicle cost'}</DialogTitle><DialogDescription>Record one invoice per entry. Attach a PDF or photo of the invoice and its details are filled in for you to check.</DialogDescription></DialogHeader>
         {form && <form className="space-y-4" onSubmit={submit} noValidate>
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2"><Label htmlFor="cost-rego">Vehicle rego</Label><Input id="cost-rego" list="cost-rego-list" maxLength={12} autoComplete="off" className="uppercase" value={form.rego} onChange={e => field('rego', e.target.value)} /><datalist id="cost-rego-list">{vehicles.map(v => <option key={v.id} value={v.rego}>{[v.make, v.model].filter(Boolean).join(' ')}</option>)}</datalist></div>
@@ -168,8 +204,14 @@ export default function VehicleCosts({ userId, canManage, vehicles }: { userId: 
             <div className="space-y-2"><Label htmlFor="cost-invoice-number">Invoice number (optional)</Label><Input id="cost-invoice-number" maxLength={60} value={form.invoice_number} onChange={e => field('invoice_number', e.target.value)} /></div>
           </div>
           <div className="space-y-2"><Label htmlFor="cost-summary">Summary of work done</Label><Textarea id="cost-summary" rows={3} maxLength={4000} placeholder="e.g. Replaced front brake pads and rotors, WOF check" value={form.summary} onChange={e => field('summary', e.target.value)} /></div>
-          {sourceKey && file && <p className="rounded border bg-muted p-3 text-sm"><Paperclip className="mr-2 inline h-4 w-4" />From Outlook: {file.name}. Check the invoice and fill in the details above.</p>}
+          {sourceKey && file && <p className="rounded border bg-muted p-3 text-sm"><Paperclip className="mr-2 inline h-4 w-4" />From Outlook: {file.name}. Check the details above against the invoice before saving.</p>}
           <div className="space-y-2"><Label htmlFor="cost-file">Invoice or email</Label><Input id="cost-file" ref={fileInput} type="file" accept={invoiceFileAccept} onChange={e => chooseFile(e.target.files?.[0] || null)} /><p className="text-xs text-muted-foreground">{editing?.file_path && !file ? <><Paperclip className="mr-1 inline h-3 w-3" />Currently attached: {editing.file_name || 'invoice'}. Choose a file to replace it.</> : 'PDF, photo or a saved email (.eml or .msg), up to 20 MB.'}</p></div>
+          {read.status === 'reading' && <p role="status" className="flex items-center rounded border bg-muted p-3 text-sm"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Reading the invoice… You can keep typing; your own entries are kept.</p>}
+          {read.status === 'done' && <div role="status" className="rounded border bg-muted p-3 text-sm"><p><Sparkles className="mr-2 inline h-4 w-4" />{read.filled.length ? `Filled in from the invoice: ${read.filled.map(k => fieldNames[k]).join(', ')}. Check each one against the invoice before saving.` : 'Nothing new could be filled in from this invoice. Enter the details yourself.'}</p>
+            {!read.isInvoice && <p className="mt-2">This may not be an invoice (it looks like a statement, quote or other document).</p>}
+            {read.regos.length > 1 && <div className="mt-2 flex flex-wrap items-center gap-2"><span>This invoice mentions several vehicles. Choose the one this cost is for:</span>{read.regos.map(r => <Button key={r} type="button" size="sm" variant="outline" onClick={() => field('rego', r)}>{r}</Button>)}</div>}
+            {!read.regos.length && <p className="mt-2">No vehicle rego was found on the invoice.</p>}</div>}
+          {read.status === 'failed' && <p role="status" className="rounded border bg-muted p-3 text-sm">{read.message}</p>}
           {file && <Button type="button" variant="outline" size="sm" onClick={downloadChosenFile}><FileText className="mr-2 h-4 w-4" />Open selected invoice</Button>}
           {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
           <footer className="flex flex-wrap justify-end gap-3 border-t pt-4">{editing && canManage && <Button type="button" variant="outline" className="mr-auto text-destructive" disabled={busy} onClick={() => { if (window.confirm(`Delete this ${costMoney(Number(editing.amount))} cost for ${editing.rego}? The attached invoice is removed too.`)) remove.mutate(editing); }}><Trash2 className="mr-2 h-4 w-4" />Delete</Button>}<Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button><Button type="submit" disabled={busy}>{save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}{editing ? 'Save changes' : 'Save cost'}</Button></footer>

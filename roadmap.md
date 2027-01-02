@@ -667,3 +667,8 @@
 - [x] Outlook connected; administrators pick incoming attachments from the connected inbox and review before saving; duplicate Outlook attachment index added.
 - [x] All active staff can view every cost and attached invoice; Outlook inbox limited to administrators so unrelated mail is not exposed.
 - [x] Cost rules (5 tests), desktop/mobile screen, uploads, totals, date filters and Outlook picker exercised with simulated data; live Outlook list/attachment reads and anonymous denial checked. Real signed-in saving not checked: user-managed sign-in unavailable here.
+
+## Automatic invoice reading — 2 January 2027
+- [x] Choosing a PDF or photo invoice in Vehicle costs (upload or Outlook Paid folder) fills rego, date, total, supplier, invoice number and work done for staff to check; nothing saves until Save. Staff's own typing is kept, several regos are offered as choices, a replaced invoice takes its read values with it. 10 rule tests and the screen check pass with simulated data; the reader returned correct details for a sample PDF; unsigned callers are refused.
+- [ ] Read a real invoice while signed in as staff — needs a staff sign-in, unavailable here.
+- [ ] Nov 2023–Dec 2026 Paid folder backlog (about 1,400 likely vehicle invoices) is not imported — awaiting the owner's decision on bulk import versus staff review.

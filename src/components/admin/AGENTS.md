@@ -35,3 +35,4 @@
 - The Defect log (booking_defects) is open to every active staff user regardless of menu rights; the database stamps reporter and starting status and only company administrators change status/resolution, so reports cannot be forged or silently closed.
 
 - Vehicle costs stay separate from booking charges; private invoice files use signed links, and only company administrators read the connected Outlook inbox (read-only) to avoid exposing unrelated mail to other staff.
+- Vehicle cost invoices are read by the staff-only vehicle-cost-reader function into suggestions only: the form fills fields staff have not touched, never saves by itself, and drops a replaced invoice's read values, so one invoice's details cannot be saved against another's file.

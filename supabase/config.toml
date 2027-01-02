@@ -55,3 +55,6 @@ verify_jwt = false
 
 [functions.vehicle-cost-inbox]
 verify_jwt = false
+
+[functions.vehicle-cost-reader]
+verify_jwt = false
